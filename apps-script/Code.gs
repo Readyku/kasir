@@ -446,7 +446,7 @@ function eksporKas() {
     'Salin semua baris di bawah judul kolom (sudah terpilih), lalu di Buku Kas & Laba Rugi buka sheet Buku Kas, klik sel kolom Tanggal pada baris kosong pertama, dan Tempel. Nama akun dan kanal mengikuti sheet Setelan di Google Sheet ini.',
     ['Tanggal', 'Akun', 'Kategori', 'Keterangan', 'Jumlah', 'Ke Akun', 'Kanal', 'Pihak', 'Ref', 'No. Nota'], rows,
     ['yyyy-mm-dd', '@', '@', '@', '0', '@', '@', '@', '@', '@']);
-  selesai_(ui, 'Ekspor Buku Kas siap', rows.length + ' baris, total pemasukan ' + tot + '. Salin, lalu tempel di Buku Kas kolom Tanggal.');
+  selesai_(ui, 'Ekspor Buku Kas siap', rows.length + ' baris, total pemasukan Rp' + String(tot).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '. Salin, lalu tempel di Buku Kas kolom Tanggal.');
 }
 
 /* ---- 4. Profit Seller: satu baris per menu per hari (hemat baris: template muat 5.000 baris) ---- */

@@ -227,4 +227,11 @@ t('siapkanKasir membuat Link Kasir, Link Owner, Link Pesan dengan kunci masing-m
   assert.strictEqual(dec('Link Kasir', 's').k, key); assert.strictEqual(dec('Link Owner', 'o').o, okey); assert.strictEqual(dec('Link Pesan Online', 'p').p, pkey);
   assert.ok(S('Link Owner').startsWith('https://readyku.github.io/kasir/owner.html#o='));
 });
+t('email pemilik tetap terbaca walau Session kosong di aplikasi web', () => {
+  ctx.CTX = {}; opts.email = 'Pemilik@Gmail.com'; ctx.buatStruktur();          // owner membuka menu: email tersimpan
+  ctx.CTX = {}; opts.email = '';                                                  // aplikasi web: Session kosong
+  assert.strictEqual(ctx.lisensi_().e, 'pemilik@gmail.com');
+  ctx.CTX = {}; opts.ownerEmail = 'pemilik@gmail.com'; assert.strictEqual(ctx.emailPemilik_(), 'pemilik@gmail.com');
+  delete opts.email; delete opts.ownerEmail; ctx.CTX = {};
+});
 console.log(ok + ' uji backend lulus');

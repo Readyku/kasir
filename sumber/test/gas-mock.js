@@ -45,7 +45,7 @@ function load(opts = {}) {
   opts.fetched = [];
   const ctx = {
     console,
-    SpreadsheetApp: { flush() {}, getActiveSpreadsheet: () => ss, getUi: () => ({
+    SpreadsheetApp: { flush() {}, getActiveSpreadsheet: () => ss, getActive: () => ss, getUi: () => ({
       Button: { OK: 'OK' }, ButtonSet: { OK: 1, OK_CANCEL: 2 }, alert(...a) { (opts.alerts = opts.alerts || []).push(a.join(' | ')); }, showModalDialog() {},
       createMenu() { return { addItem() { return this; }, addSeparator() { return this; }, addToUi() {} }; },
       prompt: (t) => ({ getSelectedButton: () => 'OK', getResponseText: () => (/Periode/.test(t) ? (opts.periode || '') : (opts.url || 'https://script.google.com/macros/s/AKfyTES_123/exec')) })
@@ -65,7 +65,7 @@ function load(opts = {}) {
     HtmlService: { createHtmlOutput: s => ({ html: s, setWidth() { return this; }, setHeight() { return this; } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (props.has(k) ? props.get(k) : null), setProperty: (k, v) => props.set(k, String(v)), deleteProperty: k => props.delete(k), getKeys: () => [...props.keys()] }) },
     CacheService: { getScriptCache: () => ({ get: k => { const e = cache.get(k); return e && e.t > Date.now() ? e.v : null; }, put: (k, v, s = 600) => cache.set(k, { v: String(v), t: Date.now() + s * 1000 }), remove: k => cache.delete(k) }) },
-    Session: { getEffectiveUser: () => ({ getEmail: () => opts.email || 'pemilik@gmail.com' }) },
+    Session: { getEffectiveUser: () => ({ getEmail: () => (opts.email === undefined ? 'pemilik@gmail.com' : opts.email) }) },
     UrlFetchApp: { fetchAll: reqs => reqs.map(r => { opts.fetched.push(r); const c = opts.pushCode ? opts.pushCode(r) : 201; return { getResponseCode: () => c }; }) },
     BigInt,
     ScriptApp: { getService: () => ({ getUrl: () => opts.url || 'https://script.google.com/macros/s/TES/exec' }) },

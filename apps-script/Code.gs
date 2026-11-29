@@ -82,6 +82,7 @@ function onOpen() {
 
 function buatStruktur() {
   CTX = {};
+  emailPemilik_(); // simpan email owner selagi dijalankan dari menu Sheet
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var s = ensureSheet_(ss, SH.SET, ['Setelan', 'Isi', 'Keterangan']);
   if (s.getLastRow() < 2) s.getRange(2, 1, SET_ROWS.length, 3).setValues(SET_ROWS);
@@ -254,9 +255,14 @@ function dialogLink_(ui, judul, link, atas, bawah) {
 /* ================= Lisensi ================= */
 function emailPemilik_() {
   if (CTX.email !== undefined) return CTX.email;
-  var e = '';
+  // Di aplikasi web Session kadang kosong, jadi coba pemilik Sheet, lalu email yang tersimpan saat owner membuka menu.
+  var e = '', p = PropertiesService.getScriptProperties();
   try { e = Session.getEffectiveUser().getEmail() || ''; } catch (x) {}
-  return (CTX.email = String(e).toLowerCase());
+  if (!e) try { var o = SpreadsheetApp.getActive().getOwner(); e = (o && o.getEmail()) || ''; } catch (x) {}
+  e = String(e).trim().toLowerCase();
+  if (e) { if (p.getProperty('email_pemilik') !== e) p.setProperty('email_pemilik', e); }
+  else e = p.getProperty('email_pemilik') || '';
+  return (CTX.email = e);
 }
 function lisensi_() { return { e: emailPemilik_(), c: String(setMap_().v['Kode lisensi'] || '').trim() }; }
 // Pemeriksaan sederhana di Sheet (tanda tangan diperiksa oleh aplikasi).

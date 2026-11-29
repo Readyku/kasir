@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12263A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Owner">
+<title>Readyku Owner</title>
+<link rel="manifest" href="owner.webmanifest">
+<link rel="icon" href="owner-192.png">
+<link rel="apple-touch-icon" href="owner-192.png">
+<link rel="stylesheet" href="style.css">
+<style>.top{background:#12263A}.tabs button[aria-selected=true]{background:var(--bg)}.logo svg path{stroke:#12263A}</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M3 16V11M8 16V6M13 16V9M18 16V3" fill="none" stroke-width="3" stroke-linecap="round"/></svg></div>
+    <h1>Readyku Owner</h1>
+    <div class="meta"><span class="chip" id="toko">Belum tersambung</span><span class="chip" id="who" hidden></span><button class="chip" id="stat" hidden></button></div>
+  </div>
+  <nav class="tabs" role="tablist" id="tabs" hidden>
+    <button role="tab" data-v="pantau" aria-selected="true">Pantau</button>
+    <button role="tab" data-v="online" aria-selected="false" id="tabOnl" hidden>Online<span class="badge" id="onlBadge" hidden>0</span></button>
+    <button role="tab" data-v="kasir" aria-selected="false">Kasir aktif<span class="badge" id="sesBadge" hidden>0</span></button>
+    <button role="tab" data-v="notif" aria-selected="false">Notifikasi</button>
+  </nav>
+</header>
+<main>
+<section class="view" id="v-welcome">
+  <div class="card narrow">
+    <h2>Aplikasi Owner</h2>
+    <p class="note">Buka Link Owner dari Google Sheet toko (menu Readyku &gt; Link Owner). Atau tempel link-nya di sini.</p>
+    <textarea id="wLink" rows="3" placeholder="Tempel Link Owner" style="margin:10px 0" aria-label="Link Owner"></textarea>
+    <p class="warn" id="wWarn"></p>
+    <button class="primary" id="wGo">Sambungkan</button>
+    <p class="note" style="margin-top:12px">Link Kasir tidak bisa dipakai di sini. Aplikasi Owner punya link sendiri supaya perangkat kasir tidak bisa membuka laporan.</p>
+  </div>
+</section>
+<section class="view" id="v-login">
+  <div class="card narrow">
+    <h2>Masuk</h2>
+    <p class="note">Owner memakai PIN owner dari sheet Setelan. Manager memakai PIN-nya di sheet Kasir (Peran: Manager).</p>
+    <input id="lgDev" value="HP Owner" style="margin:10px 0" aria-label="Nama perangkat">
+    <input id="lgPin" inputmode="numeric" type="password" autocomplete="off" placeholder="PIN" aria-label="PIN">
+    <p class="warn" id="lgWarn"></p>
+    <button class="primary" id="lgGo">Masuk</button>
+  </div>
+</section>
+<section class="view" id="v-lic">
+  <div class="card lic"><h2>Lisensi belum aktif</h2><p id="licMsg"></p>
+  <p class="note">Isi Kode lisensi di sheet Setelan (didapat dari Readyku setelah pembelian), lalu periksa lagi.</p>
+  <button class="wide" id="licRetry">Periksa lagi</button></div>
+</section>
+
+<section class="view" id="v-pantau">
+  <div class="pbar"><div class="seg four" id="rangeSeg"><button aria-pressed="true" data-rg="hari">Hari ini</button><button aria-pressed="false" data-rg="kemarin">Kemarin</button><button aria-pressed="false" data-rg="7">7 hari</button><button aria-pressed="false" data-rg="bulan">Bulan ini</button></div><p class="note" id="pUpd">Memuat…</p></div>
+  <div class="banner" id="notifBanner" hidden>Notifikasi belum menyala di HP ini. <button class="chip" style="background:var(--tos);margin-left:6px" data-v="notif">Nyalakan</button></div>
+  <div id="pBody"><p class="empty">Memuat data penjualan…</p></div>
+</section>
+
+<section class="view" id="v-online">
+  <div class="card"><h2>Pesanan online</h2>
+    <div class="seg two" id="onlSeg" style="margin-top:8px"><button aria-pressed="true" data-of="0">Perlu diproses</button><button aria-pressed="false" data-of="1">Semua (300 terakhir)</button></div>
+    <p class="note" id="linkPesan"></p>
+    <div id="onlList" style="margin-top:10px"><p class="empty">Memuat…</p></div></div>
+</section>
+
+<section class="view" id="v-kasir">
+  <div class="card"><h2>Kasir yang sedang masuk</h2>
+    <p class="note">Keluarkan kasir bila perlu (misalnya lupa tutup shift atau dicurigai). Perangkatnya kembali ke layar masuk dalam 30 detik, shift ditutup paksa, dan pesanan yang sudah dibuat tetap tersimpan.</p>
+    <p class="warn" id="sesMsg"></p>
+    <div id="sesList" style="margin-top:10px"><p class="empty">Memuat…</p></div></div>
+</section>
+
+<section class="view" id="v-notif">
+  <div class="two">
+    <div class="card"><h2>Notifikasi di HP ini</h2>
+      <p class="note" id="nTxt">Dapat notifikasi walau aplikasi sedang ditutup.</p>
+      <button class="primary" id="nOn" style="margin-top:10px">Nyalakan notifikasi</button>
+      <h2 style="margin-top:16px">Kirim notifikasi untuk</h2>
+      <p class="note" id="nRole"></p>
+      <div id="nSet"></div>
+      <h2 style="margin-top:16px">Perangkat ini</h2>
+      <button class="wide" id="installBtn" hidden>Pasang di layar utama</button>
+      <button class="wide" id="logout">Keluar dari aplikasi Owner</button>
+      <p class="note" style="margin-top:12px">Readyku Owner v1.3 · readyku.id</p></div>
+    <div class="card"><h2>Notifikasi terakhir</h2><div class="nlist" id="nList"><p class="empty">Memuat…</p></div></div>
+  </div>
+</section>
+</main>
+<script src="lib.js"></script>
+<script src="owner.js"></script>
+</body>
+</html>

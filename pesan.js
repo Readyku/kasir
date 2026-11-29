@@ -1,0 +1,166 @@
+/* Readyku Pesan Online v1.3 - halaman pesan untuk pembeli - readyku.id */
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const { rp, esc } = RK;
+let conn = RK.readLink(location.hash, 'p');
+const KEY = 'readykuPesan';
+let M = {}; try { M = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+if (conn && conn.p) M.conn = { u: conn.u, p: conn.p };
+conn = M.conn;
+const st = () => (M[conn.p] = M[conn.p] || { cart: [], my: [], nama: '', wa: '' });
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch (e) {} };
+let T = null, cat = '', query = '', draft = null, cara = 'Ambil', bayar = '';
+
+function show(v) { document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v)); window.scrollTo(0, 0); }
+function err(h, p) { $('errH').textContent = h; $('errP').textContent = p; show('err'); }
+
+async function load() {
+  if (!conn) return err('Link pesan tidak lengkap', 'Buka halaman ini dari link yang dibagikan toko.');
+  show('load');
+  try {
+    T = (await RK.get(conn.u, { p: conn.p })).toko;
+    const l = await RK.checkLic(T.lic);
+    if (!l.ok) return err('Toko belum aktif', 'Halaman pesan online toko ini belum bisa dipakai. Hubungi toko secara langsung.');
+    document.title = 'Pesan · ' + T.nama; $('toko').textContent = T.nama;
+    $('tutup').hidden = T.buka;
+    $('myBtn').hidden = !st().my.length;
+    // buang isi keranjang yang sudah tidak dijual
+    st().cart = st().cart.filter(c => T.menu.some(m => m.k === c.k)); save();
+    renderMenu(); show('menu');
+  } catch (e) {
+    err(e.message === 'kunci' ? 'Link pesan tidak berlaku' : 'Gagal memuat menu', e.message === 'kunci' ? 'Minta link terbaru ke toko.' : 'Periksa internet, lalu muat ulang halaman ini.');
+  }
+}
+
+/* ---------------- menu ---------------- */
+const cart = () => st().cart;
+const inCart = k => cart().filter(c => c.k === k).reduce((a, c) => a + c.q, 0);
+const left = m => (m.sisa === null || m.sisa === undefined ? 99 : m.sisa - inCart(m.k));
+function renderMenu() {
+  const cs = [...new Set(T.menu.map(m => m.c))];
+  if (cat && !cs.includes(cat)) cat = '';
+  if (cs.length < 2) cat = '';
+  const q = query.trim().toLowerCase();
+  $('cats').innerHTML = (cs.length > 1 ? `<button data-cat="" aria-pressed="${!q && cat === ''}">Semua</button>` : '') + cs.map(c => `<button data-cat="${esc(c)}" aria-pressed="${!q && c === cat}">${esc(c)}</button>`).join('');
+  const list = T.menu.filter(m => q ? (m.n + ' ' + m.c + ' ' + m.d).toLowerCase().includes(q) : (!cat || m.c === cat));
+  $('grid').innerHTML = list.map(m => {
+    const habis = m.habis || left(m) <= 0, n = inCart(m.k);
+    return `<div class="prod${habis ? ' off' : ''}"><div class="ph">${m.f ? `<img src="${esc(m.f)}" alt="${esc(m.n)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.textContent=this.alt.slice(0,1).toUpperCase()">` : esc(m.n.slice(0, 1).toUpperCase())}</div>
+      <div class="bd"><b>${esc(m.n)}</b>${m.d ? `<span class="ds">${esc(m.d)}</span>` : ''}<span class="pr">${rp(m.h)}${m.sisa !== null && m.sisa !== undefined && !m.habis && m.sisa <= 10 ? ` <small class="note">· sisa ${m.sisa}</small>` : ''}</span>
+      <button class="add${n ? '' : ' primary'}" data-k="${esc(m.k)}" ${habis || !T.buka ? 'disabled' : ''}>${habis ? 'Habis' : n ? 'Tambah lagi (' + n + ')' : 'Tambah'}</button></div></div>`;
+  }).join('') || `<p class="empty">${q ? 'Tidak ada menu yang cocok.' : 'Belum ada menu.'}</p>`;
+  renderBar();
+}
+function renderBar() {
+  const n = cart().reduce((a, c) => a + c.q, 0), t = cart().reduce((a, c) => a + (c.h + c.add) * c.q, 0);
+  $('cbar').hidden = !n; $('cN').textContent = n + ' item'; $('cT').textContent = rp(t);
+}
+function tap(k) {
+  const m = T.menu.find(x => x.k === k); if (!m) return;
+  draft = { k, sel: m.v.map(() => 0), q: 1 };
+  $('optDlg').innerHTML = (m.f ? `<img src="${esc(m.f)}" alt="" style="width:100%;border-radius:12px;margin-bottom:8px;aspect-ratio:16/10;object-fit:cover" referrerpolicy="no-referrer" onerror="this.remove()">` : '') +
+    `<h2>${esc(m.n)}</h2>${m.d ? `<p class="note">${esc(m.d)}</p>` : ''}` +
+    m.v.map((v, i) => `<p class="note" style="margin-top:8px">${esc(v.l)}</p><div class="opts">${v.o.map((o, j) => `<button data-vi="${i}" data-oj="${j}" aria-pressed="${j === 0}">${esc(o[0])}${o[1] ? ' +' + rp(o[1]) : ''}</button>`).join('')}</div>`).join('') +
+    `<p class="note">Catatan (opsional)</p><input id="optNote" placeholder="mis. tidak pedas" style="margin:6px 0 12px" maxlength="80"><div class="q" style="justify-content:center;margin-bottom:12px"><button data-oq="-1" aria-label="Kurangi">−</button><b id="optQ" style="min-width:30px;text-align:center">1</b><button data-oq="1" aria-label="Tambah">+</button></div><button class="primary" id="optAdd">Masukkan ke pesanan</button><button class="wide" id="optX">Batal</button>`;
+  $('optOv').classList.add('on');
+}
+function addDraft() {
+  const m = T.menu.find(x => x.k === draft.k), sel = m.v.map((v, i) => v.o[draft.sel[i]]);
+  const line = { k: m.k, n: m.n, h: m.h, sel: draft.sel.slice(), add: sel.reduce((a, o) => a + o[1], 0), lbl: m.v.map((v, i) => (/pedas/i.test(v.l) ? 'Lv ' : '') + sel[i][0]), note: $('optNote').value.trim(), q: draft.q };
+  const same = cart().find(c => c.k === line.k && c.lbl.join() === line.lbl.join() && c.note === line.note);
+  same ? (same.q += line.q) : cart().push(line);
+  save(); $('optOv').classList.remove('on'); renderMenu();
+}
+
+/* ---------------- checkout ---------------- */
+function checkout() {
+  const s = st();
+  $('cList').innerHTML = cart().map((c, i) => `<div class="row"><div class="n">${esc(c.n)}<small>${esc([...c.lbl, c.note].filter(Boolean).join(' · '))} ${rp(c.h + c.add)}</small></div><div class="q"><button data-ci="${i}" data-cd="-1" aria-label="Kurangi">−</button><b>${c.q}</b><button data-ci="${i}" data-cd="1" aria-label="Tambah">+</button></div></div>`).join('') || '<p class="empty">Pesanan kosong.</p>';
+  $('ckT').textContent = rp(cart().reduce((a, c) => a + (c.h + c.add) * c.q, 0));
+  $('fNama').value = $('fNama').value || s.nama; $('fWa').value = $('fWa').value || s.wa;
+  $('caraBox').hidden = !T.antar; if (!T.antar) cara = 'Ambil';
+  $('alamatBox').hidden = cara !== 'Antar';
+  const min = new Date(); min.setDate(min.getDate() + T.po);
+  $('fTgl').min = RK.ymd(min); const max = new Date(min); max.setDate(max.getDate() + 60); $('fTgl').max = RK.ymd(max);
+  if (!$('fTgl').value || $('fTgl').value < $('fTgl').min) $('fTgl').value = $('fTgl').min;
+  $('tglLbl').textContent = (cara === 'Antar' ? 'Tanggal diantar' : 'Tanggal ambil') + (T.po ? ' (pesan paling cepat H-' + T.po + ')' : '');
+  const opsi = [['QRIS', T.qris, 'QRIS'], ['TRANSFER', T.rek, 'Transfer'], ['TUNAI', T.cod, 'Bayar di tempat']].filter(x => x[1]);
+  if (!opsi.some(x => x[0] === bayar)) bayar = opsi.length ? opsi[0][0] : '';
+  $('bayar').className = 'seg' + (opsi.length === 2 ? ' two' : '');
+  $('bayar').innerHTML = opsi.map(x => `<button data-bayar="${x[0]}" aria-pressed="${x[0] === bayar}">${x[2]}</button>`).join('');
+  $('kirim').disabled = !cart().length || !T.buka;
+  show('checkout');
+}
+const ERR = { tutup: 'Toko sedang tidak menerima pesanan online.', data: 'Isi nama dan nomor WhatsApp yang benar.', alamat: 'Isi alamat lengkap untuk pengantaran.', bayar: 'Pilih cara bayar.',
+  tanggal: 'Tanggal belum bisa dipilih. Pilih tanggal lain.', kosong: 'Pesanan masih kosong.', banyak: 'Nomor ini masih punya 3 pesanan yang belum dibayar. Selesaikan dulu atau hubungi toko.', sibuk: 'Toko sedang ramai. Coba kirim lagi sebentar.' };
+async function kirim() {
+  const s = st(), nama = $('fNama').value.trim(), wa = $('fWa').value.trim();
+  if (!nama || wa.replace(/\D/g, '').length < 9) { $('ckWarn').textContent = ERR.data; return; }
+  if (cara === 'Antar' && $('fAlamat').value.trim().length < 8) { $('ckWarn').textContent = ERR.alamat; return; }
+  $('kirim').disabled = true; $('ckWarn').textContent = 'Mengirim pesanan…';
+  try {
+    const j = await RK.post(conn.u, { p: conn.p, act: 'pesan', o: { nama, wa, cara, alamat: $('fAlamat').value.trim(), tgl: $('fTgl').value, jam: $('fJam').value, catatan: $('fCat').value.trim(), bayar,
+      items: cart().map(c => ({ k: c.k, q: c.q, sel: c.sel, note: c.note })) } });
+    s.nama = nama; s.wa = wa;
+    const o = { no: j.no, total: j.total, pesanan: j.pesanan, ambil: j.ambil, bayar, cara, wa4: wa.replace(/\D/g, '').slice(-4), w: Date.now(), st: 'Baru' };
+    s.my.unshift(o); s.my = s.my.slice(0, 10); s.cart = []; save();
+    $('ckWarn').textContent = ''; done(o);
+  } catch (e) {
+    $('ckWarn').textContent = e.message === 'stok' ? 'Stok tidak cukup: ' + e.data.habis.map(h => h.n + ' (sisa ' + h.sisa + ')').join(', ') + '. Kurangi jumlahnya.' : ERR[e.message] || 'Gagal mengirim. Periksa internet lalu coba lagi.';
+    if (e.message === 'stok') { try { T = (await RK.get(conn.u, { p: conn.p })).toko; } catch (x) {} }
+  } finally { $('kirim').disabled = false; }
+}
+function waText(o) {
+  return `Halo ${T.nama}, saya ${st().nama}. Pesanan ${o.no}:\n${o.pesanan.split('; ').join('\n')}\nTotal ${rp(o.total)}\n${o.cara === 'Antar' ? 'Diantar' : 'Diambil'}: ${o.ambil}\nBayar: ${o.bayar === 'TUNAI' ? 'di tempat' : o.bayar === 'QRIS' ? 'QRIS (bukti bayar terlampir)' : 'transfer (bukti bayar terlampir)'}`;
+}
+function done(o) {
+  const pay = o.bayar === 'QRIS' ? `<p>Scan QRIS di bawah, bayar <b>${rp(o.total)}</b>, lalu kirim bukti bayar lewat WhatsApp.</p><img class="qris" src="${esc(T.qris)}" alt="QRIS ${esc(T.nama)}" referrerpolicy="no-referrer">`
+    : o.bayar === 'TRANSFER' ? `<p>Transfer <b>${rp(o.total)}</b> ke rekening berikut, lalu kirim bukti bayar lewat WhatsApp.</p><div class="copy"><code id="rek">${esc(T.rek)}</code><button id="cpRek">Salin</button></div>`
+    : `<p>Bayar <b>${rp(o.total)}</b> saat ${o.cara === 'Antar' ? 'pesanan diantar' : 'mengambil pesanan'}.</p>`;
+  $('doneBox').innerHTML = `<h2>Pesanan terkirim</h2><p class="note">Nomor pesanan</p><p class="big" style="margin:0">${esc(o.no)}</p>
+    <div class="kv"><span>Total</span><b>${rp(o.total)}</b></div><div class="kv"><span>${o.cara === 'Antar' ? 'Diantar' : 'Diambil'}</span><b>${esc(o.ambil)}</b></div>
+    <div style="margin:12px 0">${pay}</div>
+    ${T.wa ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(T.wa)}?text=${encodeURIComponent(waText(o))}">Kirim pesanan${o.bayar === 'TUNAI' ? '' : ' & bukti bayar'} ke WA toko</a>` : ''}
+    <button class="wide" id="toMy">Cek status pesanan</button><button class="wide" id="myBack2">Kembali ke menu</button>`;
+  $('myBtn').hidden = false;
+  show('done');
+}
+async function my() {
+  const list = st().my;
+  $('myList').innerHTML = list.length ? list.map((o, i) => `<div class="ocard"><header><b>${esc(o.no)}</b><span class="tag ${o.st === 'Batal' ? 'r' : o.st === 'Baru' ? 'o' : 'g'}" data-mst="${i}">${esc(o.st)}</span></header><p class="note">${esc(o.pesanan)}</p><p class="note">${rp(o.total)} · ${esc(o.ambil)}</p><div class="acts"><button data-mi="${i}">Lihat cara bayar</button></div></div>`).join('') : '<p class="empty">Belum ada pesanan.</p>';
+  show('my');
+  const LABEL = { Baru: 'Menunggu konfirmasi', Dibayar: 'Lunas, sedang disiapkan', Siap: 'Siap', Selesai: 'Selesai', Batal: 'Dibatalkan' };
+  await Promise.all(list.map(async (o, i) => {
+    try { const d = (await RK.get(conn.u, { p: conn.p, a: 'status', no: o.no, wa4: o.wa4 })).d; o.st = d.st; const t = document.querySelector(`[data-mst="${i}"]`); if (t) { t.textContent = LABEL[d.st] || d.st; t.className = 'tag ' + (d.st === 'Batal' ? 'r' : d.st === 'Baru' ? 'o' : 'g'); } } catch (e) {}
+  }));
+  save();
+}
+
+/* ---------------- kejadian ---------------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.cat !== undefined) { cat = d.cat; query = ''; $('q').value = ''; renderMenu(); }
+  else if (d.k) tap(d.k);
+  else if (d.vi !== undefined) { draft.sel[+d.vi] = +d.oj; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); }
+  else if (d.oq) { const m = T.menu.find(x => x.k === draft.k); draft.q = Math.max(1, Math.min(left(m), draft.q + +d.oq)); $('optQ').textContent = draft.q; }
+  else if (b.id === 'optAdd') addDraft();
+  else if (b.id === 'optX') $('optOv').classList.remove('on');
+  else if (d.ci !== undefined) {
+    const c = cart()[+d.ci], m = T.menu.find(x => x.k === c.k);
+    if (+d.cd > 0 && left(m) <= 0) return;
+    c.q += +d.cd; if (c.q < 1) cart().splice(+d.ci, 1); save(); checkout();
+  }
+  else if (d.cara) { cara = d.cara; document.querySelectorAll('#cara button').forEach(x => x.setAttribute('aria-pressed', x === b)); checkout(); }
+  else if (d.bayar) { bayar = d.bayar; document.querySelectorAll('#bayar button').forEach(x => x.setAttribute('aria-pressed', x === b)); }
+  else if (d.mi !== undefined) done(st().my[+d.mi]);
+  else if (b.id === 'toCheckout') checkout();
+  else if (b.id === 'backMenu' || b.id === 'myBack' || b.id === 'myBack2') { renderMenu(); show('menu'); }
+  else if (b.id === 'kirim') kirim();
+  else if (b.id === 'toMy' || b.id === 'myBtn') my();
+  else if (b.id === 'cpRek') { navigator.clipboard && navigator.clipboard.writeText(T.rek.replace(/^\D*?(\d[\d\s.-]{5,}\d).*$/, '$1').replace(/\D/g, '') || T.rek); b.textContent = 'Tersalin'; }
+});
+$('q').addEventListener('input', e => { query = e.target.value; renderMenu(); });
+load();
+window.__pesan = { state: () => M, toko: () => T };
+})();

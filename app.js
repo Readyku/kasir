@@ -18,9 +18,10 @@ const DEMO_MENU = [
   { k: 'KSU', c: 'Minuman', n: 'Kopi susu', h: 12000, v: [{ l: 'Sajian', o: [['Panas', 0], ['Es', 2000]] }] },
   { k: 'KRP', c: 'Tambahan', n: 'Kerupuk', h: 2000, v: [] }];
 
-let S = { conn: null, demo: false, dev: null, cfg: null, q: [], trx: [], shift: null, lastOk: 0, lastErr: '', lastCfg: 0 };
+let S = { conn: null, demo: false, dev: null, cfg: null, q: [], trx: [], shift: null, lastOk: 0, lastErr: '', lastCfg: 0, role: 'kasir', ownerHash: null };
 try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && typeof x === 'object') S = Object.assign(S, x); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+let ownerHash = null, nRole = 'kasir', dRange = 'hari', dBusy = false, lastDash = null;
 let cart = [], cat = null, otype = 'Makan di sini', method = 'TUNAI', draft = null, view = 'kasir', installEv = null, busy = false;
 
 async function sha(s) {
@@ -88,32 +89,39 @@ async function sync(force) {
 function queue(ev) { if (!S.demo) S.q.push(ev); save(); setTimeout(sync, 50); }
 
 /* ---------------- alur layar ---------------- */
+const isOwner = () => S.role === 'owner' && !!S.ownerHash;
+const canPantau = () => !S.demo && !!(isOwner() || ownerHash);
 function show(v) {
+  if (v === 'kasir' && S.cfg && S.cfg.mode === 'karyawan' && !S.shift) { renderLogin(); v = 'login'; }
+  if (v === 'pantau' && !canPantau()) v = 'kasir';
   view = v;
   document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
   if (v === 'riwayat') renderHist();
   if (v === 'tutup') renderSum();
   if (v === 'perangkat') renderDev();
+  if (v === 'pantau') { if (lastDash) renderDash(lastDash); loadDash(); }
 }
 function route() {
   const main = !!(S.dev && S.cfg && (S.conn || S.demo));
-  $('tabs').hidden = !main || (S.cfg.mode === 'karyawan' && !S.shift);
+  $('tabs').hidden = !main || (S.cfg.mode === 'karyawan' && !S.shift && !isOwner());
+  $('tabPantau').hidden = !main || !canPantau();
   renderTop();
   if (!S.conn && !S.demo) return show('welcome');
   if (!S.dev) return show('name');
   if (!S.cfg) return show('name');
-  if (S.cfg.mode === 'karyawan' && !S.shift) { renderLogin(); return show('login'); }
+  if (S.cfg.mode === 'karyawan' && !S.shift && !isOwner()) { renderLogin(); return show('login'); }
   $('tabTutup').textContent = S.cfg.mode === 'karyawan' ? 'Tutup shift' : 'Tutup kasir';
   $('tutupH').textContent = $('tabTutup').textContent;
   $('demoBanner').hidden = !S.demo;
   renderMenu(); renderCart();
-  show(['kasir', 'riwayat', 'tutup', 'perangkat'].includes(view) ? view : 'kasir');
+  const views = ['kasir', 'riwayat', 'tutup', 'perangkat'].concat(canPantau() ? ['pantau'] : []);
+  show(views.includes(view) ? view : (isOwner() ? 'pantau' : 'kasir'));
 }
 function renderTop() {
   $('toko').textContent = S.cfg ? S.cfg.toko : 'Belum tersambung';
   const who = $('who'), sy = $('sync');
-  who.hidden = !S.cfg; who.textContent = S.shift ? 'Kasir: ' + S.shift.kasir : (S.cfg && S.cfg.mode === 'karyawan' ? 'Belum masuk' : (S.dev ? S.dev.name : ''));
+  who.hidden = !S.cfg; who.textContent = S.shift ? 'Kasir: ' + S.shift.kasir : isOwner() ? 'Owner · ' + (S.dev ? S.dev.name : '') : (S.cfg && S.cfg.mode === 'karyawan' ? 'Belum masuk' : (S.dev ? S.dev.name : ''));
   sy.hidden = !S.cfg;
   if (S.demo) { sy.className = 'chip'; sy.textContent = 'Mode contoh'; return; }
   const n = S.q.length;
@@ -245,6 +253,48 @@ function closeShift() {
 // Simpan di perangkat hanya yang masih perlu: belum terkirim, belum ditutup, atau ditutup hari ini.
 function pruneTrx() { S.trx = S.trx.filter(t => !t.sync || !t.settled || t.tgl === today()); }
 
+/* ---------------- pantau (dashboard owner) ---------------- */
+function rangeDates() {
+  const t = new Date(), f = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()), h = n => new Date(t.getFullYear(), t.getMonth(), t.getDate() + n);
+  if (dRange === 'kemarin') return [f(h(-1)), f(h(-1))];
+  if (dRange === '7') return [f(h(-6)), f(t)];
+  if (dRange === 'bulan') return [f(new Date(t.getFullYear(), t.getMonth(), 1)), f(t)];
+  return [f(t), f(t)];
+}
+async function loadDash() {
+  if (dBusy || view !== 'pantau' || !S.conn) return;
+  dBusy = true;
+  const [a, b] = rangeDates(), ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000);
+  try {
+    const url = S.conn.u + (S.conn.u.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(S.conn.k) + '&a=dash&p=' + encodeURIComponent(ownerHash || S.ownerHash) + '&from=' + a + '&to=' + b + '&_=' + Date.now();
+    const j = await (await fetch(url, { signal: ctl.signal, cache: 'no-store' })).json();
+    if (!j.ok) throw new Error(j.err || 'gagal');
+    lastDash = j.d; renderDash(j.d);
+    $('pUpd').textContent = 'Diperbarui ' + j.d.diperbarui + ' · otomatis tiap 20 detik';
+  } catch (e) {
+    $('pUpd').textContent = e && e.message === 'pin' ? 'PIN owner di Sheet sudah diganti. Buka lagi lewat tab Perangkat.' : 'Belum tersambung. Menampilkan data terakhir.';
+  } finally { clearTimeout(tm); dBusy = false; }
+}
+function renderDash(d) {
+  const mx = a => Math.max(1, ...a), K = (l, v, c) => `<div class="kpi${c ? ' ' + c : ''}"><span>${l}</span><b>${v}</b></div>`;
+  const bars = (rows, lab, val, fmt) => rows.length ? rows.map(r => `<div class="brow"><span>${esc(lab(r))}</span><div class="btrack"><i style="width:${Math.round(val(r) / mx(rows.map(val)) * 100)}%"></i></div><b>${fmt(r)}</b></div>`).join('') : '<p class="empty">Belum ada data.</p>';
+  const cols = (vals, labs) => `<div class="cols">${vals.map((v, i) => `<div title="${esc(labs[i])}: ${rp(v)}"><i style="height:${Math.round(v / mx(vals) * 100)}%"></i><small>${esc(labs[i])}</small></div>`).join('')}</div>`;
+  const tbl = (head, rows) => rows.length ? `<div class="scroll"><table><thead><tr>${head.map(x => `<th${/Omzet|Total|Selisih|Pesanan/.test(x) ? ' class="r"' : ''}>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '<p class="empty">Belum ada data.</p>';
+  const met = [['Tunai', d.metode.TUNAI], ['QRIS', d.metode.QRIS], ['Transfer', d.metode.TRANSFER]];
+  const jamIdx = d.jam.map((v, i) => i).filter(i => i >= 6 || d.jam[i] > 0);
+  $('pBody').innerHTML = `<div class="kpis">${K('Omzet', rp(d.omzet), 'main')}${K('Pesanan', d.n)}${K('Rata-rata per pesanan', rp(d.n ? d.omzet / d.n : 0))}${K('Dibatalkan', d.batal)}${K(d.to === rangeDates()[1] && dRange !== 'kemarin' ? 'Omzet bulan ini' : 'Omzet bulan itu s.d. ' + d.to.slice(8) + '/' + d.to.slice(5, 7), rp(d.bulanIni))}</div>
+  <div class="pgrid">
+    <div class="card"><h2>Cara bayar</h2>${bars(met, r => r[0], r => r[1], r => rp(r[1]))}</div>
+    <div class="card"><h2>Menu terlaris</h2>${bars(d.top, r => r.nama, r => r.qty, r => r.qty + ' · ' + rp(r.omzet))}</div>
+    <div class="card"><h2>Omzet 14 hari terakhir</h2>${cols(d.tren.map(t => t.omzet), d.tren.map(t => t.tgl.slice(8)))}</div>
+    <div class="card"><h2>Jam ramai</h2>${cols(jamIdx.map(i => d.jam[i]), jamIdx.map(i => String(i)))}</div>
+    <div class="card"><h2>Per kasir</h2>${tbl(['Kasir', 'Pesanan', 'Omzet'], d.kasir.map(k => `<tr><td>${esc(k.nama)}</td><td class="r">${k.n}</td><td class="r">${rp(k.omzet)}</td></tr>`))}</div>
+    <div class="card"><h2>Per perangkat</h2>${tbl(['Perangkat', 'Pesanan', 'Terakhir masuk'], d.perangkat.map(k => `<tr><td>${esc(k.nama)}</td><td class="r">${k.n}</td><td>${esc(k.last.slice(8, 10) + '/' + k.last.slice(5, 7) + k.last.slice(10))}</td></tr>`))}</div>
+    <div class="card"><h2>Tutup shift / kasir</h2><p class="note" style="margin:-4px 0 8px">${d.shiftN || 0} kali tutup · total selisih kas <b class="${d.selisih ? 'neg' : ''}">${d.selisih > 0 ? '+' : d.selisih < 0 ? '−' : ''}${rp(Math.abs(d.selisih || 0))}</b>${d.shiftN > 20 ? ' · 20 terakhir ditampilkan' : ''}</p>${tbl(['Kasir', 'Tutup', 'Pesanan', 'Omzet', 'Selisih'], d.shift.map(s => `<tr><td>${esc(s.kasir)}<small class="note" style="display:block">${esc(s.dev)}</small></td><td>${esc(s.tutup)}</td><td class="r">${s.n}</td><td class="r">${rp(s.omzet)}</td><td class="r ${s.selisih ? 'neg' : ''}">${s.selisih > 0 ? '+' : s.selisih < 0 ? '−' : ''}${rp(Math.abs(s.selisih))}</td></tr>`))}</div>
+    <div class="card"><h2>Pesanan terakhir</h2>${tbl(['Jam', 'Kasir', 'Bayar', 'Total'], d.terakhir.map(t => `<tr class="${t.st === 'BATAL' ? 'batal' : ''}"><td>${d.from === d.to ? '' : esc(t.tgl.slice(8) + '/' + t.tgl.slice(5, 7)) + ' '}${esc(t.jam)}</td><td>${esc(t.kasir)}</td><td>${esc(t.m)}</td><td class="r">${rp(t.total)}${t.st === 'BATAL' ? ' <span class="tag r">BATAL</span>' : ''}</td></tr>`))}</div>
+  </div>`;
+}
+
 /* ---------------- login, perangkat ---------------- */
 function renderLogin() { $('lgName').innerHTML = (S.cfg.kasir || []).map((k, i) => `<option value="${i}">${esc(k.n)}</option>`).join(''); }
 async function login() {
@@ -263,6 +313,7 @@ function renderDev() {
 let unlinkArmed = false;
 async function ownerAct(act) {
   if (!(await pinOk($('ownPin').value, S.cfg.po))) { $('ownMsg').textContent = 'PIN owner salah'; return; }
+  if (act === 'pantau') { ownerHash = await sha(keyOf() + ':' + String($('ownPin').value).trim()); $('ownPin').value = ''; $('ownMsg').textContent = ''; route(); show('pantau'); return; }
   if (act === 'rename') {
     $('optDlg').innerHTML = `<h2>Nama perangkat</h2><input id="renIn" value="${esc(S.dev.name)}" style="margin:6px 0 12px"><button class="primary" id="renOk">Simpan</button><button class="wide" id="optX">Batal</button>`;
     $('optOv').classList.add('on'); return;
@@ -292,6 +343,8 @@ document.addEventListener('click', e => {
   else if (d.x) { b.hidden = true; const w = document.querySelector(`[data-pinw="${CSS.escape(d.x)}"]`); w.hidden = false; w.querySelector('input').focus(); }
   else if (d.y) { const w = document.querySelector(`[data-pinw="${CSS.escape(d.y)}"]`), inp = w.querySelector('input'); voidTrx(d.y, inp.value, inp); }
   else if (b.id === 'toLogin') { view = 'kasir'; route(); }
+  else if (d.role) { nRole = d.role; document.querySelectorAll('#roleSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('nPin').hidden = nRole !== 'owner'; $('nName').value = nRole === 'owner' && $('nName').value === 'Kasir 1' ? 'HP Owner' : $('nName').value; }
+  else if (d.rg) { dRange = d.rg; document.querySelectorAll('#rangeSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('pUpd').textContent = 'Memuat…'; loadDash(); }
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.note !== undefined) { e.preventDefault(); editNote(+e.target.dataset.note); } });
 $('cash').addEventListener('input', updPay);
@@ -306,6 +359,7 @@ $('lgPin').addEventListener('keydown', e => { if (e.key === 'Enter') login(); })
 $('sync').addEventListener('click', () => sync(true));
 $('syncNow').addEventListener('click', async () => { $('syncMsg').textContent = ''; await sync(true); $('syncMsg').textContent = S.lastErr || 'Berhasil tersambung.'; });
 $('renameBtn').addEventListener('click', () => ownerAct('rename'));
+$('pantauBtn').addEventListener('click', () => ownerAct('pantau'));
 $('unlinkBtn').addEventListener('click', () => ownerAct('unlink'));
 $('wGo').addEventListener('click', () => {
   const c = parseLink($('wLink').value);
@@ -318,7 +372,15 @@ $('nGo').addEventListener('click', async () => {
   if (!S.dev) { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; S.dev = { name, code: Array.from(crypto.getRandomValues(new Uint8Array(3)), x => A[x % A.length]).join(''), seq: 0 }; }
   else S.dev.name = name;
   $('nGo').disabled = true; $('nWarn').textContent = 'Mengambil menu dari Google Sheet…';
-  try { const j = await call(); S.cfg = j.cfg; S.lastCfg = S.lastOk = Date.now(); S.lastErr = ''; save(); $('nWarn').textContent = ''; route(); }
+  try {
+    const j = await call();
+    if (nRole === 'owner') {
+      const pin = String($('nPin').value).trim();
+      if ((await sha(S.conn.k + ':' + pin)) !== j.cfg.po) { $('nWarn').textContent = 'PIN owner salah.'; return; }
+      S.role = 'owner'; S.ownerHash = await sha(S.conn.k + ':' + pin); view = 'pantau';
+    } else { S.role = 'kasir'; S.ownerHash = null; }
+    S.cfg = j.cfg; S.lastCfg = S.lastOk = Date.now(); S.lastErr = ''; save(); $('nWarn').textContent = ''; route();
+  }
   catch (e) { $('nWarn').textContent = e && e.message === 'kunci' ? 'Link tidak berlaku. Minta link baru ke owner.' : 'Gagal tersambung. Pastikan ada internet, lalu coba lagi.'; }
   finally { $('nGo').disabled = false; }
 });
@@ -335,7 +397,7 @@ function handleHash() {
   if (!same) {
     // Pindah ke toko lain: data toko lama tidak boleh ikut terkirim ke toko baru.
     if (S.q.length) alertLater();
-    Object.assign(S, { conn: fromHash, demo: false, cfg: null, shift: null, q: [], trx: [], dev: null, lastErr: '', lastCfg: 0 });
+    Object.assign(S, { conn: fromHash, demo: false, cfg: null, shift: null, q: [], trx: [], dev: null, lastErr: '', lastCfg: 0, role: 'kasir', ownerHash: null });
   }
   history.replaceState(null, '', location.pathname); save();
   return true;
@@ -348,6 +410,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.ser
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 route();
 setInterval(() => sync(), 15000);
+setInterval(() => { if (view === 'pantau' && !document.hidden) loadDash(); }, 20000);
 setTimeout(() => sync(), 500);
 window.__kasir = { state: () => S, sync };
 })();

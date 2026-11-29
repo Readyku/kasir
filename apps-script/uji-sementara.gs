@@ -1,0 +1,1133 @@
+/** Uji waktu sementara (dihapus setelah dipakai). */
+function ujiWaktu() {
+  var L = function (s) { Logger.log(s); };
+  var ms = function (n, f) { CTX = {}; YMD = {}; var t = Date.now(); var r = f(); L(n + ': ' + (Date.now() - t) + ' ms'); return r; };
+  var tSh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.TRX);
+  L('baris Transaksi: ' + (tSh.getLastRow() - 1));
+  ms('config_ (menu + kasir)', function () { return config_(); });
+  ms('ids_ 15.000 baris terakhir (cek dobel)', function () { return ids_(tSh, 15000); });
+  ms('cari 1 ID (batal)', function () { return barisId_(tSh, 'UJI-5000'); });
+  ms('Pantau hari ini', function () { return dashboard_(); });
+  ms('Pantau Oktober 2025 (10.120 pesanan)', function () { return dashboard_('2025-10-01', '2025-10-31').n; });
+  ms('ekspor Buku Kas Oktober 2025', function () { return barisKas_({ a: new Date(2025, 9, 1), b: new Date(2025, 10, 1) }).length; });
+}
+function ujiBersih() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  [SH.TRX, SH.ITEM].forEach(function (nm) {
+    var sh = ss.getSheetByName(nm), n = sh.getLastRow() - 1, v = sh.getRange(2, 1, n, 1).getValues(), awal = -1;
+    for (var i = 0; i < v.length; i++) if (String(v[i][0]).indexOf('UJ') === 0) { awal = i + 2; break; }
+    if (awal > 0) { sh.deleteRows(awal, sh.getLastRow() - awal + 1); Logger.log(nm + ': sisa ' + (sh.getLastRow() - 1) + ' baris'); }
+  });
+  var nSh = ss.getSheetByName(SH.NOTIF), nv = nSh.getDataRange().getValues();
+  for (var j = nv.length - 1; j >= 1; j--) if (/UJI/.test(String(nv[j][4]))) nSh.deleteRow(j + 1);
+}
+/**
+ * Kasir Readyku - backend Google Sheet
+ * Readyku - Ready to use templates (readyku.id)
+ *
+ * Cara pasang (ringkas):
+ * 1. Menu Ekstensi > Apps Script, tempel kode ini, Simpan.
+ * 2. Terapkan > Deployment baru > Jenis: Aplikasi web.
+ *    Jalankan sebagai: Saya. Yang memiliki akses: Siapa saja. Terapkan, lalu izinkan akses.
+ * 3. Kembali ke Sheet, muat ulang, lalu menu Readyku > Siapkan Kasir.
+ */
+
+var APP_URL = 'https://readyku.github.io/kasir/'; // alamat aplikasi Kasir
+var VERSI = '1.3';
+var SH = { SET: 'Setelan', MENU: 'Menu', KASIR: 'Kasir', TRX: 'Transaksi', ITEM: 'Item', SHIFT: 'Shift', RING: 'Ringkasan', RESEP: 'Resep Stok',
+  SESI: 'Sesi', ONL: 'Pesanan Online', LOG: 'Log', NOTIF: 'Notifikasi', SUB: 'Langganan Notif' };
+var H = {
+  MENU: ['Kode', 'Kategori', 'Nama', 'Harga', 'Aktif', 'Pilihan 1', 'Isi pilihan 1', 'Pilihan 2', 'Isi pilihan 2', 'Stok', 'Stok minimum', 'Foto (link)', 'Tampil online', 'Deskripsi'],
+  KASIR: ['Nama', 'PIN', 'Aktif', 'Peran'],
+  TRX: ['ID', 'Tanggal', 'Jam', 'Perangkat', 'Kasir', 'Jenis', 'Pelanggan', 'Metode', 'Total', 'Dibayar', 'Status', 'Diterima'],
+  ITEM: ['ID transaksi', 'Tanggal', 'Kode', 'Nama', 'Pilihan', 'Catatan', 'Qty', 'Harga', 'Subtotal', 'Status'],
+  SHIFT: ['ID', 'Perangkat', 'Kasir', 'Buka', 'Tutup', 'Modal', 'Tunai', 'QRIS', 'Transfer', 'Uang laci', 'Selisih', 'Jumlah pesanan'],
+  RESEP: ['Kode menu', 'SKU barang (Manajer Stok)', 'Nama barang', 'Qty per porsi', 'Satuan'],
+  SESI: ['ID sesi', 'Kasir', 'Perangkat', 'Kode perangkat', 'Masuk', 'Terakhir aktif', 'Status', 'Keterangan'],
+  ONL: ['No', 'Waktu', 'Nama', 'WA', 'Cara', 'Waktu ambil', 'Alamat / catatan', 'Pesanan', 'Total', 'Bayar', 'Status', 'Diproses oleh', 'Diperbarui', 'Data'],
+  LOG: ['Waktu', 'Jenis', 'Oleh', 'Perangkat', 'Keterangan'],
+  NOTIF: ['Waktu', 'Untuk', 'Jenis', 'Judul', 'Isi'],
+  SUB: ['Endpoint', 'Untuk', 'Nama', 'Perangkat', 'Dibuat']
+};
+var SET_ROWS = [
+  ['Nama toko', 'Warung Makan Contoh', 'Tampil di struk dan halaman pesan online'],
+  ['Mode', 'Sendiri', 'Sendiri = owner jadi kasir. Karyawan = kasir masuk pakai nama + PIN'],
+  ['WA owner', '6281200000000', 'Format 62xxx, untuk ringkasan tutup shift'],
+  ['PIN owner', '1234', 'Untuk aplikasi Owner dan persetujuan di Kasir. Jangan sama dengan PIN kasir'],
+  ['Kunci toko', '', 'Dibuat otomatis. Jangan dibagikan selain lewat Link Kasir'],
+  ['URL web app', '', 'Diisi otomatis. Isi manual hanya bila diminta'],
+  ['Link Kasir', '', 'Buka link ini di HP/tablet kasir'],
+  ['Akun tunai (Buku Kas)', 'Kas Tunai', 'Nama akun di template Buku Kas & Laba Rugi untuk uang tunai'],
+  ['Akun QRIS (Buku Kas)', 'QRIS / E-wallet', 'Nama akun di Buku Kas untuk pembayaran QRIS'],
+  ['Akun transfer (Buku Kas)', 'Bank 1', 'Nama akun di Buku Kas untuk transfer bank'],
+  ['Kategori penjualan (Buku Kas)', 'Penjualan Produk', 'Kategori pemasukan di Buku Kas'],
+  ['Kanal (Buku Kas)', 'Offline / Toko', 'Kanal penjualan di Buku Kas'],
+  ['Nama toko (Profit Seller)', 'Toko Offline', 'Profil toko di template Profit Seller (platform Lainnya)'],
+  ['Kunci owner', '', 'Dibuat otomatis. Hanya untuk Link Owner'],
+  ['Link Owner', '', 'Buka di HP owner/manager untuk Pantau, pesanan online, dan notifikasi'],
+  ['Kode lisensi', '', 'Dari Readyku setelah pembelian. Terikat ke email Google pemilik Sheet ini'],
+  ['Pesan online', 'Tidak', 'Ya = halaman pesan online untuk pembeli aktif'],
+  ['Kunci pesan', '', 'Dibuat otomatis untuk Link Pesan Online'],
+  ['Link Pesan Online', '', 'Bagikan ke pembeli (WA, Instagram, QR di meja)'],
+  ['WA toko', '6281200000000', 'Format 62xxx. Pembeli mengirim pesanan dan bukti bayar ke nomor ini'],
+  ['Rekening (pesan online)', 'BCA 1234567890 a.n. Warung Makan Contoh', 'Kosongkan bila tidak menerima transfer'],
+  ['Link gambar QRIS', '', 'Link Google Drive gambar QRIS (dibagikan: siapa saja yang memiliki link)'],
+  ['Bayar di tempat (pesan online)', 'Ya', 'Ya = pembeli boleh bayar saat mengambil'],
+  ['Diantar (pesan online)', 'Tidak', 'Ya = pembeli boleh minta diantar (isi alamat)'],
+  ['Pesan paling cepat (hari)', '0', '0 = bisa untuk hari ini. 1 atau lebih = sistem PO (pesan H-1 dst.)'],
+  ['Notif pesanan masuk', 'Ya', 'Notifikasi ke aplikasi Owner setiap ada pesanan dari kasir'],
+  ['Notif pesanan online', 'Ya', 'Notifikasi ke Owner dan perangkat kasir'],
+  ['Notif stok menipis', 'Ya', 'Saat stok mencapai Stok minimum atau habis'],
+  ['Notif pembatalan', 'Ya', 'Setiap pesanan dibatalkan'],
+  ['Notif selisih laci', 'Ya', 'Saat tutup shift / kasir ada selisih uang'],
+  ['Notif keamanan', 'Ya', 'PIN salah berkali-kali, kasir dikeluarkan, masuk ganda']
+];
+var NOTIF_SET = { pesanan: 'Notif pesanan masuk', online: 'Notif pesanan online', stok: 'Notif stok menipis', batal: 'Notif pembatalan', selisih: 'Notif selisih laci', keamanan: 'Notif keamanan' };
+var NOTIF_Q = {};   // peran yang perlu dikirimi push di akhir permintaan
+var CTX = {};       // cache per permintaan
+
+/* ================= Menu di Google Sheet ================= */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Readyku')
+    .addItem('Siapkan Kasir', 'siapkanKasir')
+    .addItem('Link Owner (Pantau & notifikasi)', 'tampilLinkOwner')
+    .addItem('Link Pesan Online', 'tampilLinkPesan')
+    .addSeparator()
+    .addItem('Ekspor ke Manajer Stok Barang', 'eksporStok')
+    .addItem('Ekspor ke Kalkulator HPP', 'eksporHPP')
+    .addItem('Ekspor ke Buku Kas & Laba Rugi', 'eksporKas')
+    .addItem('Ekspor ke Profit Seller', 'eksporProfit')
+    .addSeparator()
+    .addItem('Cek lisensi', 'cekLisensi')
+    .addItem('Buat struktur sheet', 'buatStruktur')
+    .addToUi();
+}
+
+function buatStruktur() {
+  CTX = {};
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var s = ensureSheet_(ss, SH.SET, ['Setelan', 'Isi', 'Keterangan']);
+  if (s.getLastRow() < 2) s.getRange(2, 1, SET_ROWS.length, 3).setValues(SET_ROWS);
+  else {
+    var ada = setMap_().row;
+    SET_ROWS.forEach(function (r) { if (!ada[r[0]]) s.getRange(s.getLastRow() + 1, 1, 1, 3).setValues([r]); });
+    var pin = setMap_(); if (pin.row['PIN owner']) s.getRange(pin.row['PIN owner'], 3).setValue(SET_ROWS[3][2]);
+  }
+  var m = ensureSheet_(ss, SH.MENU, H.MENU);
+  if (m.getLastRow() < 2) m.getRange(2, 1, CONTOH_MENU.length, H.MENU.length).setValues(CONTOH_MENU);
+  var k = ensureSheet_(ss, SH.KASIR, H.KASIR);
+  if (k.getLastRow() < 2) k.getRange(2, 1, 3, 4).setValues([['Dina', '1111', 'Ya', 'Kasir'], ['Rudi', '2222', 'Ya', 'Kasir'], ['Sari', '5555', 'Ya', 'Manager']]);
+  else {
+    var kv = k.getRange(2, 4, k.getLastRow() - 1, 1).getValues();
+    for (var i = 0; i < kv.length; i++) if (!kv[i][0]) k.getRange(i + 2, 4).setValue('Kasir');
+  }
+  ensureSheet_(ss, SH.TRX, H.TRX);
+  ensureSheet_(ss, SH.ITEM, H.ITEM);
+  ensureSheet_(ss, SH.SHIFT, H.SHIFT);
+  ensureSheet_(ss, SH.RESEP, H.RESEP);
+  ensureSheet_(ss, SH.SESI, H.SESI);
+  ensureSheet_(ss, SH.ONL, H.ONL);
+  ensureSheet_(ss, SH.LOG, H.LOG);
+  ensureSheet_(ss, SH.NOTIF, H.NOTIF);
+  ensureSheet_(ss, SH.SUB, H.SUB);
+  buatRingkasan_(ss);
+  formatKolom_(ss);
+  kunciToko_(); kunciLain_('Kunci owner'); kunciLain_('Kunci pesan');
+  return 'ok';
+}
+
+// Tanggal tampil hari/bulan/tahun dan angka pakai pemisah ribuan, apa pun pengaturan wilayah Sheet.
+function formatKolom_(ss) {
+  try { ss.setSpreadsheetTimeZone('Asia/Jakarta'); } catch (e) {}
+  var f = [[SH.TRX, 3, '@'], [SH.SHIFT, 4, '@'], [SH.SHIFT, 5, '@'], [SH.TRX, 2, 'dd/mm/yyyy'], [SH.TRX, 12, 'dd/mm/yyyy hh:mm'], [SH.TRX, 9, '#,##0'], [SH.TRX, 10, '#,##0'],
+    [SH.ITEM, 2, 'dd/mm/yyyy'], [SH.ITEM, 8, '#,##0'], [SH.ITEM, 9, '#,##0'], [SH.MENU, 4, '#,##0'], [SH.KASIR, 2, '@'],
+    [SH.SHIFT, 6, '#,##0'], [SH.SHIFT, 7, '#,##0'], [SH.SHIFT, 8, '#,##0'], [SH.SHIFT, 9, '#,##0'], [SH.SHIFT, 10, '#,##0'], [SH.SHIFT, 11, '#,##0'],
+    [SH.SESI, 5, 'dd/mm/yyyy hh:mm'], [SH.SESI, 6, 'dd/mm/yyyy hh:mm'], [SH.ONL, 2, 'dd/mm/yyyy hh:mm'], [SH.ONL, 4, '@'], [SH.ONL, 9, '#,##0'], [SH.ONL, 13, 'dd/mm/yyyy hh:mm'],
+    [SH.LOG, 1, 'dd/mm/yyyy hh:mm:ss'], [SH.NOTIF, 1, 'dd/mm/yyyy hh:mm:ss'], [SH.RING, 2, '#,##0']];
+  f.forEach(function (x) {
+    var sh = ss.getSheetByName(x[0]);
+    if (sh) sh.getRange(2, x[1], Math.max(sh.getMaxRows() - 1, 1), 1).setNumberFormat(x[2]);
+  });
+  var r = ss.getSheetByName(SH.RING);
+  if (r) r.getRange(2, 2).setNumberFormat('dd/mm/yyyy');
+}
+
+var CONTOH_MENU = [
+  ['AYG', 'Makanan', 'Ayam geprek', 18000, 'Ya', 'Level pedas', '0, 1, 2, 3, 5', '', '', '', '', '', 'Ya', 'Ayam goreng tepung, sambal bawang'],
+  ['NSG', 'Makanan', 'Nasi goreng', 17000, 'Ya', 'Porsi', 'Biasa, Spesial +5000', '', '', '', '', '', 'Ya', ''],
+  ['MIG', 'Makanan', 'Mie goreng', 15000, 'Ya', 'Porsi', 'Biasa, Spesial +5000', '', '', '', '', '', 'Ya', ''],
+  ['SOT', 'Makanan', 'Soto ayam', 16000, 'Ya', '', '', '', '', '', '', '', 'Ya', ''],
+  ['ETH', 'Minuman', 'Es teh', 5000, 'Ya', 'Rasa', 'Manis, Tawar', '', '', '', '', '', 'Ya', ''],
+  ['EJR', 'Minuman', 'Es jeruk', 7000, 'Ya', '', '', '', '', '', '', '', 'Ya', ''],
+  ['KSU', 'Minuman', 'Kopi susu', 12000, 'Ya', 'Sajian', 'Panas, Es +2000', '', '', '', '', '', 'Ya', ''],
+  ['TLR', 'Tambahan', 'Telur ceplok', 4000, 'Ya', '', '', '', '', 30, 5, '', 'Ya', ''],
+  ['NSP', 'Tambahan', 'Nasi putih', 5000, 'Ya', '', '', '', '', '', '', '', 'Ya', ''],
+  ['KRP', 'Tambahan', 'Kerupuk', 2000, 'Ya', '', '', '', '', '', '', '', 'Ya', '']
+];
+
+function ensureSheet_(ss, name, header) {
+  var sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  var ada = sh.getLastRow() < 1 ? 0 : sh.getRange(1, 1, 1, header.length).getValues()[0].filter(function (x) { return x !== ''; }).length;
+  if (ada < header.length) {
+    sh.getRange(1, 1, 1, header.length).setValues([header]);
+    sh.getRange(1, 1, 1, header.length).setFontWeight('bold').setBackground('#0E7C6E').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function buatRingkasan_(ss) {
+  var sh = ss.getSheetByName(SH.RING);
+  if (sh) return;
+  sh = ss.insertSheet(SH.RING);
+  var rows = [
+    ['Ringkasan', ''],
+    ['Tanggal', '=TODAY()'],
+    ['Omzet hari ini', '=SUMIFS(Transaksi!I:I,Transaksi!B:B,B2,Transaksi!K:K,"OK")'],
+    ['Pesanan hari ini', '=COUNTIFS(Transaksi!B:B,B2,Transaksi!K:K,"OK")'],
+    ['Tunai hari ini', '=SUMIFS(Transaksi!I:I,Transaksi!B:B,B2,Transaksi!K:K,"OK",Transaksi!H:H,"TUNAI")'],
+    ['QRIS hari ini', '=SUMIFS(Transaksi!I:I,Transaksi!B:B,B2,Transaksi!K:K,"OK",Transaksi!H:H,"QRIS")'],
+    ['Transfer hari ini', '=SUMIFS(Transaksi!I:I,Transaksi!B:B,B2,Transaksi!K:K,"OK",Transaksi!H:H,"TRANSFER")'],
+    ['Dibatalkan hari ini', '=COUNTIFS(Transaksi!B:B,B2,Transaksi!K:K,"BATAL")'],
+    ['Omzet bulan ini', '=SUMIFS(Transaksi!I:I,Transaksi!B:B,">="&EOMONTH(B2,-1)+1,Transaksi!B:B,"<="&EOMONTH(B2,0),Transaksi!K:K,"OK")']
+  ];
+  sh.getRange(1, 1, rows.length, 2).setValues(rows);
+  sh.getRange(1, 1, 1, 2).setFontWeight('bold');
+}
+
+function setMap_() {
+  if (CTX.set) return CTX.set;
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.SET);
+  var v = sh.getRange(2, 1, Math.max(sh.getLastRow() - 1, 1), 2).getValues();
+  var map = {}, row = {};
+  for (var i = 0; i < v.length; i++) { map[String(v[i][0]).trim()] = v[i][1]; row[String(v[i][0]).trim()] = i + 2; }
+  return (CTX.set = { v: map, row: row, sh: sh });
+}
+function setSet_(name, value) {
+  var m = setMap_();
+  if (m.row[name]) { m.sh.getRange(m.row[name], 2).setValue(value); m.v[name] = value; }
+}
+function ya_(name) { return /^(ya|y|yes|on|aktif|1)$/i.test(String(setMap_().v[name] || '').trim()); }
+function kunciToko_() { return kunciLain_('Kunci toko'); }
+function kunciLain_(nama) {
+  var m = setMap_();
+  var k = String(m.v[nama] || '');
+  if (!k) { k = Utilities.getUuid().replace(/-/g, '').slice(0, 20); setSet_(nama, k); }
+  return k;
+}
+function linkDari_(path, frag, isi) { return APP_URL + path + '#' + frag + '=' + Utilities.base64EncodeWebSafe(JSON.stringify(isi)).replace(/=+$/, ''); }
+
+function siapkanKasir() {
+  buatStruktur();
+  var ui = SpreadsheetApp.getUi();
+  var url = urlWebApp_(ui);
+  if (!url) return;
+  var link = linkDari_('', 's', { u: url, k: kunciToko_() });
+  setSet_('Link Kasir', link);
+  setSet_('Link Owner', linkDari_('owner.html', 'o', { u: url, o: kunciLain_('Kunci owner') }));
+  setSet_('Link Pesan Online', linkDari_('pesan.html', 'p', { u: url, p: kunciLain_('Kunci pesan') }));
+  var lic = statusLisensi_();
+  dialogLink_(ui, 'Link Kasir Readyku', link, 'Buka link ini di HP atau tablet kasir, lalu pilih <b>Tambahkan ke layar utama</b>.',
+    'Link ini berisi kunci toko. Bagikan hanya ke perangkat kasir toko kamu.' + (lic.ok ? '' : '<br><b style="color:#c0392b">' + lic.pesan + '</b>'));
+}
+function urlWebApp_(ui) {
+  var url = String(setMap_().v['URL web app'] || '').trim();
+  var pola = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+  if (!pola.test(url)) {
+    var r = ui.prompt('Tempel URL aplikasi web',
+      'Di Apps Script: Terapkan > Kelola deployment > salin URL Aplikasi web (berakhiran /exec), lalu tempel di sini.', ui.ButtonSet.OK_CANCEL);
+    if (r.getSelectedButton() !== ui.Button.OK) return '';
+    url = String(r.getResponseText()).trim();
+    if (!pola.test(url)) {
+      ui.alert('URL belum benar', 'URL harus diawali https://script.google.com/macros/s/ dan berakhiran /exec. Kalau belum ada, buat dulu: Terapkan > Deployment baru > Aplikasi web (akses: Siapa saja).', ui.ButtonSet.OK);
+      return '';
+    }
+  }
+  setSet_('URL web app', url);
+  return url;
+}
+function tampilLinkOwner() {
+  var ui = SpreadsheetApp.getUi(); buatStruktur();
+  var url = urlWebApp_(ui); if (!url) return;
+  var link = linkDari_('owner.html', 'o', { u: url, o: kunciLain_('Kunci owner') });
+  setSet_('Link Owner', link);
+  dialogLink_(ui, 'Link Owner', link, 'Buka di HP owner atau manager, masuk dengan PIN, lalu <b>Tambahkan ke layar utama</b> dan nyalakan notifikasi.',
+    'Jangan dipasang di perangkat kasir. Manager masuk dengan PIN Manager dari sheet Kasir.');
+}
+function tampilLinkPesan() {
+  var ui = SpreadsheetApp.getUi(); buatStruktur();
+  var url = urlWebApp_(ui); if (!url) return;
+  var link = linkDari_('pesan.html', 'p', { u: url, p: kunciLain_('Kunci pesan') });
+  setSet_('Link Pesan Online', link);
+  dialogLink_(ui, 'Link Pesan Online', link, 'Bagikan link ini ke pembeli: bio Instagram, status WA, atau QR di meja.',
+    ya_('Pesan online') ? 'Pesan online sedang <b>aktif</b>.' : 'Pesan online masih <b>mati</b>. Ubah Setelan "Pesan online" menjadi Ya untuk membukanya.');
+}
+function dialogLink_(ui, judul, link, atas, bawah) {
+  var html = HtmlService.createHtmlOutput(
+    '<div style="font-family:sans-serif;font-size:14px"><p>' + atas + '</p>' +
+    '<textarea id="l" style="width:100%;height:90px" readonly>' + link + '</textarea>' +
+    '<p><button onclick="var t=document.getElementById(\'l\');t.select();document.execCommand(\'copy\');this.textContent=\'Tersalin\'">Salin link</button> ' +
+    '<a target="_blank" href="https://wa.me/?text=' + encodeURIComponent(judul + ': ' + link) + '">Kirim lewat WhatsApp</a></p>' +
+    '<p style="color:#666">' + bawah + '</p></div>'
+  ).setWidth(460).setHeight(320);
+  ui.showModalDialog(html, judul);
+}
+
+/* ================= Lisensi ================= */
+function emailPemilik_() {
+  if (CTX.email !== undefined) return CTX.email;
+  var e = '';
+  try { e = Session.getEffectiveUser().getEmail() || ''; } catch (x) {}
+  return (CTX.email = String(e).toLowerCase());
+}
+function lisensi_() { return { e: emailPemilik_(), c: String(setMap_().v['Kode lisensi'] || '').trim() }; }
+// Pemeriksaan sederhana di Sheet (tanda tangan diperiksa oleh aplikasi).
+function statusLisensi_() {
+  var l = lisensi_();
+  if (!l.c) return { ok: false, pesan: 'Kode lisensi belum diisi. Kirim email ' + (l.e || 'Google kamu') + ' dan nomor pesanan Lynk ke WA Readyku untuk mendapat kode.' };
+  try {
+    var isi = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(l.c.split('.')[0])).getDataAsString());
+    if (String(isi.e).toLowerCase() !== l.e) return { ok: false, pesan: 'Kode lisensi ini untuk ' + isi.e + ', bukan untuk ' + l.e + '.' };
+    return { ok: true, pesan: 'Lisensi aktif untuk ' + isi.e + (isi.n ? ' (' + isi.n + ')' : '') + '.' };
+  } catch (x) { return { ok: false, pesan: 'Kode lisensi tidak dikenali. Salin ulang kode dari Readyku.' }; }
+}
+function cekLisensi() {
+  CTX = {};
+  var ui = SpreadsheetApp.getUi(), s = statusLisensi_();
+  ui.alert(s.ok ? 'Lisensi aktif' : 'Lisensi belum aktif', s.pesan, ui.ButtonSet.OK);
+}
+
+/* ================= Bantuan umum ================= */
+function out_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+function hash_(s) {
+  var b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8);
+  return hexB_(b);
+}
+function hexB_(b) { return b.map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join(''); }
+function parseIsi_(s) {
+  return String(s || '').split(',').map(function (x) { return x.trim(); }).filter(String).map(function (x) {
+    var m = x.match(/^(.*?)\s*\+\s*([\d.]+)$/);
+    return m ? [m[1].trim(), Number(m[2].replace(/\./g, ''))] : [x, 0];
+  });
+}
+// Link Google Drive -> alamat gambar yang bisa ditampilkan di aplikasi.
+function foto_(s) {
+  s = String(s || '').trim();
+  var m = s.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/) || s.match(/^([\w-]{25,})$/);
+  if (m) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800';
+  return /^https:\/\//.test(s) ? s : '';
+}
+function menuRows_() {
+  if (CTX.menu) return CTX.menu;
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.MENU), n = sh.getLastRow() - 1;
+  var v = n > 0 ? sh.getRange(2, 1, n, H.MENU.length).getValues() : [];
+  var rows = [];
+  v.forEach(function (r, i) {
+    if (!r[0] || !r[2]) return;
+    var vv = [];
+    if (r[5] && r[6]) vv.push({ l: String(r[5]), o: parseIsi_(r[6]) });
+    if (r[7] && r[8]) vv.push({ l: String(r[7]), o: parseIsi_(r[8]) });
+    var stok = r[9] === '' || r[9] === null ? null : Number(r[9]);
+    rows.push({ row: i + 2, k: String(r[0]), c: String(r[1] || 'Lainnya'), n: String(r[2]), h: Number(r[3]) || 0, aktif: String(r[4]).toLowerCase() !== 'tidak', v: vv,
+      s: stok === null || isNaN(stok) ? null : stok, mn: Number(r[10]) || 0, f: foto_(r[11]), ol: String(r[12]).toLowerCase() !== 'tidak', d: String(r[13] || '') });
+  });
+  return (CTX.menu = rows);
+}
+function kasirRows_() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.KASIR), n = sh.getLastRow() - 1;
+  return (n > 0 ? sh.getRange(2, 1, n, 4).getValues() : []).filter(function (r) { return r[0] && String(r[2]).toLowerCase() !== 'tidak'; })
+    .map(function (r) { return { n: String(r[0]).trim(), pin: String(r[1]).trim(), mgr: /manager|manajer/i.test(String(r[3])) }; });
+}
+function stokMap_() {
+  var o = {}; menuRows_().forEach(function (m) { if (m.s !== null) o[m.k] = m.s; }); return o;
+}
+function config_() {
+  var set = setMap_().v, key = String(set['Kunci toko']);
+  var menu = menuRows_().filter(function (m) { return m.aktif; }).map(function (m) { return { k: m.k, c: m.c, n: m.n, h: m.h, v: m.v, s: m.s, mn: m.mn }; });
+  var kasir = kasirRows_().map(function (r) { return { n: r.n, p: hash_(key + ':' + r.pin), m: r.mgr ? 1 : 0 }; });
+  var cfg = {
+    toko: String(set['Nama toko'] || 'Toko'), mode: String(set['Mode']).toLowerCase().indexOf('karyawan') === 0 ? 'karyawan' : 'sendiri',
+    wa: String(set['WA owner'] || '').replace(/\D/g, ''), menu: menu.map(function (m) { var x = JSON.parse(JSON.stringify(m)); delete x.s; return x; }), kasir: kasir,
+    onl: ya_('Pesan online') ? 1 : 0, vp: vapidPub_(), lic: lisensi_(), be: VERSI
+  };
+  cfg.ver = hash_(JSON.stringify(cfg)).slice(0, 12);
+  cfg.stok = stokMap_();
+  return cfg;
+}
+function log_(jenis, oleh, dev, ket) {
+  try { SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.LOG).appendRow([new Date(), jenis, oleh || '', dev || '', ket || '']); } catch (e) {}
+}
+
+/* ================= PIN & sesi ================= */
+// PIN owner atau manager. Dicek di sini, tidak pernah dikirim ke perangkat.
+function orangPin_(pin) {
+  pin = String(pin || '').trim();
+  if (!pin) return null;
+  if (pin === String(setMap_().v['PIN owner']).trim()) return { r: 'owner', n: 'Owner' };
+  var k = kasirRows_();
+  for (var i = 0; i < k.length; i++) if (k[i].mgr && k[i].pin === pin) return { r: 'manager', n: k[i].n };
+  return null;
+}
+function gagalPin_(scope, oleh, dev, untuk) {
+  var c = CacheService.getScriptCache(), n = Number(c.get('gagal_' + scope) || 0) + 1;
+  c.put('gagal_' + scope, String(n), 900);
+  log_('PIN salah', oleh, dev, untuk + ' (percobaan ' + n + ')');
+  if (n >= 5) {
+    c.put('kunci_' + scope, '1', 900); c.remove('gagal_' + scope);
+    notif_('owner', 'keamanan', 'PIN dikunci 15 menit', (dev || 'Perangkat') + ': 5 kali PIN salah saat ' + untuk + '.');
+    return { ok: false, err: 'terkunci' };
+  }
+  if (n === 3) notif_('owner', 'keamanan', 'PIN salah 3 kali', (dev || 'Perangkat') + ' saat ' + untuk + '.');
+  return { ok: false, err: 'pin', sisa: 5 - n };
+}
+function cekPin_(pin, scope, oleh, dev, untuk) {
+  if (CacheService.getScriptCache().get('kunci_' + scope)) return { ok: false, err: 'terkunci' };
+  var o = orangPin_(pin);
+  if (!o) return gagalPin_(scope, oleh, dev, untuk);
+  CacheService.getScriptCache().remove('gagal_' + scope);
+  return { ok: true, r: o.r, n: o.n };
+}
+function sesiSh_() { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.SESI); }
+function sesiRows_() {
+  var sh = sesiSh_(), n = sh.getLastRow() - 1;
+  return n > 0 ? sh.getRange(2, 1, n, 8).getValues().map(function (r, i) { r.row = i + 2; return r; }) : [];
+}
+function cariSesi_(id) { var s = sesiRows_(); for (var i = s.length - 1; i >= 0; i--) if (String(s[i][0]) === String(id)) return s[i]; return null; }
+var SESI_HIDUP = 5 * 60 * 1000;   // dianggap masih aktif bila ada kabar dalam 5 menit
+
+function login_(b) {
+  var dev = b.dev || {}, nama = String(b.nama || '').trim(), scope = 'login_' + (dev.code || 'x');
+  if (CacheService.getScriptCache().get('kunci_' + scope)) return { ok: false, err: 'terkunci' };
+  var k = kasirRows_().filter(function (r) { return r.n === nama; })[0];
+  if (!k || k.pin !== String(b.pin || '').trim()) return gagalPin_(scope, nama, dev.name, 'masuk kasir');
+  CacheService.getScriptCache().remove('gagal_' + scope);
+  var now = new Date(), sh = sesiSh_();
+  var aktif = sesiRows_().filter(function (r) { return r[6] === 'Aktif' && (r[1] === nama || r[3] === dev.code); });
+  for (var i = 0; i < aktif.length; i++) {
+    var last = aktif[i][5] instanceof Date ? aktif[i][5].getTime() : 0;
+    if (aktif[i][1] === nama && aktif[i][3] !== dev.code && now.getTime() - last < SESI_HIDUP) {
+      log_('Masuk ganda ditolak', nama, dev.name, 'masih aktif di ' + aktif[i][2]);
+      notif_('owner', 'keamanan', 'Masuk ganda ditolak', nama + ' mencoba masuk di ' + dev.name + ' padahal masih aktif di ' + aktif[i][2] + '.');
+      return { ok: false, err: 'aktif', di: String(aktif[i][2]) };
+    }
+  }
+  aktif.forEach(function (r) { sh.getRange(r.row, 7, 1, 2).setValues([['Selesai', 'Digantikan sesi baru di ' + dev.name]]); });
+  var id = (dev.code || 'X') + '-' + now.getTime().toString(36);
+  sh.appendRow([id, nama, dev.name || '', dev.code || '', now, now, 'Aktif', b.offline ? 'Masuk saat offline' : '']);
+  log_('Masuk kasir', nama, dev.name, 'sesi ' + id);
+  return { ok: true, sesi: id };
+}
+// Dipanggil setiap sinkron: perbarui "terakhir aktif", beri tahu bila dikeluarkan owner.
+function denyut_(b, res) {
+  if (!b.sesi) return;
+  var s = cariSesi_(b.sesi), now = new Date();
+  if (!s) {
+    if (b.sesiInfo) {
+      sesiSh_().appendRow([b.sesi, b.sesiInfo.kasir || '', (b.dev || {}).name || '', (b.dev || {}).code || '', now, now, 'Aktif', 'Masuk saat offline']);
+      log_('Masuk kasir (offline)', b.sesiInfo.kasir || '', (b.dev || {}).name || '', 'sesi ' + b.sesi);
+      notif_('owner', 'keamanan', (b.sesiInfo.kasir || 'Kasir') + ' masuk saat offline', 'Di ' + ((b.dev || {}).name || 'perangkat') + '. PIN dicek di perangkat, bukan di Sheet.');
+    }
+    return;
+  }
+  if (s[6] === 'Dikeluarkan') { res.kick = { oleh: String(s[7] || '') }; return; }
+  if (s[6] === 'Aktif') sesiSh_().getRange(s.row, 6).setValue(now);
+}
+
+/* ================= Token aplikasi Owner ================= */
+function props_() { return PropertiesService.getScriptProperties(); }
+function tokenBaru_(o, dev) {
+  var t = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+  props_().setProperty('tok_' + t, JSON.stringify({ r: o.r, n: o.n, d: dev || '', c: Date.now() }));
+  return t;
+}
+function cekToken_(t) {
+  if (!t || !/^[a-f0-9]{40}$/.test(t)) return null;
+  var raw = props_().getProperty('tok_' + t);
+  if (!raw) return null;
+  var o = JSON.parse(raw);
+  // Manager yang sudah dinonaktifkan atau dihapus dari sheet Kasir otomatis keluar.
+  if (o.r === 'manager' && !kasirRows_().some(function (k) { return k.mgr && k.n === o.n; })) { props_().deleteProperty('tok_' + t); return null; }
+  return o;
+}
+
+/* ================= Notifikasi ================= */
+function notif_(untuk, jenis, judul, isi) {
+  if (NOTIF_SET[jenis] && !ya_(NOTIF_SET[jenis])) return;
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.NOTIF);
+  if (!sh) return;
+  sh.appendRow([new Date(), untuk, jenis, judul, isi]);
+  if (sh.getLastRow() > 600) sh.deleteRows(2, 200);
+  String(untuk).split(',').forEach(function (r) { NOTIF_Q[r] = true; });
+}
+function notifUntuk_(peran, sejak) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.NOTIF), n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  var mulai = Math.max(2, sh.getLastRow() - 60), v = sh.getRange(mulai, 1, sh.getLastRow() - mulai + 1, 5).getValues();
+  return v.filter(function (r) { return r[0] instanceof Date && r[0].getTime() > (Number(sejak) || 0) && String(r[1]).split(',').indexOf(peran) >= 0; })
+    .map(function (r) { return { w: r[0].getTime(), j: String(r[2]), t: String(r[3]), i: String(r[4]) }; }).slice(-20);
+}
+function langganan_(b, peran, nama) {
+  var sub = b.sub || {};
+  if (!/^https:\/\/[\w.-]+\//.test(sub.endpoint || '')) return { ok: false, err: 'format' };
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.SUB), n = sh.getLastRow() - 1;
+  if (n > 0) {
+    var v = sh.getRange(2, 1, n, 1).getValues();
+    for (var i = v.length - 1; i >= 0; i--) if (v[i][0] === sub.endpoint) sh.deleteRow(i + 2);
+  }
+  if (!b.hapus) sh.appendRow([sub.endpoint, peran, nama || '', (b.dev || {}).name || '', new Date()]);
+  return { ok: true };
+}
+// Kirim "colekan" web push tanpa isi; aplikasi lalu mengambil isi notifikasi sendiri.
+function kirimPush_() {
+  var roles = Object.keys(NOTIF_Q); NOTIF_Q = {};
+  if (!roles.length) return 0;
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.SUB), n = sh ? sh.getLastRow() - 1 : 0;
+  if (n < 1) return 0;
+  var v = sh.getRange(2, 1, n, 2).getValues(), target = [];
+  v.forEach(function (r, i) { if (r[0] && roles.indexOf(String(r[1])) >= 0) target.push({ url: String(r[0]), row: i + 2 }); });
+  if (!target.length) return 0;
+  var kunci;
+  try { kunci = vapid_(); } catch (e) { log_('Push gagal', '', '', String(e)); return 0; }
+  var req = target.map(function (t) {
+    var aud = t.url.match(/^https:\/\/[^\/]+/)[0];
+    return { url: t.url, method: 'post', payload: '', muteHttpExceptions: true,
+      headers: { TTL: '86400', Urgency: 'high', Authorization: 'vapid t=' + jwtVapid_(aud, kunci) + ', k=' + kunci.pub } };
+  });
+  var res = UrlFetchApp.fetchAll(req), hapus = [];
+  res.forEach(function (r, i) { var c = r.getResponseCode(); if (c === 404 || c === 410) hapus.push(target[i].row); });
+  hapus.sort(function (a, b) { return b - a; }).forEach(function (row) { sh.deleteRow(row); });
+  return target.length - hapus.length;
+}
+
+/* ---- VAPID (ES256, kurva P-256) ditulis tanpa pustaka luar ---- */
+var EC = null;
+function ec_() {
+  if (EC) return EC;
+  var B = function (h) { return BigInt('0x' + h); };
+  EC = { p: B('ffffffff00000001000000000000000000000000ffffffffffffffffffffffff'), n: B('ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+    G: [B('6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), B('4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')],
+    Z: BigInt(0), I: BigInt(1), T: BigInt(2), H: BigInt(3) };
+  return EC;
+}
+function emod_(x, m) { var r = x % m; return r < ec_().Z ? r + m : r; }
+function einv_(a, m) {
+  var c = ec_(), lm = c.I, hm = c.Z, low = emod_(a, m), high = m;
+  while (low > c.I) { var q = high / low, nm = hm - lm * q, nw = high - low * q; hm = lm; high = low; lm = nm; low = nw; }
+  return emod_(lm, m);
+}
+function eadd_(P, Q) {
+  if (!P) return Q; if (!Q) return P;
+  var c = ec_(), p = c.p, l;
+  if (P[0] === Q[0]) {
+    if (emod_(P[1] + Q[1], p) === c.Z) return null;
+    l = emod_((c.H * P[0] * P[0] - c.H) * einv_(c.T * P[1], p), p);
+  } else l = emod_((Q[1] - P[1]) * einv_(Q[0] - P[0], p), p);
+  var x = emod_(l * l - P[0] - Q[0], p);
+  return [x, emod_(l * (P[0] - x) - P[1], p)];
+}
+function emul_(k, P) { var c = ec_(), R = null; while (k > c.Z) { if ((k & c.I) === c.I) R = eadd_(R, P); P = eadd_(P, P); k = k >> c.I; } return R; }
+function hex64_(x) { var h = x.toString(16); while (h.length < 64) h = '0' + h; return h; }
+function bytesHex_(h) { var o = []; for (var i = 0; i < h.length; i += 2) { var v = parseInt(h.substr(i, 2), 16); o.push(v > 127 ? v - 256 : v); } return o; }
+function b64u_(bytes) { return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, ''); }
+function vapid_() {
+  var raw = props_().getProperty('vapid');
+  if (raw) return JSON.parse(raw);
+  var c = ec_(), seed = hash_(Utilities.getUuid() + Utilities.getUuid() + Date.now() + Math.random());
+  var d = emod_(BigInt('0x' + seed), c.n - c.I) + c.I, Q = emul_(d, c.G);
+  var k = { d: hex64_(d), pub: b64u_(bytesHex_('04' + hex64_(Q[0]) + hex64_(Q[1]))) };
+  props_().setProperty('vapid', JSON.stringify(k));
+  return k;
+}
+function vapidPub_() { try { return vapid_().pub; } catch (e) { return ''; } }
+function es256_(msg, dHex) {
+  var c = ec_(), z = BigInt('0x' + hash_(msg)), d = BigInt('0x' + dHex);
+  for (var i = 0; i < 8; i++) {
+    var k = emod_(BigInt('0x' + hexB_(Utilities.computeHmacSha256Signature(msg + Utilities.getUuid(), dHex))), c.n - c.I) + c.I;
+    var R = emul_(k, c.G), r = emod_(R[0], c.n);
+    if (r === c.Z) continue;
+    var s = emod_(einv_(k, c.n) * (z + r * d), c.n);
+    if (s === c.Z) continue;
+    return b64u_(bytesHex_(hex64_(r) + hex64_(s)));
+  }
+  throw new Error('tanda tangan gagal');
+}
+function jwtVapid_(aud, kunci) {
+  var cache = CacheService.getScriptCache(), ck = 'jwt_' + hash_(aud + kunci.pub).slice(0, 20), ada = cache.get(ck);
+  if (ada) return ada;
+  var enc = function (o) { return b64u_(Utilities.newBlob(JSON.stringify(o)).getBytes()); };
+  var body = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud: aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:readyku.id@gmail.com' });
+  var jwt = body + '.' + es256_(body, kunci.d);
+  cache.put(ck, jwt, 6 * 3600);
+  return jwt;
+}
+
+/* ================= API ================= */
+function doGet(e) {
+  CTX = {}; NOTIF_Q = {};
+  var p = (e && e.parameter) || {};
+  try {
+    if (p.p) return out_(publikGet_(p));
+    if (p.o) return out_(ownerGet_(p));
+    if (!p.k) return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">Kasir Readyku tersambung ke Sheet ini.</p>');
+    if (p.k !== String(setMap_().v['Kunci toko'])) return out_({ ok: false, err: 'kunci' });
+    if (p.a === 'notif') return out_({ ok: true, n: notifUntuk_('kasir', p.since) });
+    if (p.a === 'onl') return out_({ ok: true, d: daftarOnline_(false) });
+    return out_({ ok: true, cfg: config_() });
+  } finally { try { kirimPush_(); } catch (x) {} }
+}
+
+function doPost(e) {
+  CTX = {}; NOTIF_Q = {};
+  var body;
+  try { body = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, err: 'format' }); }
+  if (!body) return out_({ ok: false, err: 'format' });
+  var set = setMap_().v, jalur = body.p ? 'p' : body.o ? 'o' : 'k';
+  if (jalur === 'p' && body.p !== String(set['Kunci pesan'])) return out_({ ok: false, err: 'kunci' });
+  if (jalur === 'o' && body.o !== String(set['Kunci owner'])) return out_({ ok: false, err: 'kunci' });
+  if (jalur === 'k' && body.k !== String(set['Kunci toko'])) return out_({ ok: false, err: 'kunci' });
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return out_({ ok: false, err: 'sibuk' });
+  var res;
+  try {
+    res = jalur === 'p' ? publikPost_(body) : jalur === 'o' ? ownerPost_(body) : kasirPost_(body);
+  } finally { lock.releaseLock(); }
+  try { kirimPush_(); } catch (x) { log_('Push gagal', '', '', String(x)); }
+  return out_(res);
+}
+
+function kasirPost_(b) {
+  var dev = b.dev || {};
+  if (b.act === 'login') return login_(b);
+  if (b.act === 'cek') {
+    var c = cekPin_(b.pin, 'cek_' + (dev.code || 'x'), '', dev.name, b.untuk || 'persetujuan');
+    if (c.ok) log_('Disetujui ' + c.r, c.n, dev.name, b.untuk || '');
+    return c;
+  }
+  if (b.act === 'void') {
+    var v = cekPin_(b.pin, 'cek_' + (dev.code || 'x'), b.kasir, dev.name, 'membatalkan ' + b.id);
+    if (!v.ok) return v;
+    var r = batalkan_(b.id, v.n, dev.name);
+    return r.ok ? { ok: true, oleh: v.n } : r;
+  }
+  if (b.act === 'sub') return langganan_(b, 'kasir', dev.name);
+  if (b.act === 'onl') return ubahOnline_(b, b.kasir || dev.name || 'Kasir', dev.name);
+  if (b.act) return { ok: false, err: 'aksi' };
+  var res = terima_(b.ev || [], dev);
+  res.ok = true;
+  denyut_(b, res);
+  if (b.wantCfg) res.cfg = config_();
+  res.stok = stokMap_();
+  if (ya_('Pesan online')) res.onl = jumlahOnlineBaru_();
+  return res;
+}
+
+// batas = hanya baris terakhir (cek kiriman ulang cukup melihat pesanan beberapa minggu terakhir).
+function ids_(sh, batas) {
+  var last = sh.getLastRow(), mulai = batas ? Math.max(2, last - batas + 1) : 2, map = {};
+  if (last < mulai) return map;
+  var v = sh.getRange(mulai, 1, last - mulai + 1, 1).getValues();
+  for (var i = 0; i < v.length; i++) map[String(v[i][0])] = i + mulai;
+  return map;
+}
+// Cari baris berdasarkan ID di kolom A tanpa membaca seluruh sheet.
+function barisId_(sh, id) {
+  var r = sh.createTextFinder(String(id)).matchEntireCell(true).findAll();
+  return r.filter(function (x) { return x.getColumn() === 1; }).map(function (x) { return x.getRow(); });
+}
+function tgl_(s) { var p = String(s).split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+function rupiah_(n) { return 'Rp' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+
+// Ubah stok menu (delta per kode). Kirim notifikasi saat melewati batas minimum atau habis.
+function ubahStok_(delta) {
+  var kode = Object.keys(delta); if (!kode.length) return;
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.MENU), rows = menuRows_();
+  rows.forEach(function (m) {
+    if (m.s === null || !delta[m.k]) return;
+    var lama = m.s, baru = lama - delta[m.k];
+    sh.getRange(m.row, 10).setValue(baru); m.s = baru;
+    if (delta[m.k] > 0) {
+      if (baru <= 0 && lama > 0) notif_('owner,kasir', 'stok', 'Stok habis: ' + m.n, m.n + ' habis. Isi stok di sheet Menu.');
+      else if (m.mn && baru <= m.mn && lama > m.mn) notif_('owner,kasir', 'stok', 'Stok menipis: ' + m.n, 'Sisa ' + baru + ' (batas ' + m.mn + ').');
+    }
+  });
+}
+
+function terima_(events, dev) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var tSh = ss.getSheetByName(SH.TRX), iSh = ss.getSheetByName(SH.ITEM), sSh = ss.getSheetByName(SH.SHIFT);
+  var tIds = ids_(tSh, 15000), sIds = ids_(sSh, 3000), acked = [], dup = 0, now = new Date();
+  var newT = [], newI = [], newS = [], delta = {}, omzet = 0;
+  for (var i = 0; i < events.length; i++) {
+    var ev = events[i];
+    if (ev.kind === 'trx') {
+      var t = ev.t;
+      if (tIds[t.id] || newT.some(function (r) { return r[0] === t.id; })) { dup++; acked.push(ev.eid); continue; }
+      var st = t.st === 'BATAL' ? 'BATAL' : 'OK';
+      newT.push([t.id, tgl_(t.tgl), t.jam, t.dev, t.kasir, t.ot, t.cust || '', t.m, t.total, t.bayar, st, now]);
+      (t.items || []).forEach(function (c) {
+        newI.push([t.id, tgl_(t.tgl), c.k, c.n, (c.lbl || []).join(', '), c.note || '', c.q, c.h + (c.add || 0), (c.h + (c.add || 0)) * c.q, st]);
+        if (st === 'OK') delta[c.k] = (delta[c.k] || 0) + c.q;
+      });
+      if (st === 'OK') omzet += Number(t.total) || 0;
+      acked.push(ev.eid);
+    } else if (ev.kind === 'shift') {
+      var s = ev.s;
+      if (!sIds[s.id] && !newS.some(function (r) { return r[0] === s.id; })) {
+        var paksa = s.laci === null || s.laci === undefined;
+        newS.push([s.id, s.dev, s.kasir, s.buka, s.tutup, s.modal, s.tunai, s.qris, s.tf, paksa ? 'Dikeluarkan' : s.laci, paksa ? '' : s.laci - (s.modal + s.tunai), s.n]);
+        if (s.sesi) { var se = cariSesi_(s.sesi); if (se && se[6] === 'Aktif') sesiSh_().getRange(se.row, 6, 1, 2).setValues([[now, 'Selesai']]); }
+        var sel = paksa ? 0 : s.laci - (s.modal + s.tunai);
+        if (sel) notif_('owner', 'selisih', 'Selisih laci ' + (sel > 0 ? '+' : '−') + rupiah_(Math.abs(sel)), s.kasir + ' di ' + s.dev + ' menutup ' + (s.kasir === 'Owner' ? 'kasir' : 'shift') + ' dengan selisih.');
+      } else dup++;
+      acked.push(ev.eid);
+    } else if (ev.kind === 'void') {
+      acked.push(ev.eid);   // versi lama: batal sekarang lewat PIN di server
+    }
+  }
+  if (newT.length) tSh.getRange(tSh.getLastRow() + 1, 1, newT.length, newT[0].length).setValues(newT);
+  if (newI.length) iSh.getRange(iSh.getLastRow() + 1, 1, newI.length, newI[0].length).setValues(newI);
+  if (newS.length) sSh.getRange(sSh.getLastRow() + 1, 1, newS.length, newS[0].length).setValues(newS);
+  ubahStok_(delta);
+  var nOk = newT.filter(function (r) { return r[10] === 'OK'; }).length;
+  if (nOk) notif_('owner', 'pesanan', nOk + ' pesanan masuk · ' + rupiah_(omzet), (dev && dev.name ? dev.name : 'Kasir') + (nOk === 1 ? ' · ' + newT.filter(function (r) { return r[10] === 'OK'; })[0][4] : ''));
+  return { acked: acked, dup: dup };
+}
+
+function batalkan_(id, oleh, devName) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), tSh = ss.getSheetByName(SH.TRX), iSh = ss.getSheetByName(SH.ITEM);
+  var row = barisId_(tSh, id)[0];
+  if (!row) return { ok: false, err: 'belum' };
+  var r = tSh.getRange(row, 1, 1, 12).getValues()[0];
+  if (r[10] === 'BATAL') return { ok: true };
+  tSh.getRange(row, 11).setValue('BATAL');
+  var delta = {};
+  barisId_(iSh, id).forEach(function (j) {
+    var it = iSh.getRange(j, 1, 1, 10).getValues()[0];
+    iSh.getRange(j, 10).setValue('BATAL'); delta[it[2]] = (delta[it[2]] || 0) - Number(it[6]);
+  });
+  ubahStok_(delta);
+  log_('Batal', oleh, devName, id + ' ' + rupiah_(r[8]));
+  notif_('owner', 'batal', 'Pesanan dibatalkan ' + rupiah_(r[8]), id + ' (' + r[4] + ', ' + r[3] + ') dibatalkan oleh ' + oleh + '.');
+  return { ok: true };
+}
+
+/* ================= Aplikasi Owner ================= */
+function ownerGet_(p) {
+  if (p.o !== String(setMap_().v['Kunci owner'])) return { ok: false, err: 'kunci' };
+  var who = cekToken_(p.t);
+  if (!who) return { ok: false, err: 'masuk' };
+  if (p.a === 'dash') {
+    var d = dashboard_(p.from, p.to);
+    d.sesi = sesiAktif_(); d.onlBaru = ya_('Pesan online') ? jumlahOnlineBaru_() : 0; d.stokTipis = stokTipis_();
+    return { ok: true, d: d };
+  }
+  if (p.a === 'notif') return { ok: true, n: notifUntuk_('owner', p.since) };
+  if (p.a === 'onl') return { ok: true, d: daftarOnline_(p.semua === '1') };
+  if (p.a === 'cfg') return { ok: true, cfg: ownerCfg_(who) };
+  return { ok: false, err: 'aksi' };
+}
+function ownerCfg_(who) {
+  var set = setMap_().v, nset = {};
+  Object.keys(NOTIF_SET).forEach(function (k) { nset[k] = ya_(NOTIF_SET[k]); });
+  return { toko: String(set['Nama toko'] || 'Toko'), r: who.r, n: who.n, vp: vapidPub_(), notif: nset, onl: ya_('Pesan online') ? 1 : 0,
+    linkPesan: String(set['Link Pesan Online'] || ''), lic: lisensi_(), be: VERSI };
+}
+function ownerPost_(b) {
+  var dev = b.dev || {};
+  if (b.act === 'masuk') {
+    var c = cekPin_(b.pin, 'owner_' + (dev.code || 'x'), '', dev.name, 'masuk aplikasi Owner');
+    if (!c.ok) return c;
+    log_('Masuk aplikasi Owner', c.n, dev.name, c.r);
+    return { ok: true, t: tokenBaru_(c, dev.name), cfg: ownerCfg_(c) };
+  }
+  var who = cekToken_(b.t);
+  if (!who) return { ok: false, err: 'masuk' };
+  if (b.act === 'keluar') { props_().deleteProperty('tok_' + b.t); langganan_({ sub: b.sub, hapus: true }, 'owner'); return { ok: true }; }
+  if (b.act === 'sub') return langganan_(b, 'owner', who.n);
+  if (b.act === 'kick') {
+    var s = cariSesi_(b.sesi);
+    if (!s) return { ok: false, err: 'sesi' };
+    sesiSh_().getRange(s.row, 7, 1, 2).setValues([['Dikeluarkan', 'Oleh ' + who.n + ' ' + Utilities.formatDate(new Date(), tz_(), 'dd/MM HH:mm')]]);
+    log_('Kasir dikeluarkan', who.n, String(s[2]), String(s[1]) + ' sesi ' + s[0]);
+    notif_('owner', 'keamanan', String(s[1]) + ' dikeluarkan', 'Dari ' + s[2] + ' oleh ' + who.n + '.');
+    return { ok: true };
+  }
+  if (b.act === 'notifset') {
+    if (who.r !== 'owner') return { ok: false, err: 'hak' };
+    if (!NOTIF_SET[b.key]) return { ok: false, err: 'format' };
+    setSet_(NOTIF_SET[b.key], b.val ? 'Ya' : 'Tidak');
+    return { ok: true, cfg: ownerCfg_(who) };
+  }
+  if (b.act === 'onl') return ubahOnline_(b, who.n, dev.name || 'Aplikasi Owner');
+  return { ok: false, err: 'aksi' };
+}
+function sesiAktif_() {
+  var now = Date.now();
+  return sesiRows_().filter(function (r) { return r[6] === 'Aktif'; }).map(function (r) {
+    var last = r[5] instanceof Date ? r[5].getTime() : 0;
+    return { id: String(r[0]), kasir: String(r[1]), dev: String(r[2]), masuk: r[4] instanceof Date ? Utilities.formatDate(r[4], tz_(), 'dd/MM HH:mm') : '',
+      last: last ? Utilities.formatDate(r[5], tz_(), 'HH:mm') : '', hidup: now - last < SESI_HIDUP };
+  }).reverse();
+}
+function stokTipis_() {
+  return menuRows_().filter(function (m) { return m.aktif && m.s !== null && (m.s <= 0 || (m.mn && m.s <= m.mn)); }).map(function (m) { return { n: m.n, s: m.s, mn: m.mn }; });
+}
+
+/* ================= Pesan online (pembeli) ================= */
+function publikGet_(p) {
+  var set = setMap_().v;
+  if (p.p !== String(set['Kunci pesan'])) return { ok: false, err: 'kunci' };
+  if (p.a === 'status') {
+    var r = cariOnline_(p.no);
+    if (!r || String(r[3]).slice(-4) !== String(p.wa4 || '')) return { ok: false, err: 'tidak' };
+    return { ok: true, d: { no: String(r[0]), st: String(r[10]), total: Number(r[8]), pesanan: String(r[7]), ambil: String(r[5]) } };
+  }
+  return { ok: true, toko: tokoPublik_() };
+}
+function tokoPublik_() {
+  var set = setMap_().v;
+  return {
+    nama: String(set['Nama toko'] || 'Toko'), buka: ya_('Pesan online'), wa: String(set['WA toko'] || set['WA owner'] || '').replace(/\D/g, ''),
+    rek: String(set['Rekening (pesan online)'] || ''), qris: foto_(set['Link gambar QRIS']), cod: ya_('Bayar di tempat (pesan online)'), antar: ya_('Diantar (pesan online)'),
+    po: Math.max(0, Number(set['Pesan paling cepat (hari)']) || 0), lic: lisensi_(),
+    menu: menuRows_().filter(function (m) { return m.aktif && m.ol; }).map(function (m) { return { k: m.k, c: m.c, n: m.n, h: m.h, v: m.v, f: m.f, d: m.d, habis: m.s !== null && m.s <= 0 ? 1 : 0, sisa: m.s }; })
+  };
+}
+function onlSh_() { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.ONL); }
+function cariOnline_(no) {
+  var sh = onlSh_(), n = sh.getLastRow() - 1; if (n < 1 || !no) return null;
+  var v = sh.getRange(2, 1, n, 14).getValues();
+  for (var i = v.length - 1; i >= 0; i--) if (String(v[i][0]) === String(no)) { v[i].row = i + 2; return v[i]; }
+  return null;
+}
+function publikPost_(b) {
+  if (b.act !== 'pesan') return { ok: false, err: 'aksi' };
+  var toko = tokoPublik_(), o = b.o || {};
+  if (!toko.buka) return { ok: false, err: 'tutup' };
+  var nama = String(o.nama || '').trim().slice(0, 60), wa = String(o.wa || '').replace(/\D/g, '').replace(/^0/, '62');
+  if (!nama || wa.length < 9 || wa.length > 15) return { ok: false, err: 'data' };
+  var cara = o.cara === 'Antar' && toko.antar ? 'Antar' : 'Ambil';
+  if (cara === 'Antar' && String(o.alamat || '').trim().length < 8) return { ok: false, err: 'alamat' };
+  var bayar = { QRIS: toko.qris ? 'QRIS' : '', TRANSFER: toko.rek ? 'TRANSFER' : '', TUNAI: toko.cod ? 'TUNAI' : '' }[o.bayar] || '';
+  if (!bayar) return { ok: false, err: 'bayar' };
+  var hari = String(o.tgl || ''), now = new Date(), min = plusHari_(new Date(now.getFullYear(), now.getMonth(), now.getDate()), toko.po);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(hari) || dari_(hari) < min || dari_(hari) > plusHari_(min, 60)) return { ok: false, err: 'tanggal' };
+  // Hitung ulang harga dari sheet Menu, bukan dari perangkat pembeli.
+  var byK = {}; toko.menu.forEach(function (m) { byK[m.k] = m; });
+  var items = [], total = 0, delta = {};
+  (o.items || []).slice(0, 40).forEach(function (it) {
+    var m = byK[it.k], q = Math.min(99, Math.max(1, Math.floor(Number(it.q) || 0)));
+    if (!m) return;
+    var add = 0, lbl = [];
+    m.v.forEach(function (v, i) { var pil = v.o[Math.max(0, Math.min(v.o.length - 1, Number((it.sel || [])[i]) || 0))]; add += pil[1]; lbl.push((/pedas/i.test(v.l) ? 'Lv ' : '') + pil[0]); });
+    items.push({ k: m.k, n: m.n, h: m.h, add: add, lbl: lbl, note: String(it.note || '').slice(0, 80), q: q });
+    total += (m.h + add) * q; delta[m.k] = (delta[m.k] || 0) + q;
+  });
+  if (!items.length) return { ok: false, err: 'kosong' };
+  var stok = stokMap_(), habis = Object.keys(delta).filter(function (k) { return stok[k] !== undefined && stok[k] < delta[k]; });
+  if (habis.length) return { ok: false, err: 'stok', habis: habis.map(function (k) { return { k: k, n: byK[k].n, sisa: Math.max(0, stok[k]) }; }) };
+  var sh = onlSh_(), terbuka = 0, nHari = 0, kode = Utilities.formatDate(now, tz_(), 'yyMMdd');
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 11).getValues().forEach(function (r) {
+    if (String(r[3]) === wa && r[10] === 'Baru') terbuka++;
+    if (String(r[0]).indexOf('ONL-' + kode) === 0) nHari++;
+  });
+  if (terbuka >= 3) return { ok: false, err: 'banyak' };
+  var no = 'ONL-' + kode + '-' + ('00' + (nHari + 1)).slice(-3);
+  var teks = items.map(function (c) { return c.q + 'x ' + c.n + (c.lbl.length ? ' (' + c.lbl.join(', ') + ')' : '') + (c.note ? ' [' + c.note + ']' : ''); }).join('; ');
+  var ambil = Utilities.formatDate(dari_(hari), tz_(), 'dd/MM/yyyy') + (o.jam ? ' ' + String(o.jam).slice(0, 5) : '');
+  sh.appendRow([no, now, nama, wa, cara, ambil, String(cara === 'Antar' ? o.alamat : '').slice(0, 200) + (o.catatan ? (cara === 'Antar' ? ' · ' : '') + String(o.catatan).slice(0, 200) : ''), teks, total, bayar, 'Baru', '', now, JSON.stringify(items)]);
+  ubahStok_(delta);
+  notif_('owner,kasir', 'online', 'Pesanan online ' + rupiah_(total), nama + ' · ' + (cara === 'Antar' ? 'diantar' : 'diambil') + ' ' + ambil + ' · ' + bayar);
+  return { ok: true, no: no, total: total, pesanan: teks, ambil: ambil };
+}
+function daftarOnline_(semua) {
+  var sh = onlSh_(), n = sh.getLastRow() - 1; if (n < 1) return [];
+  var mulai = Math.max(2, sh.getLastRow() - 300);
+  return sh.getRange(mulai, 1, sh.getLastRow() - mulai + 1, 13).getValues()
+    .filter(function (r) { return r[0] && (semua || ['Selesai', 'Batal'].indexOf(String(r[10])) < 0); })
+    .map(function (r) { return { no: String(r[0]), w: r[1] instanceof Date ? Utilities.formatDate(r[1], tz_(), 'dd/MM HH:mm') : '', nama: String(r[2]), wa: String(r[3]), cara: String(r[4]), ambil: String(r[5]),
+      cat: String(r[6]), pesanan: String(r[7]), total: Number(r[8]), bayar: String(r[9]), st: String(r[10]), oleh: String(r[11]) }; }).reverse().slice(0, 100);
+}
+function jumlahOnlineBaru_() {
+  var sh = onlSh_(), n = sh.getLastRow() - 1; if (n < 1) return 0;
+  var mulai = Math.max(2, sh.getLastRow() - 300);
+  return sh.getRange(mulai, 11, sh.getLastRow() - mulai + 1, 1).getValues().filter(function (r) { return r[0] === 'Baru'; }).length;
+}
+// Baru -> Dibayar (jadi transaksi) -> Siap -> Selesai. Batal mengembalikan stok; batal setelah dibayar butuh PIN.
+function ubahOnline_(b, oleh, devName) {
+  var r = cariOnline_(b.no);
+  if (!r) return { ok: false, err: 'tidak' };
+  var st = String(r[10]), ke = String(b.st || ''), sh = onlSh_(), now = new Date(), res = { ok: true };
+  var boleh = { Baru: ['Dibayar', 'Batal'], Dibayar: ['Siap', 'Selesai', 'Batal'], Siap: ['Selesai', 'Batal'] };
+  if (!boleh[st] || boleh[st].indexOf(ke) < 0) return { ok: false, err: 'status', st: st };
+  if (ke === 'Batal' && st !== 'Baru') {
+    var c = cekPin_(b.pin, 'cek_' + ((b.dev || {}).code || devName), oleh, devName, 'membatalkan ' + b.no);
+    if (!c.ok) return c;
+    oleh = c.n;
+    batalkan_(String(r[0]), oleh, devName);
+  } else if (ke === 'Batal') {
+    var it = JSON.parse(String(r[13] || '[]')), delta = {};
+    it.forEach(function (x) { delta[x.k] = (delta[x.k] || 0) - x.q; });
+    ubahStok_(delta);
+  }
+  if (ke === 'Dibayar') {
+    var m = { QRIS: 'QRIS', TRANSFER: 'TRANSFER', TUNAI: 'TUNAI' }[b.m] || String(r[9]);
+    var items = JSON.parse(String(r[13] || '[]')), tgl = Utilities.formatDate(now, tz_(), 'yyyy-MM-dd'), jam = Utilities.formatDate(now, tz_(), 'HH:mm');
+    var t = { id: String(r[0]), tgl: tgl, jam: jam, dev: 'Pesan Online', kasir: oleh, ot: 'Online ' + r[4], cust: String(r[2]), m: m, total: Number(r[8]), bayar: Number(r[8]), items: items, st: 'OK' };
+    var ss = SpreadsheetApp.getActiveSpreadsheet(), tSh = ss.getSheetByName(SH.TRX), iSh = ss.getSheetByName(SH.ITEM);
+    if (!barisId_(tSh, t.id).length) {
+      tSh.appendRow([t.id, tgl_(tgl), jam, t.dev, oleh, t.ot, t.cust, m, t.total, t.total, 'OK', now]);
+      var ri = items.map(function (c) { return [t.id, tgl_(tgl), c.k, c.n, (c.lbl || []).join(', '), c.note || '', c.q, c.h + (c.add || 0), (c.h + (c.add || 0)) * c.q, 'OK']; });
+      if (ri.length) iSh.getRange(iSh.getLastRow() + 1, 1, ri.length, 10).setValues(ri);
+    }
+    sh.getRange(r.row, 10).setValue(m);
+    res.t = t;
+  }
+  sh.getRange(r.row, 11, 1, 3).setValues([[ke, oleh, now]]);
+  log_('Pesanan online ' + ke, oleh, devName, String(r[0]));
+  return res;
+}
+
+
+/* ================= Bantuan tanggal ================= */
+var TZ = null, YMD = {};
+function tz_() { if (TZ) return TZ; try { TZ = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone() || 'Asia/Jakarta'; } catch (e) { TZ = 'Asia/Jakarta'; } return TZ; }
+// Tanggal yang sama sering muncul ribuan kali: simpan hasil format supaya Pantau tetap cepat.
+function ymd_(d) { if (!(d instanceof Date)) return String(d || ''); var k = d.getTime(); return YMD[k] || (YMD[k] = Utilities.formatDate(d, tz_(), 'yyyy-MM-dd')); }
+function jamStr_(v) { return v instanceof Date ? Utilities.formatDate(v, tz_(), 'HH:mm') : String(v || ''); }
+function dari_(s) { var p = String(s).split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+function plusHari_(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+
+function parsePeriode_(teks, sekarang) {
+  var s = String(teks || '').replace(/\s+/g, ''), now = sekarang || new Date(), m;
+  if (!s) return { a: new Date(now.getFullYear(), now.getMonth(), 1), b: new Date(now.getFullYear(), now.getMonth() + 1, 1) };
+  if ((m = s.match(/^(\d{1,2})\/(\d{4})$/))) return { a: new Date(+m[2], +m[1] - 1, 1), b: new Date(+m[2], +m[1], 1) };
+  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})-(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) {
+    var a = new Date(+m[3], +m[2] - 1, +m[1]), b = new Date(+m[6], +m[5] - 1, +m[4] + 1);
+    if (b > a) return { a: a, b: b };
+  }
+  return null;
+}
+function labelPeriode_(p) {
+  var akhir = plusHari_(p.b, -1);
+  return Utilities.formatDate(p.a, tz_(), 'dd/MM/yyyy') + ' - ' + Utilities.formatDate(akhir, tz_(), 'dd/MM/yyyy');
+}
+function mintaPeriode_(ui) {
+  CTX = {};
+  var r = ui.prompt('Periode ekspor', 'Ketik bulan (contoh 11/2026) atau rentang tanggal (contoh 01/11/2026-15/11/2026). Kosongkan untuk bulan ini.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return null;
+  var p = parsePeriode_(r.getResponseText());
+  if (!p) ui.alert('Periode belum benar', 'Contoh yang benar: 11/2026 atau 01/11/2026-15/11/2026.', ui.ButtonSet.OK);
+  return p;
+}
+
+/* ================= Ambil data penjualan ================= */
+// Baris ditambahkan hampir berurutan tanggal: baca kolom tanggal dulu, lalu ambil mulai baris pertama yang masuk periode.
+function barisMulai_(sh, a) {
+  var n = sh.getLastRow() - 1;
+  if (n < 1) return 0;
+  var d = sh.getRange(2, 2, n, 1).getValues();
+  for (var i = 0; i < d.length; i++) if (d[i][0] instanceof Date && d[i][0] >= a) return i + 2;
+  return 0;
+}
+function dataTrx_(a, b) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.TRX), r0 = barisMulai_(sh, a);
+  if (!r0) return [];
+  return sh.getRange(r0, 1, sh.getLastRow() - r0 + 1, 12).getValues().filter(function (r) {
+    return r[0] && r[1] instanceof Date && r[1] >= a && r[1] < b;
+  }).map(function (r) {
+    return { id: String(r[0]), tgl: r[1], jam: jamStr_(r[2]), dev: String(r[3]), kasir: String(r[4]), m: String(r[7]), total: Number(r[8]) || 0, st: String(r[10]) };
+  });
+}
+function dataItem_(a, b) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.ITEM), r0 = barisMulai_(sh, a);
+  if (!r0) return [];
+  return sh.getRange(r0, 1, sh.getLastRow() - r0 + 1, 10).getValues().filter(function (r) {
+    return r[0] && r[1] instanceof Date && r[1] >= a && r[1] < b && String(r[9]) === 'OK';
+  }).map(function (r) {
+    return { id: String(r[0]), tgl: r[1], k: String(r[2]), n: String(r[3]), q: Number(r[6]) || 0, h: Number(r[7]) || 0, sub: Number(r[8]) || 0 };
+  });
+}
+
+/* ================= Tulis sheet ekspor ================= */
+function tulisEkspor_(nama, judul, petunjuk, header, rows, fmt) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(nama) || ss.insertSheet(nama);
+  sh.clear();
+  sh.getRange(1, 1).setValue(judul).setFontWeight('bold');
+  sh.getRange(2, 1).setValue(petunjuk);
+  sh.getRange(4, 1, 1, header.length).setValues([header]).setFontWeight('bold').setBackground('#0E7C6E').setFontColor('#ffffff');
+  if (rows.length) {
+    var rg = sh.getRange(5, 1, rows.length, header.length);
+    rg.setValues(rows);
+    (fmt || []).forEach(function (f, i) { if (f) sh.getRange(5, i + 1, rows.length, 1).setNumberFormat(f); });
+    sh.activate(); rg.activate();
+  } else sh.activate();
+  return sh;
+}
+function selesai_(ui, judul, teks) { if (ui) ui.alert(judul, teks, ui.ButtonSet.OK); }
+function kunciNama_(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+
+/* ---- 1. Manajer Stok Barang: barang keluar per hari ---- */
+function resepStok_() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.RESEP), map = {};
+  if (!sh || sh.getLastRow() < 2) return map;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues().forEach(function (r) {
+    if (!r[0] || !r[1] || !(Number(r[3]) > 0)) return;
+    (map[String(r[0]).trim()] = map[String(r[0]).trim()] || []).push({ sku: String(r[1]).trim(), nama: String(r[2] || '').trim(), q: Number(r[3]) });
+  });
+  return map;
+}
+function barisStok_(p) {
+  var resep = resepStok_(), agg = {}, urut = [];
+  dataItem_(p.a, p.b).forEach(function (it) {
+    var bahan = resep[it.k] || [{ sku: it.k, nama: it.n, q: 1 }];
+    bahan.forEach(function (bh) {
+      var key = ymd_(it.tgl) + '|' + bh.sku;
+      if (!agg[key]) { agg[key] = { tgl: it.tgl, sku: bh.sku, nama: bh.nama, q: 0 }; urut.push(key); }
+      agg[key].q += it.q * bh.q;
+    });
+  });
+  urut.sort();
+  return urut.map(function (k) {
+    var x = agg[k];
+    return [x.tgl, 'Keluar / Out', x.nama ? x.sku + ' | ' + x.nama : x.sku, Math.round(x.q * 10000) / 10000, '', '', 'Kasir Readyku', 'Penjualan kasir'];
+  });
+}
+function eksporStok() {
+  var ui = SpreadsheetApp.getUi(), p = mintaPeriode_(ui); if (!p) return;
+  var rows = barisStok_(p);
+  tulisEkspor_('Ekspor Stok', 'Ekspor ke Manajer Stok Barang · ' + labelPeriode_(p),
+    'Salin semua baris di bawah judul kolom (sudah terpilih), lalu di Manajer Stok Barang buka sheet Transaksi, klik sel kolom Tanggal pada baris kosong pertama, dan Tempel. SKU harus sama dengan kolom SKU di sheet Barang. Menu yang memakai bahan baku diatur di sheet Resep Stok.',
+    ['Tanggal', 'Jenis', 'Barang (SKU | Nama)', 'Qty', 'Satuan', 'Harga / Satuan', 'Supplier / Pelanggan', 'Catatan'], rows,
+    ['yyyy-mm-dd', '@', '@', '0.####', '@', '@', '@', '@']);
+  selesai_(ui, 'Ekspor Stok siap', rows.length + ' baris barang keluar. Salin, lalu tempel di Manajer Stok Barang sheet Transaksi kolom Tanggal.');
+}
+
+/* ---- 2. Kalkulator HPP: terjual per bulan + harga jual ---- */
+function barisHPP_(p, daftarNama) {
+  // bulan kalender penuh = 1 bulan; periode berjalan dihitung sampai hari ini, lalu disetarakan ke 1 bulan
+  var n0 = new Date(), besok = new Date(n0.getFullYear(), n0.getMonth(), n0.getDate() + 1), akhir = p.b > besok ? besok : p.b;
+  var penuh = p.a.getDate() === 1 && akhir === p.b && p.b.getDate() === 1 && (p.b.getMonth() - p.a.getMonth() + 12 * (p.b.getFullYear() - p.a.getFullYear())) === 1;
+  var bulan = penuh ? 1 : Math.max(Math.round((akhir - p.a) / 86400000) / 30.4375, 1 / 30.4375), agg = {}, urut = [];
+  dataItem_(p.a, p.b).forEach(function (it) {
+    var k = kunciNama_(it.n);
+    if (!agg[k]) { agg[k] = { n: it.n, q: 0, sub: 0 }; urut.push(k); }
+    agg[k].q += it.q; agg[k].sub += it.sub;
+  });
+  var nama = daftarNama && daftarNama.length ? daftarNama : urut.map(function (k) { return agg[k].n; });
+  var cocok = {}, rows = nama.map(function (n) {
+    var x = agg[kunciNama_(n)];
+    if (x) cocok[kunciNama_(n)] = 1;
+    return x ? [n, Math.round(x.q / bulan), Math.round(x.sub / x.q), x.q, 'Cocok'] : [n, '', '', 0, 'Tidak ada penjualan'];
+  });
+  var tanpa = urut.filter(function (k) { return !cocok[k]; }).map(function (k) { return agg[k].n; });
+  return { rows: rows, tanpa: tanpa };
+}
+function eksporHPP() {
+  var ui = SpreadsheetApp.getUi(), p = mintaPeriode_(ui); if (!p) return;
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), lama = ss.getSheetByName('Ekspor HPP'), daftar = [];
+  if (lama && lama.getLastRow() >= 5) daftar = lama.getRange(5, 1, lama.getLastRow() - 4, 1).getValues().map(function (r) { return String(r[0]).trim(); }).filter(String);
+  var res = barisHPP_(p, daftar);
+  tulisEkspor_('Ekspor HPP', 'Ekspor ke Kalkulator HPP · ' + labelPeriode_(p),
+    'Agar urutannya sama dengan Kalkulator HPP: salin kolom Nama Produk dari sheet Produk HPP, tempel di kolom A mulai baris 5 sheet ini, lalu jalankan ekspor lagi. Setelah itu salin kolom B ke kolom Target Terjual / Bulan, dan kolom C ke kolom Harga Jual Sekarang di sheet Produk HPP.',
+    ['Nama Produk', 'Terjual / Bulan', 'Harga Jual Rata-rata', 'Terjual dalam periode', 'Status'], res.rows,
+    ['@', '0', '0', '0', '@']);
+  selesai_(ui, 'Ekspor HPP siap', res.rows.length + ' produk.' + (res.tanpa.length ? ' Menu kasir yang tidak ada di daftar: ' + res.tanpa.join(', ') + '.' : ''));
+}
+
+/* ---- 3. Buku Kas & Laba Rugi: pemasukan per hari per cara bayar ---- */
+function barisKas_(p) {
+  var set = setMap_().v, akun = { TUNAI: set['Akun tunai (Buku Kas)'] || 'Kas Tunai', QRIS: set['Akun QRIS (Buku Kas)'] || 'QRIS / E-wallet', TRANSFER: set['Akun transfer (Buku Kas)'] || 'Bank 1' };
+  var agg = {}, urut = [];
+  dataTrx_(p.a, p.b).filter(function (t) { return t.st === 'OK'; }).forEach(function (t) {
+    var key = ymd_(t.tgl) + '|' + t.m;
+    if (!agg[key]) { agg[key] = { tgl: t.tgl, m: t.m, n: 0, total: 0 }; urut.push(key); }
+    agg[key].n++; agg[key].total += t.total;
+  });
+  urut.sort();
+  return urut.map(function (k) {
+    var x = agg[k];
+    return [x.tgl, akun[x.m] || akun.TUNAI, set['Kategori penjualan (Buku Kas)'] || 'Penjualan Produk', 'Penjualan kasir ' + x.m + ' (' + x.n + ' pesanan)', x.total, '', set['Kanal (Buku Kas)'] || 'Offline / Toko', '', '', 'KSR-' + ymd_(x.tgl).replace(/-/g, '') + '-' + x.m.charAt(0)];
+  });
+}
+function eksporKas() {
+  var ui = SpreadsheetApp.getUi(), p = mintaPeriode_(ui); if (!p) return;
+  var rows = barisKas_(p), tot = rows.reduce(function (a, r) { return a + r[4]; }, 0);
+  tulisEkspor_('Ekspor Buku Kas', 'Ekspor ke Buku Kas & Laba Rugi · ' + labelPeriode_(p),
+    'Salin semua baris di bawah judul kolom (sudah terpilih), lalu di Buku Kas & Laba Rugi buka sheet Buku Kas, klik sel kolom Tanggal pada baris kosong pertama, dan Tempel. Nama akun dan kanal mengikuti sheet Setelan di Google Sheet ini.',
+    ['Tanggal', 'Akun', 'Kategori', 'Keterangan', 'Jumlah', 'Ke Akun', 'Kanal', 'Pihak', 'Ref', 'No. Nota'], rows,
+    ['yyyy-mm-dd', '@', '@', '@', '0', '@', '@', '@', '@', '@']);
+  selesai_(ui, 'Ekspor Buku Kas siap', rows.length + ' baris, total pemasukan Rp' + String(tot).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '. Salin, lalu tempel di Buku Kas kolom Tanggal.');
+}
+
+/* ---- 4. Profit Seller: satu baris per menu per hari (hemat baris: template muat 5.000 baris) ---- */
+function barisProfit_(p) {
+  var toko = setMap_().v['Nama toko (Profit Seller)'] || 'Toko Offline', agg = {}, urut = [];
+  dataItem_(p.a, p.b).forEach(function (it) {
+    var key = ymd_(it.tgl) + '|' + it.k + '|' + it.h;
+    if (!agg[key]) { agg[key] = { tgl: it.tgl, k: it.k, h: it.h, q: 0 }; urut.push(key); }
+    agg[key].q += it.q;
+  });
+  urut.sort();
+  return urut.map(function (k) {
+    var x = agg[k];
+    return [x.tgl, toko, 'KSR-' + ymd_(x.tgl).replace(/-/g, ''), x.k, x.q, x.h, 0, 0, '', 0, 'Selesai', ''];
+  });
+}
+function eksporProfit() {
+  var ui = SpreadsheetApp.getUi(), p = mintaPeriode_(ui); if (!p) return;
+  var rows = barisProfit_(p);
+  tulisEkspor_('Ekspor Profit', 'Ekspor ke Profit Seller · ' + labelPeriode_(p),
+    'Satu baris = satu menu per hari. Di Profit Seller, buat dulu profil toko dengan nama sama seperti Setelan (platform Lainnya) dan isi SKU produk sama dengan Kode menu. Lalu salin baris di bawah judul kolom dan tempel di sheet Pesanan, kolom Tanggal pada baris kosong pertama.',
+    ['Tanggal', 'Toko', 'No. Pesanan', 'SKU', 'Qty', 'Harga Satuan', 'Diskon', 'Ongkir', 'Afiliasi', 'Biaya Lain', 'Status', 'Dana Aktual'], rows,
+    ['yyyy-mm-dd', '@', '@', '@', '0', '0', '0', '0', '@', '0', '@', '@']);
+  selesai_(ui, 'Ekspor Profit siap', rows.length + ' baris. Salin, lalu tempel di Profit Seller sheet Pesanan kolom Tanggal.');
+}
+
+/* ================= Dashboard owner (dibaca aplikasi) ================= */
+function dashboard_(from, to) {
+  var hariIni = ymd_(new Date());
+  from = /^\d{4}-\d{2}-\d{2}$/.test(from || '') ? from : hariIni;
+  to = /^\d{4}-\d{2}-\d{2}$/.test(to || '') ? to : from;
+  var a = dari_(from), b = plusHari_(dari_(to), 1), trenA = plusHari_(b, -14);
+  var semua = dataTrx_(new Date(Math.min(trenA, new Date(a.getFullYear(), a.getMonth(), 1))), b);
+  var tr = semua.filter(function (t) { return t.tgl >= a; });
+  var ok = tr.filter(function (t) { return t.st === 'OK'; });
+  var sum = function (arr) { return arr.reduce(function (s, t) { return s + t.total; }, 0); };
+  var grup = function (arr, f) {
+    var g = {};
+    arr.forEach(function (t) { var k = f(t); g[k] = g[k] || { nama: k, n: 0, omzet: 0, last: '' }; g[k].n++; g[k].omzet += t.total; var w = ymd_(t.tgl) + ' ' + t.jam; if (w > g[k].last) g[k].last = w; });
+    return Object.keys(g).map(function (k) { return g[k]; }).sort(function (x, y) { return y.omzet - x.omzet; });
+  };
+  var perJam = []; for (var h = 0; h < 24; h++) perJam.push(0);
+  ok.forEach(function (t) { var j = parseInt(t.jam, 10); if (j >= 0 && j < 24) perJam[j] += t.total; });
+  var menu = {};
+  dataItem_(a, b).forEach(function (it) { var k = it.n; menu[k] = menu[k] || { nama: k, qty: 0, omzet: 0 }; menu[k].qty += it.q; menu[k].omzet += it.sub; });
+  var top = Object.keys(menu).map(function (k) { return menu[k]; }).sort(function (x, y) { return y.qty - x.qty || y.omzet - x.omzet; }).slice(0, 10);
+  var tren = [];
+  for (var i = 0; i < 14; i++) {
+    var d = plusHari_(trenA, i), key = ymd_(d);
+    tren.push({ tgl: key, omzet: sum(semua.filter(function (t) { return t.st === 'OK' && ymd_(t.tgl) === key; })) });
+  }
+  var akhir = plusHari_(b, -1), bulanA = new Date(akhir.getFullYear(), akhir.getMonth(), 1);
+  var sSh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.SHIFT), shift = [];
+  if (sSh.getLastRow() > 1) sSh.getRange(2, 1, sSh.getLastRow() - 1, 12).getValues().forEach(function (r) {
+    var tutup = r[4] instanceof Date ? Utilities.formatDate(r[4], tz_(), 'dd/MM/yyyy HH:mm') : String(r[4]);
+    var m = tutup.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+    if (!m) return;
+    var k = m[3] + '-' + m[2] + '-' + m[1];
+    if (k >= from && k <= to) shift.push({ kasir: String(r[2]), dev: String(r[1]), tutup: tutup, n: Number(r[11]) || 0, omzet: (Number(r[6]) || 0) + (Number(r[7]) || 0) + (Number(r[8]) || 0), selisih: Number(r[10]) || 0, paksa: r[9] === 'Dikeluarkan' ? 1 : 0 });
+  });
+  return {
+    from: from, to: to, omzet: sum(ok), n: ok.length, batal: tr.length - ok.length,
+    metode: { TUNAI: sum(ok.filter(function (t) { return t.m === 'TUNAI'; })), QRIS: sum(ok.filter(function (t) { return t.m === 'QRIS'; })), TRANSFER: sum(ok.filter(function (t) { return t.m === 'TRANSFER'; })) },
+    kasir: grup(ok, function (t) { return t.kasir; }), perangkat: grup(tr, function (t) { return t.dev; }),
+    jam: perJam, top: top, shiftN: shift.length, selisih: shift.reduce(function (a, x) { return a + x.selisih; }, 0), shift: shift.reverse().slice(0, 20),
+    terakhir: tr.slice(-15).reverse().map(function (t) { return { id: t.id, tgl: ymd_(t.tgl), jam: t.jam, kasir: t.kasir, dev: t.dev, m: t.m, total: t.total, st: t.st }; }),
+    tren: tren, bulanIni: sum(semua.filter(function (t) { return t.st === 'OK' && t.tgl >= bulanA; })),
+    diperbarui: Utilities.formatDate(new Date(), tz_(), 'HH:mm:ss')
+  };
+}

@@ -601,12 +601,18 @@ function kasirPost_(b) {
   return res;
 }
 
-function ids_(sh) {
-  var n = sh.getLastRow() - 1, map = {};
-  if (n < 1) return map;
-  var v = sh.getRange(2, 1, n, 1).getValues();
-  for (var i = 0; i < v.length; i++) map[String(v[i][0])] = i + 2;
+// batas = hanya baris terakhir (cek kiriman ulang cukup melihat pesanan beberapa minggu terakhir).
+function ids_(sh, batas) {
+  var last = sh.getLastRow(), mulai = batas ? Math.max(2, last - batas + 1) : 2, map = {};
+  if (last < mulai) return map;
+  var v = sh.getRange(mulai, 1, last - mulai + 1, 1).getValues();
+  for (var i = 0; i < v.length; i++) map[String(v[i][0])] = i + mulai;
   return map;
+}
+// Cari baris berdasarkan ID di kolom A tanpa membaca seluruh sheet.
+function barisId_(sh, id) {
+  var r = sh.createTextFinder(String(id)).matchEntireCell(true).findAll();
+  return r.filter(function (x) { return x.getColumn() === 1; }).map(function (x) { return x.getRow(); });
 }
 function tgl_(s) { var p = String(s).split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
 function rupiah_(n) { return 'Rp' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
@@ -629,7 +635,7 @@ function ubahStok_(delta) {
 function terima_(events, dev) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var tSh = ss.getSheetByName(SH.TRX), iSh = ss.getSheetByName(SH.ITEM), sSh = ss.getSheetByName(SH.SHIFT);
-  var tIds = ids_(tSh), sIds = ids_(sSh), acked = [], dup = 0, now = new Date();
+  var tIds = ids_(tSh, 15000), sIds = ids_(sSh, 3000), acked = [], dup = 0, now = new Date();
   var newT = [], newI = [], newS = [], delta = {}, omzet = 0;
   for (var i = 0; i < events.length; i++) {
     var ev = events[i];
@@ -669,13 +675,16 @@ function terima_(events, dev) {
 
 function batalkan_(id, oleh, devName) {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), tSh = ss.getSheetByName(SH.TRX), iSh = ss.getSheetByName(SH.ITEM);
-  var row = ids_(tSh)[id];
+  var row = barisId_(tSh, id)[0];
   if (!row) return { ok: false, err: 'belum' };
   var r = tSh.getRange(row, 1, 1, 12).getValues()[0];
   if (r[10] === 'BATAL') return { ok: true };
   tSh.getRange(row, 11).setValue('BATAL');
-  var delta = {}, iv = iSh.getLastRow() > 1 ? iSh.getRange(2, 1, iSh.getLastRow() - 1, 10).getValues() : [];
-  for (var j = 0; j < iv.length; j++) if (String(iv[j][0]) === id) { iSh.getRange(j + 2, 10).setValue('BATAL'); delta[iv[j][2]] = (delta[iv[j][2]] || 0) - Number(iv[j][6]); }
+  var delta = {};
+  barisId_(iSh, id).forEach(function (j) {
+    var it = iSh.getRange(j, 1, 1, 10).getValues()[0];
+    iSh.getRange(j, 10).setValue('BATAL'); delta[it[2]] = (delta[it[2]] || 0) - Number(it[6]);
+  });
   ubahStok_(delta);
   log_('Batal', oleh, devName, id + ' ' + rupiah_(r[8]));
   notif_('owner', 'batal', 'Pesanan dibatalkan ' + rupiah_(r[8]), id + ' (' + r[4] + ', ' + r[3] + ') dibatalkan oleh ' + oleh + '.');
@@ -846,7 +855,7 @@ function ubahOnline_(b, oleh, devName) {
     var items = JSON.parse(String(r[13] || '[]')), tgl = Utilities.formatDate(now, tz_(), 'yyyy-MM-dd'), jam = Utilities.formatDate(now, tz_(), 'HH:mm');
     var t = { id: String(r[0]), tgl: tgl, jam: jam, dev: 'Pesan Online', kasir: oleh, ot: 'Online ' + r[4], cust: String(r[2]), m: m, total: Number(r[8]), bayar: Number(r[8]), items: items, st: 'OK' };
     var ss = SpreadsheetApp.getActiveSpreadsheet(), tSh = ss.getSheetByName(SH.TRX), iSh = ss.getSheetByName(SH.ITEM);
-    if (!ids_(tSh)[t.id]) {
+    if (!barisId_(tSh, t.id).length) {
       tSh.appendRow([t.id, tgl_(tgl), jam, t.dev, oleh, t.ot, t.cust, m, t.total, t.total, 'OK', now]);
       var ri = items.map(function (c) { return [t.id, tgl_(tgl), c.k, c.n, (c.lbl || []).join(', '), c.note || '', c.q, c.h + (c.add || 0), (c.h + (c.add || 0)) * c.q, 'OK']; });
       if (ri.length) iSh.getRange(iSh.getLastRow() + 1, 1, ri.length, 10).setValues(ri);
@@ -861,8 +870,10 @@ function ubahOnline_(b, oleh, devName) {
 
 
 /* ================= Bantuan tanggal ================= */
-function tz_() { try { return SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone() || 'Asia/Jakarta'; } catch (e) { return 'Asia/Jakarta'; } }
-function ymd_(d) { return d instanceof Date ? Utilities.formatDate(d, tz_(), 'yyyy-MM-dd') : String(d || ''); }
+var TZ = null, YMD = {};
+function tz_() { if (TZ) return TZ; try { TZ = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone() || 'Asia/Jakarta'; } catch (e) { TZ = 'Asia/Jakarta'; } return TZ; }
+// Tanggal yang sama sering muncul ribuan kali: simpan hasil format supaya Pantau tetap cepat.
+function ymd_(d) { if (!(d instanceof Date)) return String(d || ''); var k = d.getTime(); return YMD[k] || (YMD[k] = Utilities.formatDate(d, tz_(), 'yyyy-MM-dd')); }
 function jamStr_(v) { return v instanceof Date ? Utilities.formatDate(v, tz_(), 'HH:mm') : String(v || ''); }
 function dari_(s) { var p = String(s).split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
 function plusHari_(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }

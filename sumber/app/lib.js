@@ -1,7 +1,7 @@
 /* Readyku: bantuan bersama untuk Kasir, Owner, dan Pesan Online - readyku.id */
 window.RK = (() => {
 'use strict';
-const LIC_PUB = 'GANTI_KUNCI_PUBLIK';   // kunci publik ECDSA P-256 (raw, base64url) dari Sheet Lisensi Readyku
+const LIC_PUB = 'BFnvN8yoSukg7n1yAkTb6B3GESs19hOsfSpxmS9YYeDaSInT4OybdHsWDAtFVsThYQeDgUsuznHMQwjt0Qtqktk';   // kunci publik ECDSA P-256 (raw, base64url) dari Sheet Lisensi Readyku
 const rp = n => 'Rp' + Math.round(n || 0).toLocaleString('id-ID');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = s => parseInt(String(s).replace(/[^\d]/g, ''), 10) || 0;

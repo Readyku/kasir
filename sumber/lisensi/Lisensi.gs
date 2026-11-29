@@ -116,6 +116,8 @@ function periksaLisensi() {
 }
 function lihatPublik() {
   var k = kunci_();
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName('Kunci publik') || ss.insertSheet('Kunci publik');
+  sh.getRange(1, 1, 2, 1).setValues([['Kunci publik lisensi (aman dibagikan, ditanam di aplikasi Kasir)'], [k.pub]]);
   SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput('<p style="font-family:sans-serif">Kunci publik (aman dibagikan):</p><textarea id="pub" style="width:100%;height:80px" readonly>' + k.pub + '</textarea>').setWidth(460).setHeight(200), 'Kunci publik lisensi');
 }
 function cadangkanKunci() {

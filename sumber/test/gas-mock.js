@@ -23,6 +23,10 @@ function makeSheet(name) {
     },
     getDataRange() { const n = sh.getLastRow(), m = Math.max(0, ...d.slice(0, n).map(x => x.length)); return sh.getRange(1, 1, Math.max(n, 1), Math.max(m, 1)); },
     setFrozenRows: () => chain, setColumnWidth: () => chain, getMaxRows: () => 1000, clear() { d.length = 0; return sh; }, activate: () => sh,
+    createTextFinder(text) {
+      const f = { matchEntireCell: () => f, findAll: () => { const out = []; d.forEach((row, i) => (row || []).forEach((x, j) => { if (String(x) === String(text)) out.push({ getRow: () => i + 1, getColumn: () => j + 1 }); })); return out; } };
+      return f;
+    },
     appendRow(row) { const n = sh.getLastRow(); d[n] = row.slice(); return sh; },
     deleteRow(r) { d.splice(r - 1, 1); return sh; },
     deleteRows(r, n) { d.splice(r - 1, n); return sh; }

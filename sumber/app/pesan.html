@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E7C6E">
+<title>Pesan Online</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<style>
+.top{padding-bottom:12px}.top h1{font-size:20px}
+.hero{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:12px}
+.prod{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.prod .ph{aspect-ratio:1/1;background:var(--tos2);display:grid;place-items:center;font-size:42px;font-weight:800;color:var(--tos);overflow:hidden}
+.prod .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.prod .bd{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.prod b{font-size:16px;line-height:1.25}.prod .ds{font-size:13px;color:var(--mut);line-height:1.35}
+.prod .pr{color:var(--tos);font-weight:800;margin-top:auto}
+.prod .add{margin-top:6px;width:100%}
+.prod.off{opacity:.5}
+.cbar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--tos);color:#fff;border-radius:16px;padding:10px 10px 10px 16px;margin-top:14px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.cbar strong{font-size:20px}.cbar button{background:#fff;color:var(--tos);border:0}
+.qris{max-width:280px;width:100%;border-radius:12px;border:1px solid var(--line);display:block;margin:10px auto}
+.big{font-size:clamp(24px,6vw,32px);font-weight:800}
+label.note{display:block;margin:10px 0 4px}
+.copy{display:flex;gap:8px;align-items:center}.copy code{flex:1;background:var(--tos2);padding:10px;border-radius:10px;font-size:15px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="hero">
+    <div class="brand"><div class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#0E7C6E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1 id="toko">Pesan Online</h1></div>
+    <button class="chip" id="myBtn" hidden>Pesanan saya</button>
+  </div>
+</header>
+<main>
+<section class="view" id="v-load"><p class="empty">Memuat menu…</p></section>
+<section class="view" id="v-err"><div class="card narrow"><h2 id="errH">Halaman tidak tersedia</h2><p id="errP" class="note"></p></div></section>
+
+<section class="view" id="v-menu">
+  <div class="banner" id="tutup" hidden>Toko sedang tidak menerima pesanan online. Kamu tetap bisa melihat menu.</div>
+  <div class="search"><input id="q" type="search" placeholder="Cari menu…" aria-label="Cari menu" autocomplete="off"></div>
+  <div class="cats" id="cats"></div>
+  <div class="pgrid2" id="grid"></div>
+  <div class="cbar" id="cbar" hidden><span><span id="cN">0 item</span><br><strong id="cT">Rp0</strong></span><button id="toCheckout">Lihat pesanan</button></div>
+</section>
+
+<section class="view" id="v-checkout">
+  <div class="two">
+    <div class="card"><h2>Pesananmu</h2><div id="cList"></div>
+      <div class="total"><span>Total</span><strong id="ckT">Rp0</strong></div>
+      <button class="wide" id="backMenu">Tambah menu lain</button></div>
+    <div class="card"><h2>Data pemesan</h2>
+      <label class="note" for="fNama">Nama</label><input id="fNama" autocomplete="name">
+      <label class="note" for="fWa">Nomor WhatsApp</label><input id="fWa" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx">
+      <div id="caraBox"><label class="note">Cara terima</label><div class="seg two" id="cara"><button aria-pressed="true" data-cara="Ambil">Ambil di toko</button><button aria-pressed="false" data-cara="Antar">Diantar</button></div></div>
+      <div id="alamatBox" hidden><label class="note" for="fAlamat">Alamat lengkap</label><textarea id="fAlamat" rows="2"></textarea></div>
+      <label class="note" for="fTgl" id="tglLbl">Tanggal ambil</label><input id="fTgl" type="date">
+      <label class="note" for="fJam">Jam (opsional)</label><input id="fJam" type="time">
+      <label class="note" for="fCat">Catatan untuk toko (opsional)</label><input id="fCat" maxlength="200">
+      <label class="note">Cara bayar</label><div class="seg" id="bayar"></div>
+      <p class="warn" id="ckWarn"></p>
+      <button class="primary" id="kirim">Kirim pesanan</button>
+      <p class="note" style="margin-top:8px">Harga dan stok diperiksa ulang oleh toko saat pesanan dikirim.</p></div>
+  </div>
+</section>
+
+<section class="view" id="v-done">
+  <div class="card narrow" id="doneBox"></div>
+</section>
+
+<section class="view" id="v-my">
+  <div class="card narrow"><h2>Pesanan saya</h2><div id="myList"></div><button class="wide" id="myBack">Kembali ke menu</button></div>
+</section>
+</main>
+<div class="ov" id="optOv" role="dialog" aria-modal="true" aria-label="Pilihan menu"><div class="dlg" id="optDlg"></div></div>
+<script src="lib.js"></script>
+<script src="pesan.js"></script>
+</body>
+</html>

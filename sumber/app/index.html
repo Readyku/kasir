@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E7C6E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kasir">
+<title>Kasir Readyku</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#0E7C6E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <h1>Kasir Readyku</h1>
+    <div class="meta"><span class="chip" id="toko"></span><span class="chip" id="who" hidden></span><button class="chip" id="sync" hidden></button></div>
+  </div>
+  <nav class="tabs" role="tablist" id="tabs" hidden>
+    <button role="tab" data-v="kasir" aria-selected="true">Kasir</button>
+    <button role="tab" data-v="online" aria-selected="false" id="tabOnl" hidden>Online<span class="badge" id="onlBadge" hidden>0</span></button>
+    <button role="tab" data-v="riwayat" aria-selected="false">Riwayat</button>
+    <button role="tab" data-v="tutup" aria-selected="false" id="tabTutup">Tutup shift</button>
+    <button role="tab" data-v="perangkat" aria-selected="false">Perangkat</button>
+  </nav>
+</header>
+<main>
+<!-- Belum tersambung -->
+<section class="view" id="v-welcome">
+  <div class="card narrow">
+    <h2>Selamat datang</h2>
+    <p class="note">Buka Link Kasir dari Google Sheet toko kamu (menu Readyku &gt; Siapkan Kasir). Atau tempel link-nya di sini.</p>
+    <textarea id="wLink" rows="3" placeholder="Tempel Link Kasir" style="margin:10px 0" aria-label="Link Kasir"></textarea>
+    <p class="warn" id="wWarn"></p>
+    <button class="primary" id="wGo">Sambungkan</button>
+    <button class="wide" id="wDemo">Coba mode contoh</button>
+  </div>
+</section>
+<section class="view" id="v-name">
+  <div class="card narrow">
+    <h2>Nama perangkat ini</h2>
+    <p class="note">Supaya di Google Sheet terlihat pesanan datang dari perangkat mana.</p>
+    <input id="nName" value="Kasir 1" style="margin:10px 0" aria-label="Nama perangkat">
+    <p class="warn" id="nWarn"></p>
+    <button class="primary" id="nGo">Simpan dan mulai</button>
+  </div>
+</section>
+<section class="view" id="v-lic">
+  <div class="card lic"><h2>Lisensi belum aktif</h2><p id="licMsg"></p>
+  <p class="note">Owner: isi Kode lisensi di sheet Setelan (didapat dari Readyku setelah pembelian), lalu buka lagi aplikasi ini. Untuk mencoba tanpa lisensi, gunakan mode contoh.</p>
+  <button class="wide" id="licRetry">Periksa lagi</button></div>
+</section>
+<section class="view" id="v-login">
+  <div class="card narrow">
+    <h2>Masuk kasir</h2>
+    <select id="lgName" style="margin:10px 0" aria-label="Nama kasir"></select>
+    <input id="lgPin" inputmode="numeric" type="password" autocomplete="off" placeholder="PIN" aria-label="PIN kasir">
+    <label class="note" for="lgModal" style="display:block;margin-top:10px">Modal awal di laci</label>
+    <input id="lgModal" inputmode="numeric" value="200.000">
+    <p class="warn" id="lgWarn"></p>
+    <button class="primary" id="lgGo">Buka shift</button>
+  </div>
+</section>
+
+<section class="view" id="v-kasir">
+  <div class="banner" id="demoBanner" hidden>Mode contoh: pesanan hanya tersimpan di perangkat ini dan tidak dikirim ke mana pun.</div>
+  <div class="sell">
+    <div>
+      <div class="search"><input id="q" type="search" placeholder="Cari menu…" aria-label="Cari menu" autocomplete="off"></div>
+      <div class="cats" id="cats"></div>
+      <div class="grid" id="grid"></div>
+    </div>
+    <div id="bar"><span><span id="barN">0 item</span><br><strong id="barT">Rp0</strong></span><button id="toCart">Bayar</button></div>
+    <div class="card" id="cartCard">
+      <h2>Pesanan</h2>
+      <div class="seg two" id="otype"><button aria-pressed="true" data-o="Makan di sini">Makan di sini</button><button aria-pressed="false" data-o="Bungkus">Bungkus</button></div>
+      <input id="cust" placeholder="Nama / no. meja (opsional)" aria-label="Nama atau nomor meja" style="margin-bottom:6px">
+      <div id="cart"></div>
+      <div class="total"><span>Total</span><strong id="tot">Rp0</strong></div>
+      <div class="seg" id="pay"><button aria-pressed="true" data-m="TUNAI">Tunai</button><button aria-pressed="false" data-m="QRIS">QRIS</button><button aria-pressed="false" data-m="TRANSFER">Transfer</button></div>
+      <div id="cashBox"><label for="cash" class="note">Uang diterima</label><input id="cash" inputmode="numeric" placeholder="0" autocomplete="off"><div class="quick" id="quick"></div><div class="change"><span>Kembalian</span><strong id="chg">Rp0</strong></div></div>
+      <p class="note" id="nonCash" hidden>Pembeli scan QRIS / transfer. Cek notifikasi uang masuk, lalu simpan.</p>
+      <p class="warn" id="payWarn"></p>
+      <button class="primary" id="save" disabled>Simpan pesanan</button>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-online">
+  <div class="card"><h2>Pesanan online</h2>
+  <p class="note">Pesanan dari Link Pesan Online. Tandai Sudah dibayar setelah uang masuk; pesanan otomatis tercatat sebagai penjualan.</p>
+  <div id="onlList" style="margin-top:10px"><p class="empty">Memuat…</p></div></div>
+</section>
+
+<section class="view" id="v-riwayat">
+  <div class="card"><h2>Pesanan hari ini di perangkat ini</h2>
+  <p class="note">Batal butuh PIN owner atau manager, perlu internet, dan tetap tercatat sebagai BATAL.</p>
+  <div class="scroll" id="hist"></div></div>
+</section>
+
+<section class="view" id="v-tutup">
+  <div class="two">
+    <div class="card"><h2 id="tutupH">Tutup shift</h2><div id="sum"></div>
+      <label for="laci" class="note" style="display:block;margin-top:10px">Uang di laci saat ini (hitung dulu)</label>
+      <input id="laci" inputmode="numeric" placeholder="0" autocomplete="off"><p class="warn" id="laciWarn"></p>
+      <button class="primary" id="close">Tutup dan buat ringkasan</button></div>
+    <div class="card"><h2>Ringkasan untuk owner</h2><div id="rekapOut"><p class="empty">Muncul setelah ditutup.</p></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-perangkat">
+  <div class="two">
+    <div class="card"><h2>Sambungan</h2><div id="devInfo"></div>
+      <button class="primary" id="syncNow" style="margin-top:10px">Kirim dan ambil menu sekarang</button>
+      <p class="warn" id="syncMsg"></p></div>
+    <div class="card"><h2>Pasang seperti aplikasi</h2>
+      <p class="note" id="installTxt">Android (Chrome): ketuk menu titik tiga, lalu Tambahkan ke layar utama / Instal aplikasi. iPhone (Safari): ketuk Bagikan, lalu Tambah ke Layar Utama.</p>
+      <button class="wide" id="installBtn" hidden>Pasang Kasir di layar utama</button>
+      <h2 style="margin-top:16px">Notifikasi di perangkat ini</h2>
+      <p class="note" id="notifTxt">Bunyi notifikasi saat ada pesanan online atau stok habis.</p>
+      <button class="wide" id="notifBtn">Nyalakan notifikasi</button>
+      <h2 style="margin-top:16px">Butuh persetujuan owner / manager</h2>
+      <input id="ownPin" inputmode="numeric" type="password" autocomplete="off" placeholder="PIN owner atau manager" aria-label="PIN owner atau manager">
+      <button class="wide" id="renameBtn">Ganti nama perangkat</button>
+      <button class="wide" id="unlinkBtn">Putuskan perangkat dari toko</button>
+      <p class="warn" id="ownMsg"></p>
+      <p class="note" style="margin-top:12px">Kasir Readyku v1.3 · readyku.id</p></div>
+  </div>
+</section>
+</main>
+
+<div class="ov" id="optOv" role="dialog" aria-modal="true" aria-label="Pilihan menu"><div class="dlg" id="optDlg"></div></div>
+<div class="ov" id="rcOv" role="dialog" aria-modal="true" aria-label="Struk"><div class="dlg">
+  <div class="receipt" id="rcpt"></div>
+  <a class="btn" id="waStruk" target="_blank" rel="noopener">Kirim struk via WhatsApp</a>
+  <button class="wide" id="printBtn" style="margin:0 0 8px">Cetak struk</button>
+  <button class="primary" id="newTrx">Pesanan baru</button>
+</div></div>
+<script src="lib.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

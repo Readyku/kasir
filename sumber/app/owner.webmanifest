@@ -1,0 +1,16 @@
+{
+  "id": "./owner.html",
+  "name": "Readyku Owner",
+  "short_name": "Owner",
+  "description": "Pantau penjualan, pesanan online, dan notifikasi toko",
+  "start_url": "./owner.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7f6",
+  "theme_color": "#12263A",
+  "lang": "id",
+  "icons": [
+    {"src": "owner-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "owner-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

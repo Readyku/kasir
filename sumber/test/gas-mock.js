@@ -1,0 +1,75 @@
+// Tiruan lingkungan Google Apps Script untuk menguji Code.gs di Node.
+const fs = require('fs'), vm = require('vm'), crypto = require('crypto');
+
+function makeSheet(name) {
+  const d = []; // baris 2D, indeks 0 = baris 1
+  const chain = new Proxy({}, { get: () => () => chain });
+  const sh = {
+    name, d,
+    getLastRow: () => { let n = d.length; while (n && d[n - 1].every(x => x === '' || x == null)) n--; return n; },
+    getRange(r, c, nr = 1, nc = 1) {
+      if (typeof r === 'string') return chain;
+      const rng = {
+        getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => (d[r - 1 + i] || [])[c - 1 + j] ?? '')),
+        setValues(v) {
+          if (v.length !== nr || v.some(x => x.length !== nc)) throw new Error('setValues ukuran tidak cocok');
+          v.forEach((row, i) => { d[r - 1 + i] = d[r - 1 + i] || []; row.forEach((x, j) => d[r - 1 + i][c - 1 + j] = x); });
+          return rng;
+        },
+        setValue(x) { return rng.setValues([[x]]); },
+        setFontWeight: () => rng, setBackground: () => rng, setFontColor: () => rng, setNumberFormat: () => rng, activate: () => rng
+      };
+      return rng;
+    },
+    getDataRange() { const n = sh.getLastRow(), m = Math.max(0, ...d.slice(0, n).map(x => x.length)); return sh.getRange(1, 1, Math.max(n, 1), Math.max(m, 1)); },
+    setFrozenRows: () => chain, setColumnWidth: () => chain, getMaxRows: () => 1000, clear() { d.length = 0; return sh; }, activate: () => sh,
+    appendRow(row) { const n = sh.getLastRow(); d[n] = row.slice(); return sh; },
+    deleteRow(r) { d.splice(r - 1, 1); return sh; },
+    deleteRows(r, n) { d.splice(r - 1, n); return sh; }
+  };
+  return sh;
+}
+
+function load(opts = {}) {
+  const sheets = {};
+  const ss = {
+    getSheetByName: n => sheets[n] || null,
+    insertSheet: n => (sheets[n] = makeSheet(n)), setSpreadsheetTimeZone() {}, getSpreadsheetTimeZone: () => 'Asia/Jakarta'
+  };
+  let locked = false;
+  const props = new Map(), cache = new Map();
+  opts.fetched = [];
+  const ctx = {
+    console,
+    SpreadsheetApp: { flush() {}, getActiveSpreadsheet: () => ss, getUi: () => ({
+      Button: { OK: 'OK' }, ButtonSet: { OK: 1, OK_CANCEL: 2 }, alert(...a) { (opts.alerts = opts.alerts || []).push(a.join(' | ')); }, showModalDialog() {},
+      createMenu() { return { addItem() { return this; }, addSeparator() { return this; }, addToUi() {} }; },
+      prompt: (t) => ({ getSelectedButton: () => 'OK', getResponseText: () => (/Periode/.test(t) ? (opts.periode || '') : (opts.url || 'https://script.google.com/macros/s/AKfyTES_123/exec')) })
+    }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => (locked ? false : (locked = true)), releaseLock: () => { locked = false; } }) },
+    Utilities: {
+      getUuid: () => crypto.randomUUID(),
+      base64EncodeWebSafe: s => Buffer.from(typeof s === 'string' ? s : s.map(b => b & 255)).toString('base64url') + '==',
+      base64DecodeWebSafe: s => Array.from(Buffer.from(s, 'base64url')).map(b => (b > 127 ? b - 256 : b)),
+      newBlob: x => ({ getBytes: () => Array.from(Buffer.from(String(x))).map(b => (b > 127 ? b - 256 : b)), getDataAsString: () => Buffer.from(x.map(b => b & 255)).toString('utf8') }),
+      computeHmacSha256Signature: (v, k) => Array.from(crypto.createHmac('sha256', k).update(v).digest()).map(b => (b > 127 ? b - 256 : b)),
+      DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
+      formatDate: (d, tz, f) => { const p = n => String(n).padStart(2, '0'); return f.replace('yyyy', d.getFullYear()).replace('yy', String(d.getFullYear()).slice(2)).replace('MM', p(d.getMonth() + 1)).replace('dd', p(d.getDate())).replace('HH', p(d.getHours())).replace('mm', p(d.getMinutes())).replace('ss', p(d.getSeconds())); },
+      computeDigest: (alg, s) => Array.from(crypto.createHash('sha256').update(s, 'utf8').digest()).map(b => (b > 127 ? b - 256 : b))
+    },
+    ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ text: s, setMimeType() { return this; } }) },
+    HtmlService: { createHtmlOutput: s => ({ html: s, setWidth() { return this; }, setHeight() { return this; } }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (props.has(k) ? props.get(k) : null), setProperty: (k, v) => props.set(k, String(v)), deleteProperty: k => props.delete(k), getKeys: () => [...props.keys()] }) },
+    CacheService: { getScriptCache: () => ({ get: k => { const e = cache.get(k); return e && e.t > Date.now() ? e.v : null; }, put: (k, v, s = 600) => cache.set(k, { v: String(v), t: Date.now() + s * 1000 }), remove: k => cache.delete(k) }) },
+    Session: { getEffectiveUser: () => ({ getEmail: () => opts.email || 'pemilik@gmail.com' }) },
+    UrlFetchApp: { fetchAll: reqs => reqs.map(r => { opts.fetched.push(r); const c = opts.pushCode ? opts.pushCode(r) : 201; return { getResponseCode: () => c }; }) },
+    BigInt,
+    ScriptApp: { getService: () => ({ getUrl: () => opts.url || 'https://script.google.com/macros/s/TES/exec' }) },
+    Date
+  };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(__dirname + '/../app/apps-script/Code.gs', 'utf8'), ctx);
+  ctx.buatStruktur();
+  return { ctx, sheets, opts, props, cache };
+}
+module.exports = { load };

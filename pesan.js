@@ -24,13 +24,27 @@ async function load() {
     if (!l.ok) return err('Toko belum aktif', 'Halaman pesan online toko ini belum bisa dipakai. Hubungi toko secara langsung.');
     document.title = 'Pesan · ' + T.nama; $('toko').textContent = T.nama;
     $('tutup').hidden = T.buka;
-    $('myBtn').hidden = !st().my.length;
+    rapikan(); $('myBtn').hidden = !st().my.length;
     // buang isi keranjang yang sudah tidak dijual
     st().cart = st().cart.filter(c => T.menu.some(m => m.k === c.k)); save();
     renderMenu(); show('menu');
   } catch (e) {
     err(e.message === 'kunci' ? 'Link pesan tidak berlaku' : 'Gagal memuat menu', e.message === 'kunci' ? 'Minta link terbaru ke toko.' : 'Periksa internet, lalu muat ulang halaman ini.');
   }
+}
+
+/* Riwayat di HP ini saja: pesanan yang sudah selesai/batal lebih dari 12 jam, atau lewat 2 hari dari tanggal ambil, dihapus. */
+function tglAmbil(o) { const m = String(o.ambil || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(+m[3], +m[2] - 1, +m[1]).getTime() : (o.w || 0); }
+function rapikan() {
+  const now = Date.now(), H = 36e5;
+  st().my = st().my.filter(o => !((o.st === 'Selesai' || o.st === 'Batal') && now - (o.u || o.w || 0) > 12 * H) && now - Math.max(o.w || 0, tglAmbil(o) + 24 * H) < 48 * H);
+  save();
+}
+/* HP bersama (tablet di meja, HP owner untuk mencoba): lupakan nama, nomor, dan riwayat pemesan sebelumnya. */
+function lupakan(keranjang) {
+  const s = st(); s.nama = ''; s.wa = ''; s.my = []; if (!keranjang) s.cart = []; save();
+  ['fNama', 'fWa', 'fAlamat', 'fCat', 'fJam'].forEach(id => { $(id).value = ''; });
+  $('myBtn').hidden = true;
 }
 
 /* ---------------- menu ---------------- */
@@ -79,6 +93,7 @@ function checkout() {
   $('cList').innerHTML = cart().map((c, i) => `<div class="row"><div class="n">${esc(c.n)}<small>${esc([...c.lbl, c.note].filter(Boolean).join(' · '))} ${rp(c.h + c.add)}</small></div><div class="q"><button data-ci="${i}" data-cd="-1" aria-label="Kurangi">−</button><b>${c.q}</b><button data-ci="${i}" data-cd="1" aria-label="Tambah">+</button></div></div>`).join('') || '<p class="empty">Pesanan kosong.</p>';
   $('ckT').textContent = rp(cart().reduce((a, c) => a + (c.h + c.add) * c.q, 0));
   $('fNama').value = $('fNama').value || s.nama; $('fWa').value = $('fWa').value || s.wa;
+  $('siapaBox').hidden = !s.nama; $('siapaNama').textContent = s.nama;
   $('caraBox').hidden = !T.antar; if (!T.antar) cara = 'Ambil';
   $('alamatBox').hidden = cara !== 'Antar';
   const min = new Date(); min.setDate(min.getDate() + T.po);
@@ -122,7 +137,9 @@ function done(o) {
     <div class="kv"><span>Total</span><b>${rp(o.total)}</b></div><div class="kv"><span>${o.cara === 'Antar' ? 'Diantar' : 'Diambil'}</span><b>${esc(o.ambil)}</b></div>
     <div style="margin:12px 0">${pay}</div>
     ${T.wa ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(T.wa)}?text=${encodeURIComponent(waText(o))}">Kirim pesanan${o.bayar === 'TUNAI' ? '' : ' & bukti bayar'} ke WA toko</a>` : ''}
-    <button class="wide" id="toMy">Cek status pesanan</button><button class="wide" id="myBack2">Kembali ke menu</button>`;
+    <button class="wide" id="toMy">Cek status pesanan</button><button class="wide" id="myBack2">Kembali ke menu</button>
+    <button class="wide ghost" id="orangLain">Selesai, ganti pemesan berikutnya</button>
+    <p class="note" style="margin-top:6px">Pakai tombol ini kalau HP/tablet ini dipakai bergantian, supaya pemesan berikutnya tidak melihat pesanan kamu.</p>`;
   $('myBtn').hidden = false;
   show('done');
 }
@@ -132,7 +149,7 @@ async function my() {
   show('my');
   const LABEL = { Baru: 'Menunggu konfirmasi', Dibayar: 'Lunas, sedang disiapkan', Siap: 'Siap', Selesai: 'Selesai', Batal: 'Dibatalkan' };
   await Promise.all(list.map(async (o, i) => {
-    try { const d = (await RK.get(conn.u, { p: conn.p, a: 'status', no: o.no, wa4: o.wa4 })).d; o.st = d.st; const t = document.querySelector(`[data-mst="${i}"]`); if (t) { t.textContent = LABEL[d.st] || d.st; t.className = 'tag ' + (d.st === 'Batal' ? 'r' : d.st === 'Baru' ? 'o' : 'g'); } } catch (e) {}
+    try { const d = (await RK.get(conn.u, { p: conn.p, a: 'status', no: o.no, wa4: o.wa4 })).d; if (o.st !== d.st) o.u = Date.now(); o.st = d.st; const t = document.querySelector(`[data-mst="${i}"]`); if (t) { t.textContent = LABEL[d.st] || d.st; t.className = 'tag ' + (d.st === 'Batal' ? 'r' : d.st === 'Baru' ? 'o' : 'g'); } } catch (e) {}
   }));
   save();
 }
@@ -157,6 +174,8 @@ document.addEventListener('click', e => {
   else if (b.id === 'toCheckout') checkout();
   else if (b.id === 'backMenu' || b.id === 'myBack' || b.id === 'myBack2') { renderMenu(); show('menu'); }
   else if (b.id === 'kirim') kirim();
+  else if (b.id === 'gantiOrang') { lupakan(true); $('siapaBox').hidden = true; $('fNama').focus(); }
+  else if (b.id === 'orangLain') { lupakan(); renderMenu(); show('menu'); }
   else if (b.id === 'toMy' || b.id === 'myBtn') my();
   else if (b.id === 'cpRek') { navigator.clipboard && navigator.clipboard.writeText(T.rek.replace(/^\D*?(\d[\d\s.-]{5,}\d).*$/, '$1').replace(/\D/g, '') || T.rek); b.textContent = 'Tersalin'; }
 });

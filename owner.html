@@ -57,6 +57,7 @@
 
 <section class="view" id="v-pantau">
   <div class="pbar"><div class="seg four" id="rangeSeg"><button aria-pressed="true" data-rg="hari">Hari ini</button><button aria-pressed="false" data-rg="kemarin">Kemarin</button><button aria-pressed="false" data-rg="7">7 hari</button><button aria-pressed="false" data-rg="bulan">Bulan ini</button></div><p class="note" id="pUpd">Memuat…</p></div>
+  <div class="warnbox" id="pushErr1" hidden>Notifikasi belum bisa dikirim karena izin Google belum lengkap. Di Google Sheet toko, buka menu <b>Readyku &gt; Izinkan &amp; tes notifikasi</b>, lalu centang semua izin (termasuk &quot;terhubung ke layanan eksternal&quot;).</div>
   <div class="banner" id="notifBanner" hidden>Notifikasi belum menyala di HP ini. <button class="chip" style="background:var(--tos);margin-left:6px" data-v="notif">Nyalakan</button></div>
   <div id="pBody"><p class="empty">Memuat data penjualan…</p></div>
 </section>
@@ -79,6 +80,7 @@
   <div class="two">
     <div class="card"><h2>Notifikasi di HP ini</h2>
       <p class="note" id="nTxt">Dapat notifikasi walau aplikasi sedang ditutup.</p>
+      <div class="warnbox" id="pushErr2" hidden>Notifikasi belum bisa dikirim karena izin Google belum lengkap. Di Google Sheet toko, buka menu <b>Readyku &gt; Izinkan &amp; tes notifikasi</b>, lalu centang semua izin (termasuk &quot;terhubung ke layanan eksternal&quot;).</div>
       <button class="primary" id="nOn" style="margin-top:10px">Nyalakan notifikasi</button>
       <h2 style="margin-top:16px">Kirim notifikasi untuk</h2>
       <p class="note" id="nRole"></p>

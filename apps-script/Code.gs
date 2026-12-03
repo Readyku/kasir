@@ -69,6 +69,7 @@ function onOpen() {
     .addItem('Siapkan Kasir', 'siapkanKasir')
     .addItem('Link Owner (Pantau & notifikasi)', 'tampilLinkOwner')
     .addItem('Link Pesan Online', 'tampilLinkPesan')
+    .addItem('Izinkan & tes notifikasi', 'tesNotifikasi')
     .addSeparator()
     .addItem('Ekspor ke Manajer Stok Barang', 'eksporStok')
     .addItem('Ekspor ke Kalkulator HPP', 'eksporHPP')
@@ -197,6 +198,7 @@ function kunciLain_(nama) {
 function linkDari_(path, frag, isi) { return APP_URL + path + '#' + frag + '=' + Utilities.base64EncodeWebSafe(JSON.stringify(isi)).replace(/=+$/, ''); }
 
 function siapkanKasir() {
+  mintaIzin_();
   buatStruktur();
   var ui = SpreadsheetApp.getUi();
   var url = urlWebApp_(ui);
@@ -250,6 +252,23 @@ function dialogLink_(ui, judul, link, atas, bawah) {
     '<p style="color:#666">' + bawah + '</p></div>'
   ).setWidth(460).setHeight(320);
   ui.showModalDialog(html, judul);
+}
+
+/* ================= Izin Google & tes notifikasi ================= */
+// Layar izin Google sekarang bisa dicentang satu per satu. Notifikasi butuh izin "terhubung ke layanan eksternal".
+function mintaIzin_() {
+  if (typeof ScriptApp.requireAllScopes === 'function') ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);   // memunculkan layar izin bila ada yang belum dicentang
+}
+function tesNotifikasi() {
+  mintaIzin_(); buatStruktur();
+  var ui = SpreadsheetApp.getUi(), sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.SUB), n = sh ? Math.max(0, sh.getLastRow() - 1) : 0;
+  if (!n) { ui.alert('Izin sudah lengkap', 'Belum ada HP yang menyalakan notifikasi. Di HP owner buka aplikasi Owner > tab Notifikasi > Nyalakan notifikasi, lalu jalankan menu ini lagi untuk tes.', ui.ButtonSet.OK); return; }
+  props_().deleteProperty('push_err');
+  notif_('owner,kasir', 'tes', 'Tes notifikasi', 'Kalau pesan ini muncul, notifikasi ' + String(setMap_().v['Nama toko'] || 'toko') + ' sudah jalan.');
+  var ok = kirimPush_(), err = props_().getProperty('push_err');
+  ui.alert(err ? 'Notifikasi belum terkirim' : 'Tes notifikasi dikirim',
+    err ? 'Google masih menolak mengirim. Jalankan menu ini lagi dan centang SEMUA izin, termasuk "terhubung ke layanan eksternal".'
+        : 'Dikirim ke ' + ok + ' dari ' + n + ' perangkat. Kalau dalam 1 menit tidak muncul di HP, buka aplikasi Owner > Notifikasi dan nyalakan ulang.', ui.ButtonSet.OK);
 }
 
 /* ================= Lisensi ================= */
@@ -479,7 +498,15 @@ function kirimPush_() {
     return { url: t.url, method: 'post', payload: '', muteHttpExceptions: true,
       headers: { TTL: '86400', Urgency: 'high', Authorization: 'vapid t=' + jwtVapid_(aud, kunci) + ', k=' + kunci.pub } };
   });
-  var res = UrlFetchApp.fetchAll(req), hapus = [];
+  var res, hapus = [];
+  try { res = UrlFetchApp.fetchAll(req); }
+  catch (e) {
+    var izin = /izin|permission|authoriz|script\.external_request/i.test(String(e)), lama = props_().getProperty('push_err');
+    props_().setProperty('push_err', izin ? 'izin' : 'kirim');
+    if (!lama) log_('Push gagal', '', '', izin ? 'Izin "terhubung ke layanan eksternal" belum diberikan. Buka menu Readyku > Izinkan & tes notifikasi.' : String(e));
+    return 0;
+  }
+  if (props_().getProperty('push_err')) props_().deleteProperty('push_err');
   res.forEach(function (r, i) { var c = r.getResponseCode(); if (c === 404 || c === 410) hapus.push(target[i].row); });
   hapus.sort(function (a, b) { return b - a; }).forEach(function (row) { sh.deleteRow(row); });
   return target.length - hapus.length;
@@ -705,6 +732,7 @@ function ownerGet_(p) {
   if (p.a === 'dash') {
     var d = dashboard_(p.from, p.to);
     d.sesi = sesiAktif_(); d.onlBaru = ya_('Pesan online') ? jumlahOnlineBaru_() : 0; d.stokTipis = stokTipis_();
+    d.pushErr = props_().getProperty('push_err') || '';
     return { ok: true, d: d };
   }
   if (p.a === 'notif') return { ok: true, n: notifUntuk_('owner', p.since) };
@@ -716,7 +744,7 @@ function ownerCfg_(who) {
   var set = setMap_().v, nset = {};
   Object.keys(NOTIF_SET).forEach(function (k) { nset[k] = ya_(NOTIF_SET[k]); });
   return { toko: String(set['Nama toko'] || 'Toko'), r: who.r, n: who.n, vp: vapidPub_(), notif: nset, onl: ya_('Pesan online') ? 1 : 0,
-    linkPesan: String(set['Link Pesan Online'] || ''), lic: lisensi_(), be: VERSI };
+    linkPesan: String(set['Link Pesan Online'] || ''), lic: lisensi_(), be: VERSI, pushErr: props_().getProperty('push_err') || '' };
 }
 function ownerPost_(b) {
   var dev = b.dev || {};
@@ -764,8 +792,10 @@ function publikGet_(p) {
   var set = setMap_().v;
   if (p.p !== String(set['Kunci pesan'])) return { ok: false, err: 'kunci' };
   if (p.a === 'status') {
+    var c = CacheService.getScriptCache(), kc = 'stat_' + String(p.no).slice(0, 40), salah = Number(c.get(kc)) || 0;
+    if (salah >= 8) return { ok: false, err: 'sibuk' };   // cegah menebak 4 digit WA orang lain
     var r = cariOnline_(p.no);
-    if (!r || String(r[3]).slice(-4) !== String(p.wa4 || '')) return { ok: false, err: 'tidak' };
+    if (!r || String(r[3]).slice(-4) !== String(p.wa4 || '')) { c.put(kc, String(salah + 1), 1800); return { ok: false, err: 'tidak' }; }
     return { ok: true, d: { no: String(r[0]), st: String(r[10]), total: Number(r[8]), pesanan: String(r[7]), ambil: String(r[5]) } };
   }
   return { ok: true, toko: tokoPublik_() };

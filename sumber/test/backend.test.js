@@ -142,6 +142,22 @@ t('langganan yang sudah mati (410) dihapus otomatis', () => {
   assert.strictEqual(sheets['Langganan Notif'].d.filter(r => String(r[0]).includes('abc')).length, 0);
   opts.pushCode = null;
 });
+t('izin "layanan eksternal" belum dicentang: dicatat sekali, owner diberi tahu, pulih setelah tes notifikasi', () => {
+  post({ o: okey, t: tok, act: 'sub', sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/izin1' }, dev: { name: 'HP Owner' } });
+  const nLog = () => sheets.Log.d.filter(r => r[1] === 'Push gagal').length, awal = nLog();
+  opts.fetchThrow = 'Exception: Anda tidak memiliki izin untuk memanggil UrlFetchApp.fetchAll. Izin yang diperlukan: https://www.googleapis.com/auth/script.external_request';
+  post({ k: key, dev, ev: [trx('P1-0003', 23000, 'OK', today)] });
+  post({ k: key, dev, ev: [trx('P1-0004', 23000, 'OK', today)] });
+  assert.strictEqual(nLog() - awal, 1, 'log tidak berulang');
+  assert.strictEqual(get({ o: okey, t: tok, a: 'cfg' }).cfg.pushErr, 'izin');
+  assert.strictEqual(get({ o: okey, t: tok, a: 'dash', from: today, to: today }).d.pushErr, 'izin');
+  delete opts.fetchThrow; opts.fetched.length = 0; const minta = opts.izinDiminta || 0;
+  ctx.tesNotifikasi();
+  assert.strictEqual(opts.izinDiminta, minta + 1, 'menu meminta izin Google');
+  assert.ok(opts.fetched.length >= 1, 'tes terkirim');
+  assert.strictEqual(get({ o: okey, t: tok, a: 'cfg' }).cfg.pushErr, '');
+  const L = sheets['Langganan Notif'].d; L.splice(L.findIndex(r => String(r[0]).includes('izin1')), 1);
+});
 t('stok: berkurang, notif menipis lalu habis ke owner+kasir', () => {
   sheets.Menu.d.find(r => r[0] === 'TLR')[9] = 6; sheets.Menu.d.find(r => r[0] === 'TLR')[10] = 5;
   const tl = (id, q) => ({ kind: 'trx', eid: id, t: { id, tgl: today, jam: '11:00', dev: 'Tablet', kasir: 'Dina', ot: 'Bungkus', m: 'QRIS', total: 4000 * q, bayar: 4000 * q, st: 'OK', items: [{ k: 'TLR', n: 'Telur ceplok', h: 4000, add: 0, lbl: [], note: '', q }] } });
@@ -181,6 +197,9 @@ t('pesan online ditolak: stok kurang, data kurang, tanggal sebelum batas PO', ()
 t('cek status pesanan butuh 4 digit akhir WA', () => {
   assert.strictEqual(get({ p: pkey, a: 'status', no: noOnl, wa4: '0000' }).err, 'tidak');
   assert.strictEqual(get({ p: pkey, a: 'status', no: noOnl, wa4: '7890' }).d.st, 'Baru');
+  for (let i = 0; i < 8; i++) get({ p: pkey, a: 'status', no: noOnl, wa4: String(1000 + i) });
+  assert.strictEqual(get({ p: pkey, a: 'status', no: noOnl, wa4: '7890' }).err, 'sibuk', 'tebakan 4 digit dibatasi');
+  ctx.CacheService.getScriptCache().remove('stat_' + noOnl);
 });
 t('maks 3 pesanan terbuka per nomor WA', () => { pesan({}); pesan({}); assert.strictEqual(pesan({}).err, 'banyak'); });
 t('kasir: Dibayar -> jadi transaksi; Siap; Selesai; urutan salah ditolak', () => {

@@ -88,3 +88,6 @@ a.ghost{display:flex;align-items:center;justify-content:center;min-height:44px;b
 .toggle{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}.toggle button{min-width:76px}
 .toggle button[aria-pressed=true]{background:var(--tos);color:#fff;border-color:var(--tos)}
 .nlist .kv span{white-space:normal}
+button.sm{min-height:34px;padding:0 10px;font-size:13px;margin-left:4px}
+button.ghost{background:transparent}
+.warnbox{background:#fff4e5;border:1px solid #f0b25a;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px}

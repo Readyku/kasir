@@ -93,7 +93,10 @@ function renderDash(d) {
     <div class="card"><h2>Pesanan terakhir</h2>${tbl(['Jam', 'Kasir', 'Bayar', 'Total'], d.terakhir.map(t => `<tr class="${t.st === 'BATAL' ? 'batal' : ''}"><td>${d.from === d.to ? '' : esc(t.tgl.slice(8) + '/' + t.tgl.slice(5, 7)) + ' '}${esc(t.jam)}</td><td>${esc(t.kasir)}${t.dev === 'Pesan Online' ? ' <span class="tag g">Online</span>' : ''}</td><td>${esc(t.m)}</td><td class="r">${rp(t.total)}${t.st === 'BATAL' ? ' <span class="tag r">BATAL</span>' : ''}</td></tr>`))}</div>
   </div>`;
   $('notifBanner').hidden = O.notifOn;
+  if (d.pushErr !== undefined) O.cfg.pushErr = d.pushErr;
+  pushErr();
 }
+function pushErr() { const on = !!(O.cfg && O.cfg.pushErr); $('pushErr1').hidden = !on; $('pushErr2').hidden = !on; }
 
 /* ---------------- kasir aktif ---------------- */
 function renderSes(list) {
@@ -145,7 +148,7 @@ async function renderNotif() {
   const owner = O.cfg.r === 'owner';
   $('nRole').textContent = owner ? 'Berlaku untuk semua HP owner dan manager.' : 'Hanya owner yang bisa mengubah pilihan ini.';
   $('nSet').innerHTML = Object.keys(NAMA).map(k => `<div class="toggle"><span>${NAMA[k]}</span><button data-ns="${k}" aria-pressed="${!!O.cfg.notif[k]}" ${owner ? '' : 'disabled'}>${O.cfg.notif[k] ? 'Ya' : 'Tidak'}</button></div>`).join('');
-  $('installBtn').hidden = !installEv;
+  $('installBtn').hidden = !installEv; pushErr();
   try {
     const n = (await get({ a: 'notif', since: Date.now() - 3 * 864e5 })).n.reverse();
     $('nList').innerHTML = n.length ? n.map(x => `<div class="kv"><span><b>${esc(x.t)}</b><br><small class="note">${esc(x.i)}</small></span><b class="note">${new Date(x.w).toLocaleString('id-ID', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</b></div>`).join('') : '<p class="empty">Belum ada notifikasi 3 hari terakhir.</p>';

@@ -210,6 +210,19 @@ with sync_playwright() as p:
     ok('owner melihat pesanan online di aplikasi Owner', 'Bu Ani' in O.inner_text('#onlList'))
     C.screenshot(path='/tmp/e2e_pesan_done.png', full_page=True)
     C.click('#myBack'); C.wait_for_selector('#v-menu.on'); C.click('button[data-cat=""]'); C.screenshot(path='/tmp/e2e_pesan_menu.png', full_page=True)
+    ctxD, D = page(390, 844); D.goto(pesan_link()); D.wait_for_selector('#v-menu.on', timeout=10000)
+    D.click('button[data-k=SOT]'); D.click('#optAdd'); D.click('#toCheckout')
+    ok('pembeli lain di HP lain: tidak ada riwayat dan form nama kosong', D.is_hidden('#myBtn') and D.input_value('#fNama') == '' and D.is_hidden('#siapaBox'))
+    C.click('button[data-k=SOT]'); C.click('#optAdd'); C.click('#toCheckout')
+    ok('HP yang sama: tampil "Memesan sebagai Bu Ani" dengan tombol Bukan saya', C.is_visible('#siapaBox') and 'Bu Ani' in C.inner_text('#siapaBox'))
+    C.click('#gantiOrang')
+    ok('Bukan saya: nama, WA, dan riwayat dihapus, keranjang tetap', C.input_value('#fNama') == '' and C.input_value('#fWa') == '' and C.evaluate("window.__pesan.state()[Object.keys(window.__pesan.state()).find(k => k !== 'conn')].my.length") == 0 and C.evaluate("window.__pesan.state()[Object.keys(window.__pesan.state()).find(k => k !== 'conn')].cart.length") == 1)
+    C.evaluate("""() => { const M = window.__pesan.state(), k = Object.keys(M).find(x => x !== 'conn'); const lama = Date.now() - 5 * 864e5;
+      M[k].my = [{ no: 'ONL-LAMA', total: 1, pesanan: 'x', ambil: '01/01/2026', w: lama, st: 'Selesai', wa4: '0000' }, { no: 'ONL-PO', total: 1, pesanan: 'y', ambil: '31/12/2030', w: lama, st: 'Baru', wa4: '0000' }];
+      localStorage.setItem('readykuPesan', JSON.stringify(M)); }""")
+    C.reload(); C.wait_for_selector('#v-menu.on', timeout=10000)
+    ok('riwayat lama di HP otomatis dibersihkan, pesanan PO yang belum diambil tetap', [o['no'] for o in C.evaluate("Object.values(window.__pesan.state()).find(v => v && v.my).my")] == ['ONL-PO'])
+    ctxD.close()
 
     # 11. lisensi
     ctl(lic='bad'); ctxL, L = page(); L.goto(kasir_link(st['key'])); L.fill('#nName', 'Tablet bajakan'); L.click('#nGo')

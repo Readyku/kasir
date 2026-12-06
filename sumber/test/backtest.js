@@ -62,7 +62,7 @@ for (let i = 0; i < events.length; i += 40) {
 // ---------- hitungan independen (bulan November) ----------
 const inNov = x => x.tgl >= '2026-11-01' && x.tgl <= '2026-11-30';
 const nov = all.filter(inNov), novOk = nov.filter(x => !voids.has(x.id));
-const E = { omzet: 0, n: novOk.length, metode: { TUNAI: 0, QRIS: 0, TRANSFER: 0 }, qty: {}, sub: {}, stok: {}, lines: 0, kasHari: {} };
+const E = { omzet: 0, n: novOk.length, metode: { TUNAI: 0, QRIS: 0, TRANSFER: 0, KASBON: 0 }, qty: {}, sub: {}, stok: {}, lines: 0, kasHari: {} };
 novOk.forEach(x => {
   E.omzet += x.total; E.metode[x.m] += x.total;
   E.kasHari[x.tgl + '|' + x.m] = (E.kasHari[x.tgl + '|' + x.m] || 0) + x.total;

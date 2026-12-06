@@ -1,10 +1,13 @@
-/* Readyku Pesan Online v1.3 - halaman pesan untuk pembeli - readyku.id */
+/* Readyku Pesan Online v1.4 - halaman pesan untuk pembeli (termasuk QR meja) - readyku.id */
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
 const { rp, esc } = RK;
 let conn = RK.readLink(location.hash, 'p');
 const KEY = 'readykuPesan';
+// QR meja: nomor meja ikut di link. Disimpan per tab saja, supaya membuka link biasa di rumah tidak tercatat sebagai pesanan meja.
+let meja = '';
+try { if (conn) { meja = conn.m ? String(conn.m).slice(0, 10) : ''; sessionStorage.setItem('rkMeja', meja); } else meja = sessionStorage.getItem('rkMeja') || ''; } catch (e) { meja = conn && conn.m ? String(conn.m) : ''; }
 let M = {}; try { M = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
 if (conn && conn.p) M.conn = { u: conn.u, p: conn.p };
 conn = M.conn;
@@ -22,7 +25,8 @@ async function load() {
     T = (await RK.get(conn.u, { p: conn.p })).toko;
     const l = await RK.checkLic(T.lic);
     if (!l.ok) return err('Toko belum aktif', 'Halaman pesan online toko ini belum bisa dipakai. Hubungi toko secara langsung.');
-    document.title = 'Pesan · ' + T.nama; $('toko').textContent = T.nama;
+    document.title = 'Pesan · ' + T.nama + (meja ? ' · Meja ' + meja : ''); $('toko').textContent = T.nama;
+    $('mejaChip').hidden = !meja; $('mejaChip').textContent = 'Meja ' + meja;
     $('tutup').hidden = T.buka;
     rapikan(); $('myBtn').hidden = !st().my.length;
     // buang isi keranjang yang sudah tidak dijual
@@ -94,13 +98,16 @@ function checkout() {
   $('ckT').textContent = rp(cart().reduce((a, c) => a + (c.h + c.add) * c.q, 0));
   $('fNama').value = $('fNama').value || s.nama; $('fWa').value = $('fWa').value || s.wa;
   $('siapaBox').hidden = !s.nama; $('siapaNama').textContent = s.nama;
-  $('caraBox').hidden = !T.antar; if (!T.antar) cara = 'Ambil';
+  $('caraBox').hidden = !T.antar || !!meja; if (!T.antar || meja) cara = 'Ambil';
   $('alamatBox').hidden = cara !== 'Antar';
+  $('waktuBox').hidden = !!meja; $('waLbl').textContent = meja ? 'Nomor WhatsApp (opsional)' : 'Nomor WhatsApp';
+  $('fNama').placeholder = meja ? 'Boleh dikosongkan' : '';
   const min = new Date(); min.setDate(min.getDate() + T.po);
   $('fTgl').min = RK.ymd(min); const max = new Date(min); max.setDate(max.getDate() + 60); $('fTgl').max = RK.ymd(max);
   if (!$('fTgl').value || $('fTgl').value < $('fTgl').min) $('fTgl').value = $('fTgl').min;
   $('tglLbl').textContent = (cara === 'Antar' ? 'Tanggal diantar' : 'Tanggal ambil') + (T.po ? ' (pesan paling cepat H-' + T.po + ')' : '');
-  const opsi = [['QRIS', T.qris, 'QRIS'], ['TRANSFER', T.rek, 'Transfer'], ['TUNAI', T.cod, 'Bayar di tempat']].filter(x => x[1]);
+  const opsi = [['QRIS', T.qris, 'QRIS'], ['TRANSFER', T.rek, 'Transfer'], ['TUNAI', T.cod || meja, meja ? 'Bayar di kasir' : 'Bayar di tempat']].filter(x => x[1]);
+  if (meja && !bayar) bayar = 'TUNAI'; // di meja, bayar di kasir paling umum
   if (!opsi.some(x => x[0] === bayar)) bayar = opsi.length ? opsi[0][0] : '';
   $('bayar').className = 'seg' + (opsi.length === 2 ? ' two' : '');
   $('bayar').innerHTML = opsi.map(x => `<button data-bayar="${x[0]}" aria-pressed="${x[0] === bayar}">${x[2]}</button>`).join('');
@@ -111,32 +118,34 @@ const ERR = { tutup: 'Toko sedang tidak menerima pesanan online.', data: 'Isi na
   tanggal: 'Tanggal belum bisa dipilih. Pilih tanggal lain.', kosong: 'Pesanan masih kosong.', banyak: 'Nomor ini masih punya 3 pesanan yang belum dibayar. Selesaikan dulu atau hubungi toko.', sibuk: 'Toko sedang ramai. Coba kirim lagi sebentar.' };
 async function kirim() {
   const s = st(), nama = $('fNama').value.trim(), wa = $('fWa').value.trim();
-  if (!nama || wa.replace(/\D/g, '').length < 9) { $('ckWarn').textContent = ERR.data; return; }
+  if (!meja && (!nama || wa.replace(/\D/g, '').length < 9)) { $('ckWarn').textContent = ERR.data; return; }
   if (cara === 'Antar' && $('fAlamat').value.trim().length < 8) { $('ckWarn').textContent = ERR.alamat; return; }
   $('kirim').disabled = true; $('ckWarn').textContent = 'Mengirim pesanan…';
   try {
-    const j = await RK.post(conn.u, { p: conn.p, act: 'pesan', o: { nama, wa, cara, alamat: $('fAlamat').value.trim(), tgl: $('fTgl').value, jam: $('fJam').value, catatan: $('fCat').value.trim(), bayar,
+    const j = await RK.post(conn.u, { p: conn.p, act: 'pesan', o: { nama, wa, cara, meja, alamat: $('fAlamat').value.trim(), tgl: $('fTgl').value, jam: $('fJam').value, catatan: $('fCat').value.trim(), bayar,
       items: cart().map(c => ({ k: c.k, q: c.q, sel: c.sel, note: c.note })) } });
-    s.nama = nama; s.wa = wa;
-    const o = { no: j.no, total: j.total, pesanan: j.pesanan, ambil: j.ambil, bayar, cara, wa4: wa.replace(/\D/g, '').slice(-4), w: Date.now(), st: 'Baru' };
+    if (nama) s.nama = nama; if (wa) s.wa = wa;
+    const o = { no: j.no, total: j.total, pesanan: j.pesanan, ambil: j.ambil, bayar, cara: meja ? 'Meja ' + meja : cara, meja, wa4: j.kode || wa.replace(/\D/g, '').slice(-4), w: Date.now(), st: 'Baru' };
     s.my.unshift(o); s.my = s.my.slice(0, 10); s.cart = []; save();
     $('ckWarn').textContent = ''; done(o);
   } catch (e) {
-    $('ckWarn').textContent = e.message === 'stok' ? 'Stok tidak cukup: ' + e.data.habis.map(h => h.n + ' (sisa ' + h.sisa + ')').join(', ') + '. Kurangi jumlahnya.' : ERR[e.message] || 'Gagal mengirim. Periksa internet lalu coba lagi.';
+    $('ckWarn').textContent = e.message === 'stok' ? 'Stok tidak cukup: ' + e.data.habis.map(h => h.n + ' (sisa ' + h.sisa + ')').join(', ') + '. Kurangi jumlahnya.'
+      : e.message === 'banyak' && meja ? 'Meja ini masih punya 5 pesanan yang belum dibayar. Bayar dulu di kasir, lalu pesan lagi.' : ERR[e.message] || 'Gagal mengirim. Periksa internet lalu coba lagi.';
     if (e.message === 'stok') { try { T = (await RK.get(conn.u, { p: conn.p })).toko; } catch (x) {} }
   } finally { $('kirim').disabled = false; }
 }
 function waText(o) {
-  return `Halo ${T.nama}, saya ${st().nama}. Pesanan ${o.no}:\n${o.pesanan.split('; ').join('\n')}\nTotal ${rp(o.total)}\n${o.cara === 'Antar' ? 'Diantar' : 'Diambil'}: ${o.ambil}\nBayar: ${o.bayar === 'TUNAI' ? 'di tempat' : o.bayar === 'QRIS' ? 'QRIS (bukti bayar terlampir)' : 'transfer (bukti bayar terlampir)'}`;
+  return `Halo ${T.nama}, saya ${st().nama || (o.meja ? 'dari Meja ' + o.meja : '')}. Pesanan ${o.no}:\n${o.pesanan.split('; ').join('\n')}\nTotal ${rp(o.total)}\n${o.meja ? 'Makan di tempat, Meja ' + o.meja : (o.cara === 'Antar' ? 'Diantar' : 'Diambil') + ': ' + o.ambil}\nBayar: ${o.bayar === 'TUNAI' ? 'di tempat' : o.bayar === 'QRIS' ? 'QRIS (bukti bayar terlampir)' : 'transfer (bukti bayar terlampir)'}`;
 }
 function done(o) {
   const pay = o.bayar === 'QRIS' ? `<p>Scan QRIS di bawah, bayar <b>${rp(o.total)}</b>, lalu kirim bukti bayar lewat WhatsApp.</p><img class="qris" src="${esc(T.qris)}" alt="QRIS ${esc(T.nama)}" referrerpolicy="no-referrer">`
     : o.bayar === 'TRANSFER' ? `<p>Transfer <b>${rp(o.total)}</b> ke rekening berikut, lalu kirim bukti bayar lewat WhatsApp.</p><div class="copy"><code id="rek">${esc(T.rek)}</code><button id="cpRek">Salin</button></div>`
+    : o.meja ? `<p>Bayar <b>${rp(o.total)}</b> di kasir. Sebutkan nomor pesanan atau Meja ${esc(o.meja)}. Pesanan diantar ke mejamu.</p>`
     : `<p>Bayar <b>${rp(o.total)}</b> saat ${o.cara === 'Antar' ? 'pesanan diantar' : 'mengambil pesanan'}.</p>`;
   $('doneBox').innerHTML = `<h2>Pesanan terkirim</h2><p class="note">Nomor pesanan</p><p class="big" style="margin:0">${esc(o.no)}</p>
-    <div class="kv"><span>Total</span><b>${rp(o.total)}</b></div><div class="kv"><span>${o.cara === 'Antar' ? 'Diantar' : 'Diambil'}</span><b>${esc(o.ambil)}</b></div>
+    <div class="kv"><span>Total</span><b>${rp(o.total)}</b></div><div class="kv"><span>${o.meja ? 'Makan di tempat' : o.cara === 'Antar' ? 'Diantar' : 'Diambil'}</span><b>${o.meja ? 'Meja ' + esc(o.meja) : esc(o.ambil)}</b></div>
     <div style="margin:12px 0">${pay}</div>
-    ${T.wa ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(T.wa)}?text=${encodeURIComponent(waText(o))}">Kirim pesanan${o.bayar === 'TUNAI' ? '' : ' & bukti bayar'} ke WA toko</a>` : ''}
+    ${T.wa && !(o.meja && o.bayar === 'TUNAI') ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(T.wa)}?text=${encodeURIComponent(waText(o))}">Kirim pesanan${o.bayar === 'TUNAI' ? '' : ' & bukti bayar'} ke WA toko</a>` : ''}
     <button class="wide" id="toMy">Cek status pesanan</button><button class="wide" id="myBack2">Kembali ke menu</button>
     <button class="wide ghost" id="orangLain">Selesai, ganti pemesan berikutnya</button>
     <p class="note" style="margin-top:6px">Pakai tombol ini kalau HP/tablet ini dipakai bergantian, supaya pemesan berikutnya tidak melihat pesanan kamu.</p>`;

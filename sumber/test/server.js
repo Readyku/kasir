@@ -31,7 +31,7 @@ http.createServer((q, r) => {
       M.length = 1;
       for (let i = 0; i < +a.menu; i++) M.push(['M' + String(i).padStart(3, '0'), cats[i % 8], 'Menu uji ' + (i + 1) + ' ' + ['ayam', 'nasi', 'teh', 'kopi', 'roti', 'jus', 'mie', 'tahu'][i % 8], 5000 + (i % 20) * 1000, 'Ya', i % 3 ? '' : 'Ukuran', i % 3 ? '' : 'Kecil, Besar +3000', '', '', i % 5 ? '' : 500, i % 5 ? '' : 20, '', 'Ya', '']);
     }
-    if (a.set) { const [n, v] = a.set.split(':'); G.sheets.Setelan.d.find(x => x[0] === n)[1] = v; }
+    if (a.set) { const i = a.set.indexOf(':'), n = a.set.slice(0, i), v = a.set.slice(i + 1); G.sheets.Setelan.d.find(x => x[0] === n)[1] = v; }
     if (a.lic) G.sheets.Setelan.d.find(x => x[0] === 'Kode lisensi')[1] = a.lic === 'ok' ? lisensi('pemilik@gmail.com') : lisensi('orang.lain@gmail.com');
     if (a.stok) { const [k, n] = a.stok.split(':'); G.sheets.Menu.d.find(x => x[0] === k)[9] = n === '' ? '' : +n; }
     if (a.foto) { const [k, u] = a.foto.split('|'); G.sheets.Menu.d.find(x => x[0] === k)[11] = u; }
@@ -40,11 +40,14 @@ http.createServer((q, r) => {
     if (a.mode) G.sheets.Setelan.d.find(x => x[0] === 'Mode')[1] = a.mode;
     if (a.stokmin) { const [k, n] = a.stokmin.split(':'); G.sheets.Menu.d.find(x => x[0] === k)[10] = n === '' ? '' : +n; }
     if (a.clearfetched) G.opts.fetched.length = 0;
+    if (a.jadwalerr !== undefined) { G.opts.triggerThrow = a.jadwalerr === '1'; if (a.jadwalerr === '1') { G.props.set('jadwal_err', '1'); G.cache.delete('jadwal_coba'); } else { G.props.delete('jadwal_err'); G.cache.delete('jadwal_coba'); } }
     if (a.fetchthrow !== undefined) { if (a.fetchthrow) G.opts.fetchThrow = 'Exception: Anda tidak memiliki izin untuk memanggil UrlFetchApp.fetchAll. Izin yang diperlukan: https://www.googleapis.com/auth/script.external_request'; else delete G.opts.fetchThrow; }
     if (a.run === 'tes') G.ctx.tesNotifikasi();
+    if (a.run === 'ringkas') G.ctx.ringkasanSekarang();
+    if (a.barcode) { const [k, b] = a.barcode.split(':'); G.sheets.Menu.d.find(x => x[0] === k)[14] = b; }
     r.writeHead(200, cors);
     const sl = n => G.sheets[n].d.slice(1);
-    return r.end(JSON.stringify({ key: key(), okey: setv('Kunci owner'), pkey: setv('Kunci pesan'), trx: sl('Transaksi'), item: sl('Item'), shift: sl('Shift'), sesi: sl('Sesi'), onl: sl('Pesanan Online'), notif: sl('Notifikasi'), sub: sl('Langganan Notif'), log: sl('Log'), menu: sl('Menu'), fetched: G.opts.fetched.map(f => f.url) }));
+    return r.end(JSON.stringify({ key: key(), okey: setv('Kunci owner'), pkey: setv('Kunci pesan'), trx: sl('Transaksi'), item: sl('Item'), shift: sl('Shift'), sesi: sl('Sesi'), onl: sl('Pesanan Online'), notif: sl('Notifikasi'), sub: sl('Langganan Notif'), log: sl('Log'), menu: sl('Menu'), fetched: G.opts.fetched.map(f => f.url), keluar: sl('Uang Keluar'), kasbon: sl('Kasbon'), lunas: sl('Pelunasan Kasbon') }));
   }
   if (ctl.down) { q.socket.destroy(); return; }
   let body = '';

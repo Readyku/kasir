@@ -30,7 +30,7 @@ label.note{display:block;margin:10px 0 4px}
 <body>
 <header class="top">
   <div class="hero">
-    <div class="brand"><div class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#0E7C6E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1 id="toko">Pesan Online</h1></div>
+    <div class="brand"><div class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#0E7C6E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1 id="toko">Pesan Online</h1><span class="chip" id="mejaChip" hidden></span></div>
     <button class="chip" id="myBtn" hidden>Pesanan saya</button>
   </div>
 </header>
@@ -54,11 +54,11 @@ label.note{display:block;margin:10px 0 4px}
     <div class="card"><h2>Data pemesan</h2>
       <p class="note" id="siapaBox" hidden>Memesan sebagai <b id="siapaNama"></b>. <button type="button" class="ghost sm" id="gantiOrang">Bukan saya</button></p>
       <label class="note" for="fNama">Nama</label><input id="fNama" autocomplete="name">
-      <label class="note" for="fWa">Nomor WhatsApp</label><input id="fWa" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx">
+      <label class="note" for="fWa" id="waLbl">Nomor WhatsApp</label><input id="fWa" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx">
       <div id="caraBox"><label class="note">Cara terima</label><div class="seg two" id="cara"><button aria-pressed="true" data-cara="Ambil">Ambil di toko</button><button aria-pressed="false" data-cara="Antar">Diantar</button></div></div>
       <div id="alamatBox" hidden><label class="note" for="fAlamat">Alamat lengkap</label><textarea id="fAlamat" rows="2"></textarea></div>
-      <label class="note" for="fTgl" id="tglLbl">Tanggal ambil</label><input id="fTgl" type="date">
-      <label class="note" for="fJam">Jam (opsional)</label><input id="fJam" type="time">
+      <div id="waktuBox"><label class="note" for="fTgl" id="tglLbl">Tanggal ambil</label><input id="fTgl" type="date">
+      <label class="note" for="fJam">Jam (opsional)</label><input id="fJam" type="time"></div>
       <label class="note" for="fCat">Catatan untuk toko (opsional)</label><input id="fCat" maxlength="200">
       <label class="note">Cara bayar</label><div class="seg" id="bayar"></div>
       <p class="warn" id="ckWarn"></p>

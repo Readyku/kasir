@@ -155,21 +155,54 @@ with sync_playwright() as p:
     # ---------- 13. tes notifikasi dari menu Sheet ----------
     cek('Tes notifikasi (menu Sheet)', 'Tes notifikasi', 'owner,kasir', lambda: ctl(run='tes'))
 
+    # ---------- 13b. fitur v1.4: kasbon, uang keluar, persetujuan, pesanan meja, ringkasan harian ----------
+    def kasbon():
+        K2.click('button[data-v=kasir]'); K2.click('button[data-cat=Makanan]'); K2.click('button.p[data-k=SOT]')
+        K2.click('#pay button[data-m=KASBON]'); K2.fill('#cust', 'Pak Budi'); K2.click('#save'); K2.click('#newTrx'); sync(K2)
+    cek('Kasbon baru', 'Kasbon Rp16.000 · Pak Budi', 'owner', kasbon)
+    def lunas():
+        K2.click('button[data-v=riwayat]'); K2.wait_for_selector('#kbList [data-kb]', timeout=10000); kid = K2.get_attribute('#kbList [data-kb]', 'data-kb')
+        K2.click(f'[data-kb="{kid}"]'); K2.click(f'[data-kby="{kid}"]'); K2.wait_for_function("document.getElementById('kbList').textContent.includes('Tidak ada kasbon')", timeout=10000)
+    cek('Kasbon dibayar', 'Kasbon dibayar Rp16.000', 'owner', lunas)
+    def keluar(ket, jumlah, bebas=False):
+        def f():
+            K2.click('button[data-v=tutup]')
+            if not K2.evaluate("document.getElementById('klBox').open"): K2.click('#klBox summary')
+            if bebas: K2.evaluate("window.__kasir.state().cfg.kmax = 10000000")   # meniru aplikasi yang diakali
+            K2.fill('#klKet', ket); K2.fill('#klRp', jumlah); K2.click('#klGo'); sync(K2)
+        return f
+    cek('Uang keluar laci', 'Uang keluar dari laci Rp20.000', 'owner', keluar('beli es batu', '20.000'))
+    cek('Uang keluar tanpa izin', 'Uang keluar dari laci Rp90.000 tanpa persetujuan', 'owner', keluar('lain-lain', '90.000', True))
+    def diskon_bebas():
+        K2.click('button[data-v=kasir]'); K2.evaluate("window.__kasir.state().cfg.dmax = 100")
+        K2.click('button[data-cat=Makanan]'); K2.click('button.p[data-k=SOT]'); K2.click('#discBtn'); K2.fill('#dsV', '50'); K2.click('#dsOk')
+        K2.click('#pay button[data-m=TUNAI]'); K2.click('#quick button >> nth=0'); K2.click('#save'); K2.click('#newTrx'); sync(K2)
+    cek('Diskon tanpa izin', 'Diskon tanpa persetujuan Rp8.000', 'owner', diskon_bebas)
+    def meja():
+        cC, C = page(390, 844)
+        C.goto(link('pesan.html', 'p', {'u': API + '/exec', 'p': st['pkey'], 'm': '4'})); C.wait_for_selector('#v-menu.on', timeout=10000)
+        C.click('button[data-k=SOT]'); C.click('#optAdd'); C.click('#toCheckout'); C.click('#kirim'); C.wait_for_selector('#v-done.on', timeout=10000); cC.close()
+    cek('Pesanan dari meja', 'Pesanan Meja 4 Rp16.000', 'owner,kasir', meja)
+    cek('Ringkasan harian', 'Ringkasan ', 'owner', lambda: ctl(run='ringkas'))
+
     # ---------- 14. sakelar di aplikasi Owner ----------
+    JENIS = ['pesanan', 'online', 'stok', 'batal', 'selisih', 'keamanan', 'kasbon', 'ringkasan']
     O.click('#tabs button[data-v=notif]'); O.wait_for_selector('[data-ns=pesanan]')
-    for k in ['pesanan', 'online', 'stok', 'batal', 'selisih', 'keamanan']:
+    for k in JENIS:
         O.click(f'[data-ns={k}]'); wait_for(lambda: O.get_attribute(f'[data-ns={k}]', 'aria-pressed') == 'false', 10)
-    ok('owner mematikan keenam jenis notifikasi', all(O.get_attribute(f'[data-ns={k}]', 'aria-pressed') == 'false' for k in ['pesanan', 'online', 'stok', 'batal', 'selisih', 'keamanan']))
+    ok('owner mematikan kedelapan jenis notifikasi', all(O.get_attribute(f'[data-ns={k}]', 'aria-pressed') == 'false' for k in JENIS))
     ctl(stok='EJR:1', stokmin='EJR:1'); n0 = nrow(); ctl(clearfetched=1)
     sell(K2, 'EJR', 'Minuman')                       # pesanan + stok habis
     pesan()                                          # online
     api_post({'k': st['key'], 'act': 'login', 'nama': 'Rudi', 'pin': '0000', 'dev': {'code': 'X1', 'name': 'HP asing'}})
     api_post({'k': st['key'], 'act': 'login', 'nama': 'Rudi', 'pin': '0000', 'dev': {'code': 'X1', 'name': 'HP asing'}})
     api_post({'k': st['key'], 'act': 'login', 'nama': 'Rudi', 'pin': '0000', 'dev': {'code': 'X1', 'name': 'HP asing'}})   # keamanan
+    K2.click('button[data-v=kasir]'); K2.click('button[data-cat=Makanan]'); K2.click('button.p[data-k=SOT]'); K2.click('#pay button[data-m=KASBON]'); K2.fill('#cust', 'Bu Tini'); K2.click('#save'); K2.click('#newTrx'); sync(K2)   # kasbon
+    ctl(run='ringkas')                               # ringkasan
     K2.click('button[data-v=tutup]'); K2.fill('#laci', '1'); K2.click('#close'); sync(K2)      # selisih
     time.sleep(1)
     ok('semua jenis mati: tidak ada notifikasi baru dan tidak ada push terkirim', nrow() == n0 and not ctl()['fetched'])
-    for k in ['pesanan', 'online', 'stok', 'batal', 'selisih', 'keamanan']:
+    for k in JENIS:
         O.click(f'[data-ns={k}]'); wait_for(lambda: O.get_attribute(f'[data-ns={k}]', 'aria-pressed') == 'true', 10)
 
     # ---------- 15. izin Google belum lengkap -> owner diberi tahu -> menu tes memulihkan ----------

@@ -283,4 +283,140 @@ t('mode Karyawan: pesanan online hanya diproses kasir dengan sesi aktif, nama da
   assert.strictEqual(post({ k: key, act: 'onl', no, st: 'Siap', dev, sesi }).err, 'sesi', 'setelah dikeluarkan ditolak');
   setS('Mode', 'Sendiri'); ctx.CTX = {};
 });
+// ================= Fitur v1.4 =================
+const trxD = (id, items, extra) => { const e = trx(id, 0, 'OK', today); Object.assign(e.t, { items }, extra || {}); return e; };
+const it = (k, n, h, q) => ({ k, n, h, add: 0, lbl: [], note: '', q });
+const notifAda = re => sheets.Notifikasi.d.some(x => re.test(String(x[3])));
+t('config: barcode menu, batas diskon/uang keluar, kasbon dikirim ke kasir', () => {
+  sheets.Menu.d.find(x => x[0] === 'ETH')[14] = '8991234567890';
+  ctx.CTX = {}; const c = get({ k: key }).cfg;
+  assert.strictEqual(c.menu.find(m => m.k === 'ETH').b, '8991234567890'); assert.strictEqual(c.dmax, 10); assert.strictEqual(c.kmax, 50000); assert.strictEqual(c.kasbon, 1);
+});
+t('diskon dalam batas: tercatat, dibagi ke item, total sesudah diskon', () => {
+  setS('Mode', 'Karyawan'); ctx.CTX = {};
+  post({ k: key, dev, ev: [trxD('D-0001', [it('SOT', 'Soto ayam', 16000, 2), it('ETH', 'Es teh', 5000, 2)], { sub: 42000, disc: 4000, total: 38000, bayar: 38000 })] });
+  const r = row('Transaksi', 'D-0001'); assert.strictEqual(r[8], 38000); assert.strictEqual(r[12], 4000); assert.strictEqual(r[13], 'Dina');
+  const its = sheets.Item.d.filter(x => x[0] === 'D-0001'); assert.strictEqual(its.reduce((a, x) => a + Number(x[10] || 0), 0), 4000);
+});
+t('diskon di atas batas: perlu bukti PIN owner/manager, sekali pakai', () => {
+  const izin = post({ k: key, act: 'cek', pin: '5555', untuk: 'diskon 20%', izin: { jenis: 'diskon', rp: 8400 }, dev });
+  assert.ok(izin.ok && izin.tok);
+  post({ k: key, dev, ev: [trxD('D-0002', [it('SOT', 'Soto ayam', 16000, 2), it('ETH', 'Es teh', 5000, 2)], { sub: 42000, disc: 8400, total: 33600, bayar: 33600, discTok: izin.tok })] });
+  assert.strictEqual(row('Transaksi', 'D-0002')[13], 'Sari');
+  post({ k: key, dev, ev: [trxD('D-0003', [it('SOT', 'Soto ayam', 16000, 2)], { sub: 32000, disc: 8000, total: 24000, bayar: 24000, discTok: izin.tok })] });
+  assert.strictEqual(row('Transaksi', 'D-0003')[13], 'TIDAK DISETUJUI', 'bukti tidak bisa dipakai dua kali');
+  assert.ok(notifAda(/Diskon tanpa persetujuan/));
+});
+t('uang keluar dari laci: kecil langsung, besar perlu PIN, tercatat di sheet Uang Keluar + notif', () => {
+  const ke = (id, rp, tok) => ({ kind: 'kas', eid: id, x: { id, tgl: today, jam: '11:00', dev: 'Tablet', kasir: 'Dina', ket: 'beli galon', rp, tok } });
+  post({ k: key, dev, ev: [ke('K-1', 20000)] });
+  const izin = post({ k: key, act: 'cek', pin: '1234', untuk: 'uang keluar', izin: { jenis: 'keluar', rp: 150000 }, dev });
+  post({ k: key, dev, ev: [ke('K-2', 150000, izin.tok), ke('K-3', 90000), ke('K-1', 20000)] });
+  const K = sheets['Uang Keluar'].d.slice(1);
+  assert.strictEqual(K.length, 3, 'kiriman ulang tidak dobel');
+  assert.deepStrictEqual(K.map(r => r[7]), ['Dina', 'Owner', 'TIDAK DISETUJUI']);
+  assert.ok(notifAda(/Uang keluar dari laci Rp20\.000/)); assert.ok(notifAda(/Uang keluar dari laci Rp90\.000 tanpa persetujuan/));
+});
+t('tutup shift: uang keluar & pelunasan tunai ikut dihitung di laci', () => {
+  post({ k: key, dev, ev: [{ kind: 'shift', eid: 'SH-K1', s: { id: 'SH-K1', dev: 'Tablet', kasir: 'Dina', buka: '07/12/2026 08:00', tutup: '07/12/2026 16:00', modal: 200000, tunai: 300000, qris: 0, tf: 0, laci: 455000, n: 10, keluar: 70000, kasbon: 45000, lunas: 25000 } }] });
+  const r = sheets.Shift.d.find(x => x[0] === 'SH-K1'); assert.strictEqual(r[10], 0, '200+300+25-70 = 455 -> selisih 0'); assert.deepStrictEqual(r.slice(12), [70000, 45000, 25000]);
+});
+let kbId;
+t('kasbon: tercatat di sheet Kasbon, notif owner, tampil di daftar', () => {
+  kbId = 'KB-0001';
+  post({ k: key, dev, ev: [trxD(kbId, [it('NSG', 'Nasi goreng', 17000, 2)], { m: 'KASBON', total: 34000, bayar: 0, cust: 'Pak Budi', wa: '0813-1111-2222' })] });
+  const k = sheets.Kasbon.d.find(x => x[0] === kbId); assert.deepStrictEqual([k[2], k[3], k[4], k[6], k[7]], ['Pak Budi', '6281311112222', 34000, 34000, 'Belum lunas']);
+  assert.ok(notifAda(/Kasbon Rp34\.000 · Pak Budi/));
+  assert.ok(get({ k: key, a: 'kasbon' }).d.some(x => x.id === kbId && x.sisa === 34000));
+  assert.ok(get({ o: okey, t: tok, a: 'dash', from: today, to: today }).d.kasbon.sisa >= 34000);
+});
+t('kasbon: cicil (sesi kasir wajib di mode Karyawan), lebih bayar ditolak, lunas lewat Owner', () => {
+  assert.strictEqual(post({ k: key, act: 'lunas', id: kbId, rp: 10000, m: 'TUNAI', dev }).err, 'sesi');
+  const sesi = post({ k: key, act: 'login', nama: 'Rudi', pin: '2222', dev: { code: 'KBT', name: 'Tablet Kasbon' } }).sesi;
+  const r1 = post({ k: key, act: 'lunas', id: kbId, rp: 10000, m: 'TUNAI', sesi, dev }); assert.ok(r1.ok); assert.strictEqual(r1.sisa, 24000); assert.strictEqual(r1.st, 'Dicicil');
+  assert.strictEqual(post({ k: key, act: 'lunas', id: kbId, rp: 99000, m: 'TUNAI', sesi, dev }).err, 'jumlah');
+  const r2 = post({ o: okey, t: tok, act: 'lunas', id: kbId, rp: 24000, m: 'TRANSFER', dev: { name: 'HP Owner' } }); assert.strictEqual(r2.st, 'Lunas');
+  assert.ok(!get({ k: key, a: 'kasbon' }).d.some(x => x.id === kbId));
+  assert.deepStrictEqual(sheets['Pelunasan Kasbon'].d.slice(1).map(r => [r[3], r[4], r[5]]), [[10000, 'TUNAI', 'Rudi'], [24000, 'TRANSFER', 'Owner']]);
+  assert.ok(notifAda(/Kasbon dibayar Rp24\.000/));
+});
+t('kasbon yang dibatalkan ikut batal di sheet Kasbon', () => {
+  post({ k: key, dev, ev: [trxD('KB-0002', [it('SOT', 'Soto ayam', 16000, 1)], { m: 'KASBON', total: 16000, bayar: 0, cust: 'Bu Rina' })] });
+  assert.ok(post({ k: key, act: 'void', id: 'KB-0002', pin: '1234', dev }).ok);
+  assert.strictEqual(sheets.Kasbon.d.find(x => x[0] === 'KB-0002')[7], 'Batal'); assert.ok(!get({ k: key, a: 'kasbon' }).d.some(x => x.id === 'KB-0002'));
+});
+t('ekspor Buku Kas: kasbon masuk saat dilunasi, uang keluar jadi pengeluaran, no. nota unik per metode', () => {
+  ctx.CTX = {}; const a = new Date(); a.setHours(0, 0, 0, 0); const rows = ctx.barisKas_({ a, b: new Date(a.getTime() + 864e5) });
+  assert.ok(!rows.some(r => /KASBON/.test(r[3])), 'penjualan kasbon tidak dihitung sebagai uang masuk');
+  assert.ok(rows.some(r => /Pelunasan kasbon TUNAI/.test(r[3]) && r[4] === 10000) && rows.some(r => /Pelunasan kasbon TRANSFER/.test(r[3]) && r[4] === 24000));
+  const klr = rows.filter(r => /^KLR-/.test(r[9])); assert.strictEqual(klr.length, 3); assert.ok(klr.every(r => r[2] === 'Beban Operasional Lain' && r[1] === 'Kas Tunai'));
+  const notas = rows.map(r => r[9]); assert.strictEqual(new Set(notas).size, notas.length, 'no. nota tidak dobel');
+});
+t('ekspor Profit: diskon ikut di kolom Diskon', () => {
+  const a = new Date(); a.setHours(0, 0, 0, 0); const rows = ctx.barisProfit_({ a, b: new Date(a.getTime() + 864e5) });
+  assert.ok(rows.reduce((s, r) => s + r[6], 0) >= 4000 + 8400 + 8000);
+});
+t('Pantau: diskon, uang keluar, kasbon', () => {
+  const d = get({ o: okey, t: tok, a: 'dash', from: today, to: today }).d;
+  assert.ok(d.diskon >= 20400); assert.strictEqual(d.diskonTanpaIzin, 1); assert.strictEqual(d.keluar, 260000); assert.ok(d.metode.KASBON >= 34000);
+});
+let noMeja, kodeMeja;
+t('pesan dari meja: tanpa WA, kode cek 4 angka, notif "Pesanan Meja 5", bayar di kasir', () => {
+  const r = post({ p: pkey, act: 'pesan', o: { meja: '5', nama: '', bayar: 'TUNAI', items: [{ k: 'SOT', q: 1 }] } });
+  assert.ok(r.ok, JSON.stringify(r)); assert.match(r.kode, /^\d{4}$/); assert.strictEqual(r.meja, '5'); noMeja = r.no; kodeMeja = r.kode;
+  const o = sheets['Pesanan Online'].d.find(x => x[0] === noMeja); assert.deepStrictEqual([o[2], o[3], o[4], o[14]], ['Meja 5', '', 'Meja 5', '5']);
+  assert.ok(notifAda(/Pesanan Meja 5 Rp16\.000/));
+  assert.strictEqual(get({ p: pkey, a: 'status', no: noMeja, wa4: kodeMeja }).d.st, 'Baru');
+  assert.strictEqual(get({ p: pkey, a: 'status', no: noMeja, wa4: '' }).err, 'tidak', 'kode kosong tidak boleh lolos');
+  assert.ok(get({ k: key, a: 'onl' }).d.some(x => x.no === noMeja && x.meja === '5'));
+});
+t('pesan dari meja: maksimal 5 pesanan terbuka per meja', () => {
+  for (let i = 0; i < 4; i++) assert.ok(post({ p: pkey, act: 'pesan', o: { meja: '5', bayar: 'TUNAI', items: [{ k: 'ETH', q: 1 }] } }).ok);
+  assert.strictEqual(post({ p: pkey, act: 'pesan', o: { meja: '5', bayar: 'TUNAI', items: [{ k: 'ETH', q: 1 }] } }).err, 'banyak');
+  assert.ok(post({ p: pkey, act: 'pesan', o: { meja: '6', bayar: 'TUNAI', items: [{ k: 'ETH', q: 1 }] } }).ok, 'meja lain tetap bisa');
+});
+t('ringkasan harian: terkirim sekali pada jamnya, isi omzet & kasbon & uang keluar', () => {
+  opts.triggers = []; ctx.siapkanKasir();
+  assert.deepStrictEqual(opts.triggers, ['jadwalPerJam']); ctx.siapkanKasir(); assert.strictEqual(opts.triggers.length, 1, 'pemicu tidak dobel');
+  setS('Jam ringkasan harian', String((new Date().getHours() + 1) % 24)); ctx.CTX = {};
+  assert.strictEqual(ctx.jadwalPerJam(), 'lewat', 'bukan jamnya');
+  setS('Jam ringkasan harian', String(new Date().getHours())); ctx.CTX = {}; opts.fetched.length = 0;
+  const r = ctx.jadwalPerJam(); assert.match(r.judul, /^Ringkasan \d{2}\/\d{2}: Rp/); assert.match(r.isi, /Uang keluar laci Rp260\.000/);
+  assert.ok(notifAda(/^Ringkasan /));
+  assert.strictEqual(ctx.jadwalPerJam(), 'lewat', 'hari ini sudah terkirim');
+  setS('Mode', 'Sendiri'); ctx.CTX = {};
+});
+t('kode baru ditempel ke toko lama: permintaan pertama melengkapi sheet, kolom, Setelan, dan jadwal, sekali saja', () => {
+  const lama = load(), L = lama.sheets;
+  ['Kasbon', 'Uang Keluar', 'Pelunasan Kasbon'].forEach(n => delete L[n]);
+  L.Transaksi.d[0] = L.Transaksi.d[0].slice(0, 12); L.Menu.d[0] = L.Menu.d[0].slice(0, 14);
+  for (let i = L.Setelan.d.length - 1; i > 0; i--) if (/^(Kasbon|Jam ringkasan harian|Diskon tanpa persetujuan)/.test(L.Setelan.d[i][0])) L.Setelan.d.splice(i, 1);
+  lama.props.set('struktur', '1.3'); lama.opts.triggers = [];
+  const k = String(L.Setelan.d.find(r => r[0] === 'Kunci toko')[1]);
+  const c = JSON.parse(lama.ctx.doGet({ parameter: { k } }).text).cfg;
+  ['Kasbon', 'Uang Keluar', 'Pelunasan Kasbon'].forEach(n => assert(L[n], n + ' dibuat'));
+  assert.strictEqual(L.Transaksi.d[0][12], 'Diskon'); assert.strictEqual(L.Menu.d[0][14], 'Barcode');
+  assert.ok(L.Setelan.d.some(r => r[0] === 'Kasbon') && L.Setelan.d.some(r => r[0] === 'Jam ringkasan harian'));
+  assert.strictEqual(c.kasbon, 1); assert.strictEqual(lama.props.get('struktur'), '1.4');
+  assert.deepStrictEqual(lama.opts.triggers, ['jadwalPerJam']);
+  assert.strictEqual(String(L.Setelan.d.find(r => r[0] === 'Kunci toko')[1]), k, 'kunci toko tidak berubah');
+  const n = L.Setelan.d.length; lama.ctx.doGet({ parameter: { k } }); assert.strictEqual(L.Setelan.d.length, n, 'tidak diulang');
+});
+t('izin "berjalan saat Anda tidak ada" belum dicentang: owner diberi tahu, dicoba ulang sejam sekali, pulih setelah izin', () => {
+  const x = load(), L = x.sheets; x.props.set('struktur', '1.3'); x.opts.triggers = []; x.opts.triggerThrow = true;
+  const k = String(L.Setelan.d.find(r => r[0] === 'Kunci toko')[1]), ok_ = String(L.Setelan.d.find(r => r[0] === 'Kunci owner')[1]);
+  x.ctx.doGet({ parameter: { k } });
+  assert.strictEqual(x.props.get('struktur'), '1.4', 'struktur tetap diperbarui');
+  assert.strictEqual(x.props.get('jadwal_err'), '1');
+  assert.strictEqual(L.Log.d.filter(r => r[1] === 'Jadwal ringkasan gagal dipasang').length, 1);
+  assert.ok(/berjalan saat Anda tidak ada/.test(L.Log.d.find(r => r[1] === 'Jadwal ringkasan gagal dipasang')[4]));
+  const login = JSON.parse(x.ctx.doPost({ postData: { contents: JSON.stringify({ o: ok_, act: 'masuk', pin: '1234', dev: { name: 'HP Owner' } }) } }).text);
+  assert.strictEqual(login.cfg.pushErr, 'jadwal', 'aplikasi Owner menampilkan peringatan ringkasan harian');
+  x.opts.triggerThrow = false; x.ctx.doGet({ parameter: { k } });
+  assert.deepStrictEqual(x.opts.triggers, [], 'belum sejam: tidak dicoba ulang');
+  x.cache.delete('jadwal_coba'); x.ctx.doGet({ parameter: { k } });
+  assert.deepStrictEqual(x.opts.triggers, ['jadwalPerJam'], 'dicoba ulang dan berhasil');
+  assert.strictEqual(x.props.get('jadwal_err'), undefined);
+  assert.strictEqual(L.Log.d.filter(r => r[1] === 'Jadwal ringkasan gagal dipasang').length, 1, 'log tidak berulang');
+});
 console.log(ok + ' uji backend lulus');

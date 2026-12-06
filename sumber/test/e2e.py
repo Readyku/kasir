@@ -153,13 +153,13 @@ with sync_playwright() as p:
     ok('shift ditutup paksa tercatat "Dikeluarkan", Log mencatat siapa', wait_for(lambda: any(r[9] == 'Dikeluarkan' for r in ctl()['shift'])) and any(l[1] == 'Kasir dikeluarkan' and l[2] == 'Owner' for l in ctl()['log']))
     O.click('#tabs button[data-v=notif]'); O.wait_for_selector('[data-ns=pesanan]')
     O.wait_for_function("document.getElementById('nList').textContent.includes('dikeluarkan')", timeout=10000)
-    ok('owner bisa mengatur jenis notifikasi; daftar notifikasi terakhir tampil', O.locator('[data-ns]:not([disabled])').count() == 6)
+    ok('owner bisa mengatur jenis notifikasi; daftar notifikasi terakhir tampil', O.locator('[data-ns]:not([disabled])').count() == 8)
     O.click('[data-ns=pesanan]')
     ok('mematikan notif pesanan masuk tersimpan', wait_for(lambda: O.get_attribute('[data-ns=pesanan]', 'aria-pressed') == 'false', 10))
     O.click('[data-ns=pesanan]'); wait_for(lambda: O.get_attribute('[data-ns=pesanan]', 'aria-pressed') == 'true', 10)
     ctxM, Mg = page(); Mg.goto(owner_link()); Mg.fill('#lgDev', 'HP Sari'); Mg.fill('#lgPin', '5555'); Mg.click('#lgGo'); Mg.wait_for_selector('#v-pantau.on', timeout=10000)
     Mg.click('#tabs button[data-v=notif]'); Mg.wait_for_selector('[data-ns=pesanan]')
-    ok('manager masuk aplikasi Owner, tapi tidak bisa mengubah pengaturan notifikasi', 'Manager: Sari' in Mg.inner_text('#who') and Mg.locator('[data-ns][disabled]').count() == 6)
+    ok('manager masuk aplikasi Owner, tapi tidak bisa mengubah pengaturan notifikasi', 'Manager: Sari' in Mg.inner_text('#who') and Mg.locator('[data-ns][disabled]').count() == 8)
 
     # 9. notifikasi: service worker menerima push lalu mengambil isinya dari Sheet
     ctxO.grant_permissions(['notifications'], origin='http://localhost:8788')

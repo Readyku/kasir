@@ -65,7 +65,7 @@ function load(opts = {}) {
       newBlob: x => ({ getBytes: () => Array.from(Buffer.from(String(x))).map(b => (b > 127 ? b - 256 : b)), getDataAsString: () => Buffer.from(x.map(b => b & 255)).toString('utf8') }),
       computeHmacSha256Signature: (v, k) => Array.from(crypto.createHmac('sha256', k).update(v).digest()).map(b => (b > 127 ? b - 256 : b)),
       DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
-      formatDate: (d, tz, f) => { const p = n => String(n).padStart(2, '0'); return f.replace('yyyy', d.getFullYear()).replace('yy', String(d.getFullYear()).slice(2)).replace('MM', p(d.getMonth() + 1)).replace('dd', p(d.getDate())).replace('HH', p(d.getHours())).replace('mm', p(d.getMinutes())).replace('ss', p(d.getSeconds())); },
+      formatDate: (d, tz, f) => { const p = n => String(n).padStart(2, '0'); return f.replace('yyyy', d.getFullYear()).replace('yy', String(d.getFullYear()).slice(2)).replace('MM', p(d.getMonth() + 1)).replace('dd', p(d.getDate())).replace('HH', p(d.getHours())).replace(/H/, d.getHours()).replace('mm', p(d.getMinutes())).replace('ss', p(d.getSeconds())); },
       computeDigest: (alg, s) => Array.from(crypto.createHash('sha256').update(s, 'utf8').digest()).map(b => (b > 127 ? b - 256 : b))
     },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ text: s, setMimeType() { return this; } }) },
@@ -75,7 +75,9 @@ function load(opts = {}) {
     Session: { getEffectiveUser: () => ({ getEmail: () => (opts.email === undefined ? 'pemilik@gmail.com' : opts.email) }) },
     UrlFetchApp: { fetchAll: reqs => { if (opts.fetchThrow) throw new Error(opts.fetchThrow); return reqs.map(r => { opts.fetched.push(r); const c = opts.pushCode ? opts.pushCode(r) : 201; return { getResponseCode: () => c }; }); } },
     BigInt,
-    ScriptApp: { AuthMode: { FULL: 'FULL' }, requireAllScopes: () => { opts.izinDiminta = (opts.izinDiminta || 0) + 1; }, getService: () => ({ getUrl: () => opts.url || 'https://script.google.com/macros/s/TES/exec' }) },
+    ScriptApp: { AuthMode: { FULL: 'FULL' }, requireAllScopes: () => { opts.izinDiminta = (opts.izinDiminta || 0) + 1; }, getService: () => ({ getUrl: () => opts.url || 'https://script.google.com/macros/s/TES/exec' }),
+      getProjectTriggers: () => { if (opts.triggerThrow) throw new Error('Exception: You do not have permission to call ScriptApp.getProjectTriggers. Required permissions: https://www.googleapis.com/auth/script.scriptapp'); return (opts.triggers = opts.triggers || []).map(h => ({ getHandlerFunction: () => h })); },
+      newTrigger: h => { const c = { timeBased: () => c, everyHours: () => c, create: () => { (opts.triggers = opts.triggers || []).push(h); return c; } }; return c; } },
     Date
   };
   vm.createContext(ctx);

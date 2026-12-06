@@ -64,6 +64,9 @@ var NOTIF_Q = {};   // peran yang perlu dikirimi push di akhir permintaan
 var CTX = {};       // cache per permintaan
 
 /* ================= Menu di Google Sheet ================= */
+// Sengaja ditaruh paling atas: di editor Apps Script, fungsi pertama langsung terpilih, jadi owner cukup klik Run
+// untuk memberi semua izin Google (termasuk notifikasi) dan mengirim tes notifikasi.
+function IZINKAN_DAN_TES_NOTIFIKASI() { return tesNotifikasi(); }
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Readyku')
     .addItem('Siapkan Kasir', 'siapkanKasir')
@@ -283,14 +286,19 @@ function mintaIzin_() {
 }
 function tesNotifikasi() {
   mintaIzin_(); buatStruktur();
-  var ui = SpreadsheetApp.getUi(), sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.SUB), n = sh ? Math.max(0, sh.getLastRow() - 1) : 0;
-  if (!n) { ui.alert('Izin sudah lengkap', 'Belum ada HP yang menyalakan notifikasi. Di HP owner buka aplikasi Owner > tab Notifikasi > Nyalakan notifikasi, lalu jalankan menu ini lagi untuk tes.', ui.ButtonSet.OK); return; }
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.SUB), n = sh ? Math.max(0, sh.getLastRow() - 1) : 0;
+  if (!n) return kabar_('Izin sudah lengkap', 'Belum ada HP yang menyalakan notifikasi. Di HP owner buka aplikasi Owner > tab Notifikasi > Nyalakan notifikasi, lalu jalankan menu ini lagi untuk tes.');
   props_().deleteProperty('push_err');
   notif_('owner,kasir', 'tes', 'Tes notifikasi', 'Kalau pesan ini muncul, notifikasi ' + String(setMap_().v['Nama toko'] || 'toko') + ' sudah jalan.');
   var ok = kirimPush_(), err = props_().getProperty('push_err');
-  ui.alert(err ? 'Notifikasi belum terkirim' : 'Tes notifikasi dikirim',
-    err ? 'Google masih menolak mengirim. Jalankan menu ini lagi dan centang SEMUA izin, termasuk "terhubung ke layanan eksternal".'
-        : 'Dikirim ke ' + ok + ' dari ' + n + ' perangkat. Kalau dalam 1 menit tidak muncul di HP, buka aplikasi Owner > Notifikasi dan nyalakan ulang.', ui.ButtonSet.OK);
+  return kabar_(err ? 'Notifikasi belum terkirim' : 'Tes notifikasi dikirim',
+    err ? 'Google masih menolak mengirim. Jalankan lagi dan centang SEMUA izin, termasuk "terhubung ke layanan eksternal".'
+        : 'Dikirim ke ' + ok + ' dari ' + n + ' perangkat. Kalau dalam 1 menit tidak muncul di HP, buka aplikasi Owner > Notifikasi dan nyalakan ulang.');
+}
+// Pesan untuk owner: kotak dialog bila dijalankan dari menu Sheet, catatan eksekusi bila dijalankan dari editor Apps Script.
+function kabar_(judul, isi) {
+  try { var ui = SpreadsheetApp.getUi(); ui.alert(judul, isi, ui.ButtonSet.OK); } catch (e) { console.log(judul + ': ' + isi); }
+  return judul + ': ' + isi;
 }
 
 /* ================= Lisensi ================= */

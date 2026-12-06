@@ -195,13 +195,17 @@ var CONTOH_MENU = [
 function perbarui_() {
   try {
     var p = props_();
-    if (p.getProperty('struktur') === VERSI) return;
+    if (p.getProperty('struktur') === VERSI) {
+      // jadwal ringkasan gagal karena izin: coba lagi paling sering sejam sekali (siapa tahu owner sudah memberi izin)
+      if (p.getProperty('jadwal_err')) { var c = CacheService.getScriptCache(); if (!c.get('jadwal_coba')) { c.put('jadwal_coba', '1', 3600); pasangJadwal_(); } }
+      return;
+    }
     var lock = LockService.getScriptLock();
     if (!lock.tryLock(25000)) return;
     try {
       if (p.getProperty('struktur') !== VERSI) {
         buatStruktur(); CTX = {};
-        try { pasangJadwal_(); } catch (x) { log_('Jadwal ringkasan gagal', 'Sistem', '', String(x)); }
+        pasangJadwal_(); CacheService.getScriptCache().put('jadwal_coba', '1', 3600);
         p.setProperty('struktur', VERSI);
       }
     } finally { lock.releaseLock(); }
@@ -324,15 +328,16 @@ function mintaIzin_() {
   if (typeof ScriptApp.requireAllScopes === 'function') ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);   // memunculkan layar izin bila ada yang belum dicentang
 }
 function tesNotifikasi() {
-  mintaIzin_(); buatStruktur(); pasangJadwal_();
+  mintaIzin_(); buatStruktur();
+  var jadwal = pasangJadwal_() ? '' : ' Ringkasan harian otomatis belum terpasang: jalankan lagi dan centang izin "berjalan saat Anda tidak ada".';
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.SUB), n = sh ? Math.max(0, sh.getLastRow() - 1) : 0;
-  if (!n) return kabar_('Izin sudah lengkap', 'Belum ada HP yang menyalakan notifikasi. Di HP owner buka aplikasi Owner > tab Notifikasi > Nyalakan notifikasi, lalu jalankan menu ini lagi untuk tes.');
+  if (!n) return kabar_(jadwal ? 'Izin belum lengkap' : 'Izin sudah lengkap', (jadwal ? jadwal.trim() + ' ' : '') + 'Belum ada HP yang menyalakan notifikasi. Di HP owner buka aplikasi Owner > tab Notifikasi > Nyalakan notifikasi, lalu jalankan menu ini lagi untuk tes.');
   props_().deleteProperty('push_err');
   notif_('owner,kasir', 'tes', 'Tes notifikasi', 'Kalau pesan ini muncul, notifikasi ' + String(setMap_().v['Nama toko'] || 'toko') + ' sudah jalan.');
   var ok = kirimPush_(), err = props_().getProperty('push_err');
   return kabar_(err ? 'Notifikasi belum terkirim' : 'Tes notifikasi dikirim',
     err ? 'Google masih menolak mengirim. Jalankan lagi dan centang SEMUA izin, termasuk "terhubung ke layanan eksternal".'
-        : 'Dikirim ke ' + ok + ' dari ' + n + ' perangkat. Kalau dalam 1 menit tidak muncul di HP, buka aplikasi Owner > Notifikasi dan nyalakan ulang.');
+        : 'Dikirim ke ' + ok + ' dari ' + n + ' perangkat. Kalau dalam 1 menit tidak muncul di HP, buka aplikasi Owner > Notifikasi dan nyalakan ulang.' + jadwal);
 }
 // Pesan untuk owner: kotak dialog bila dijalankan dari menu Sheet, catatan eksekusi bila dijalankan dari editor Apps Script.
 function kabar_(judul, isi) {
@@ -347,9 +352,15 @@ function pasangJadwal_() {
   try {
     if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'jadwalPerJam'; }))
       ScriptApp.newTrigger('jadwalPerJam').timeBased().everyHours(1).create();
+    props_().deleteProperty('jadwal_err');
     return true;
-  } catch (e) { log_('Jadwal ringkasan gagal dipasang', '', '', String(e)); return false; }
+  } catch (e) {
+    if (!props_().getProperty('jadwal_err')) log_('Jadwal ringkasan gagal dipasang', '', '', String(e) + ' -> Jalankan menu Readyku > Izinkan & tes notifikasi dan centang semua izin, termasuk "berjalan saat Anda tidak ada".');
+    props_().setProperty('jadwal_err', '1'); return false;
+  }
 }
+// Masalah izin untuk aplikasi Owner: isi push_err ('izin'/'kirim') bila notifikasi gagal, 'jadwal' bila ringkasan harian belum terpasang.
+function izinErr_() { var p = props_(); return p.getProperty('push_err') || (p.getProperty('jadwal_err') ? 'jadwal' : ''); }
 function jadwalPerJam() {
   CTX = {}; NOTIF_Q = {};
   var now = new Date(), hari = ymd_(now);
@@ -925,7 +936,7 @@ function ownerGet_(p) {
     var d = dashboard_(p.from, p.to);
     d.sesi = sesiAktif_(); d.onlBaru = ya_('Pesan online') ? jumlahOnlineBaru_() : 0; d.stokTipis = stokTipis_();
     var kb = kasbonTerbuka_(); d.kasbon = { n: kb.length, sisa: kb.reduce(function (a, x) { return a + x.sisa; }, 0) };
-    d.pushErr = props_().getProperty('push_err') || '';
+    d.pushErr = izinErr_();
     return { ok: true, d: d };
   }
   if (p.a === 'notif') return { ok: true, n: notifUntuk_('owner', p.since) };
@@ -938,7 +949,7 @@ function ownerCfg_(who) {
   var set = setMap_().v, nset = {};
   Object.keys(NOTIF_SET).forEach(function (k) { nset[k] = ya_(NOTIF_SET[k]); });
   return { toko: String(set['Nama toko'] || 'Toko'), r: who.r, n: who.n, vp: vapidPub_(), notif: nset, onl: ya_('Pesan online') ? 1 : 0,
-    linkPesan: String(set['Link Pesan Online'] || ''), lic: lisensi_(), be: VERSI, pushErr: props_().getProperty('push_err') || '',
+    linkPesan: String(set['Link Pesan Online'] || ''), lic: lisensi_(), be: VERSI, pushErr: izinErr_(),
     jamRingkas: jamRingkas_(), kasbon: ya_('Kasbon') ? 1 : 0 };
 }
 function ownerPost_(b) {

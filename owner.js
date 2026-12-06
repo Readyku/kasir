@@ -132,7 +132,10 @@ function bukaQR(meja) {
   $('qrMsg').textContent = w ? '' : 'Pop-up diblokir browser. Izinkan pop-up untuk situs ini.';
 }
 
-function pushErr() { const on = !!(O.cfg && O.cfg.pushErr); $('pushErr1').hidden = !on; $('pushErr2').hidden = !on; }
+function pushErr() {
+  const on = !!(O.cfg && O.cfg.pushErr); $('pushErr1').hidden = !on; $('pushErr2').hidden = !on;
+  document.querySelectorAll('[data-izin]').forEach(x => { x.textContent = O.cfg && O.cfg.pushErr === 'jadwal' ? 'Ringkasan harian otomatis belum terpasang' : 'Notifikasi belum bisa dikirim'; });
+}
 
 /* ---------------- kasir aktif ---------------- */
 function renderSes(list) {

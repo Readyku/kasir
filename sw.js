@@ -1,5 +1,5 @@
 // Kasir Readyku: simpan tampilan aplikasi agar tetap bisa dibuka tanpa internet, dan terima notifikasi.
-const CACHE = 'kasir-readyku-v7';
+const CACHE = 'kasir-readyku-v8';
 const FILES = ['./', './index.html', './app.js', './lib.js', './style.css', './owner.html', './owner.js', './pesan.html', './pesan.js',
   './manifest.webmanifest', './owner.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './owner-192.png', './owner-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

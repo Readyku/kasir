@@ -116,14 +116,36 @@ function buatStruktur() {
 }
 
 // Tanggal tampil hari/bulan/tahun dan angka pakai pemisah ribuan, apa pun pengaturan wilayah Sheet.
-function formatKolom_(ss) {
-  try { ss.setSpreadsheetTimeZone('Asia/Jakarta'); } catch (e) {}
-  var f = [[SH.TRX, 3, '@'], [SH.SHIFT, 4, '@'], [SH.SHIFT, 5, '@'], [SH.TRX, 2, 'dd/mm/yyyy'], [SH.TRX, 12, 'dd/mm/yyyy hh:mm'], [SH.TRX, 9, '#,##0'], [SH.TRX, 10, '#,##0'],
+function fmt_() {
+  return [[SH.TRX, 3, '@'], [SH.SHIFT, 4, '@'], [SH.SHIFT, 5, '@'], [SH.TRX, 2, 'dd/mm/yyyy'], [SH.TRX, 12, 'dd/mm/yyyy hh:mm'], [SH.TRX, 9, '#,##0'], [SH.TRX, 10, '#,##0'],
     [SH.ITEM, 2, 'dd/mm/yyyy'], [SH.ITEM, 8, '#,##0'], [SH.ITEM, 9, '#,##0'], [SH.MENU, 4, '#,##0'], [SH.KASIR, 2, '@'],
     [SH.SHIFT, 6, '#,##0'], [SH.SHIFT, 7, '#,##0'], [SH.SHIFT, 8, '#,##0'], [SH.SHIFT, 9, '#,##0'], [SH.SHIFT, 10, '#,##0'], [SH.SHIFT, 11, '#,##0'],
     [SH.SESI, 5, 'dd/mm/yyyy hh:mm'], [SH.SESI, 6, 'dd/mm/yyyy hh:mm'], [SH.ONL, 2, 'dd/mm/yyyy hh:mm'], [SH.ONL, 4, '@'], [SH.ONL, 9, '#,##0'], [SH.ONL, 13, 'dd/mm/yyyy hh:mm'],
-    [SH.LOG, 1, 'dd/mm/yyyy hh:mm:ss'], [SH.NOTIF, 1, 'dd/mm/yyyy hh:mm:ss'], [SH.RING, 2, '#,##0']];
-  f.forEach(function (x) {
+    [SH.LOG, 1, 'dd/mm/yyyy hh:mm:ss'], [SH.NOTIF, 1, 'dd/mm/yyyy hh:mm:ss'], [SH.SUB, 5, 'dd/mm/yyyy hh:mm'], [SH.RING, 2, '#,##0']];
+}
+function formatBaris_(sh, r0, n) {
+  var nm = sh.getName();
+  fmt_().forEach(function (x) { if (x[0] === nm) sh.getRange(r0, x[1], n, 1).setNumberFormat(x[2]); });
+}
+// Tambah baris di bawah data. Bila Sheet penuh, sediakan 500+ baris baru yang sudah berformat
+// (baris yang ditambah Google sendiri tidak membawa format kolom: jam jadi nilai waktu, tanggal ikut wilayah Sheet).
+function tulis_(sh, rows) {
+  if (!rows.length) return;
+  var r0 = sh.getLastRow() + 1, butuh = r0 + rows.length - 1, maks = sh.getMaxRows();
+  if (butuh > maks) { var n = Math.max(butuh - maks, 500); sh.insertRowsAfter(maks, n); formatBaris_(sh, maks + 1, n); }
+  sh.getRange(r0, 1, rows.length, rows[0].length).setValues(rows);
+}
+function formatKolom_(ss) {
+  try { ss.setSpreadsheetTimeZone('Asia/Jakarta'); } catch (e) {}
+  // Rapikan isi lama yang terlanjur jadi nilai waktu/tanggal di kolom teks (jam transaksi, buka/tutup shift).
+  [[SH.TRX, 3, 'HH:mm'], [SH.SHIFT, 4, 'dd/MM/yyyy HH:mm'], [SH.SHIFT, 5, 'dd/MM/yyyy HH:mm']].forEach(function (x) {
+    var sh = ss.getSheetByName(x[0]), n = sh ? sh.getLastRow() - 1 : 0;
+    if (n < 1) return;
+    var rg = sh.getRange(2, x[1], n, 1), v = rg.getValues(), ubah = false;
+    v.forEach(function (row) { if (row[0] instanceof Date) { row[0] = Utilities.formatDate(row[0], tz_(), x[2]); ubah = true; } });
+    if (ubah) { rg.setNumberFormat('@'); rg.setValues(v); }
+  });
+  fmt_().forEach(function (x) {
     var sh = ss.getSheetByName(x[0]);
     if (sh) sh.getRange(2, x[1], Math.max(sh.getMaxRows() - 1, 1), 1).setNumberFormat(x[2]);
   });
@@ -360,7 +382,7 @@ function config_() {
   return cfg;
 }
 function log_(jenis, oleh, dev, ket) {
-  try { SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.LOG).appendRow([new Date(), jenis, oleh || '', dev || '', ket || '']); } catch (e) {}
+  try { tulis_(SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.LOG), [[new Date(), jenis, oleh || '', dev || '', ket || '']]); } catch (e) {}
 }
 
 /* ================= PIN & sesi ================= */
@@ -418,7 +440,7 @@ function login_(b) {
   }
   aktif.forEach(function (r) { sh.getRange(r.row, 7, 1, 2).setValues([['Selesai', 'Digantikan sesi baru di ' + dev.name]]); });
   var id = (dev.code || 'X') + '-' + now.getTime().toString(36);
-  sh.appendRow([id, nama, dev.name || '', dev.code || '', now, now, 'Aktif', b.offline ? 'Masuk saat offline' : '']);
+  tulis_(sh, [[id, nama, dev.name || '', dev.code || '', now, now, 'Aktif', b.offline ? 'Masuk saat offline' : '']]);
   log_('Masuk kasir', nama, dev.name, 'sesi ' + id);
   return { ok: true, sesi: id };
 }
@@ -428,9 +450,10 @@ function denyut_(b, res) {
   var s = cariSesi_(b.sesi), now = new Date();
   if (!s) {
     if (b.sesiInfo) {
-      sesiSh_().appendRow([b.sesi, b.sesiInfo.kasir || '', (b.dev || {}).name || '', (b.dev || {}).code || '', now, now, 'Aktif', 'Masuk saat offline']);
-      log_('Masuk kasir (offline)', b.sesiInfo.kasir || '', (b.dev || {}).name || '', 'sesi ' + b.sesi);
-      notif_('owner', 'keamanan', (b.sesiInfo.kasir || 'Kasir') + ' masuk saat offline', 'Di ' + ((b.dev || {}).name || 'perangkat') + '. PIN dicek di perangkat, bukan di Sheet.');
+      tulis_(sesiSh_(), [[b.sesi, b.sesiInfo.kasir || '', (b.dev || {}).name || '', (b.dev || {}).code || '', now, now, 'Aktif', b.sesiInfo.lama ? 'Sesi lama (sebelum v1.3), PIN tidak dicek Sheet' : 'Masuk saat offline']]);
+      log_(b.sesiInfo.lama ? 'Sesi kasir lama didaftarkan' : 'Masuk kasir (offline)', b.sesiInfo.kasir || '', (b.dev || {}).name || '', 'sesi ' + b.sesi);
+      notif_('owner', 'keamanan', (b.sesiInfo.kasir || 'Kasir') + (b.sesiInfo.lama ? ' masih memakai sesi lama' : ' masuk saat offline'),
+        'Di ' + ((b.dev || {}).name || 'perangkat') + '. PIN dicek di perangkat, bukan di Sheet. Keluarkan dari aplikasi Owner bila perlu.');
     }
     return;
   }
@@ -460,7 +483,7 @@ function notif_(untuk, jenis, judul, isi) {
   if (NOTIF_SET[jenis] && !ya_(NOTIF_SET[jenis])) return;
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.NOTIF);
   if (!sh) return;
-  sh.appendRow([new Date(), untuk, jenis, judul, isi]);
+  tulis_(sh, [[new Date(), untuk, jenis, judul, isi]]);
   if (sh.getLastRow() > 600) sh.deleteRows(2, 200);
   String(untuk).split(',').forEach(function (r) { NOTIF_Q[r] = true; });
 }
@@ -479,7 +502,7 @@ function langganan_(b, peran, nama) {
     var v = sh.getRange(2, 1, n, 1).getValues();
     for (var i = v.length - 1; i >= 0; i--) if (v[i][0] === sub.endpoint) sh.deleteRow(i + 2);
   }
-  if (!b.hapus) sh.appendRow([sub.endpoint, peran, nama || '', (b.dev || {}).name || '', new Date()]);
+  if (!b.hapus) tulis_(sh, [[sub.endpoint, peran, nama || '', (b.dev || {}).name || '', new Date()]]);
   return { ok: true };
 }
 // Kirim "colekan" web push tanpa isi; aplikasi lalu mengambil isi notifikasi sendiri.
@@ -623,7 +646,15 @@ function kasirPost_(b) {
     return r.ok ? { ok: true, oleh: v.n } : r;
   }
   if (b.act === 'sub') return langganan_(b, 'kasir', dev.name);
-  if (b.act === 'onl') return ubahOnline_(b, b.kasir || dev.name || 'Kasir', dev.name);
+  if (b.act === 'onl') {
+    // Mode Karyawan: hanya kasir yang sesinya masih aktif (tidak dikeluarkan owner) boleh memproses pesanan online.
+    if (String(setMap_().v['Mode']).toLowerCase().indexOf('karyawan') === 0) {
+      var se = b.sesi ? cariSesi_(b.sesi) : null;
+      if (!se || se[6] !== 'Aktif') return { ok: false, err: 'sesi' };
+      b.kasir = String(se[1]);
+    }
+    return ubahOnline_(b, b.kasir || dev.name || 'Kasir', dev.name);
+  }
   if (b.act) return { ok: false, err: 'aksi' };
   var res = terima_(b.ev || [], dev);
   res.ok = true;
@@ -697,9 +728,7 @@ function terima_(events, dev) {
       acked.push(ev.eid);   // versi lama: batal sekarang lewat PIN di server
     }
   }
-  if (newT.length) tSh.getRange(tSh.getLastRow() + 1, 1, newT.length, newT[0].length).setValues(newT);
-  if (newI.length) iSh.getRange(iSh.getLastRow() + 1, 1, newI.length, newI[0].length).setValues(newI);
-  if (newS.length) sSh.getRange(sSh.getLastRow() + 1, 1, newS.length, newS[0].length).setValues(newS);
+  tulis_(tSh, newT); tulis_(iSh, newI); tulis_(sSh, newS);
   ubahStok_(delta);
   var nOk = newT.filter(function (r) { return r[10] === 'OK'; }).length;
   if (nOk) notif_('owner', 'pesanan', nOk + ' pesanan masuk · ' + rupiah_(omzet), (dev && dev.name ? dev.name : 'Kasir') + (nOk === 1 ? ' · ' + newT.filter(function (r) { return r[10] === 'OK'; })[0][4] : ''));
@@ -851,7 +880,7 @@ function publikPost_(b) {
   var no = 'ONL-' + kode + '-' + ('00' + (nHari + 1)).slice(-3);
   var teks = items.map(function (c) { return c.q + 'x ' + c.n + (c.lbl.length ? ' (' + c.lbl.join(', ') + ')' : '') + (c.note ? ' [' + c.note + ']' : ''); }).join('; ');
   var ambil = Utilities.formatDate(dari_(hari), tz_(), 'dd/MM/yyyy') + (o.jam ? ' ' + String(o.jam).slice(0, 5) : '');
-  sh.appendRow([no, now, nama, wa, cara, ambil, String(cara === 'Antar' ? o.alamat : '').slice(0, 200) + (o.catatan ? (cara === 'Antar' ? ' · ' : '') + String(o.catatan).slice(0, 200) : ''), teks, total, bayar, 'Baru', '', now, JSON.stringify(items)]);
+  tulis_(sh, [[no, now, nama, wa, cara, ambil, String(cara === 'Antar' ? o.alamat : '').slice(0, 200) + (o.catatan ? (cara === 'Antar' ? ' · ' : '') + String(o.catatan).slice(0, 200) : ''), teks, total, bayar, 'Baru', '', now, JSON.stringify(items)]]);
   ubahStok_(delta);
   notif_('owner,kasir', 'online', 'Pesanan online ' + rupiah_(total), nama + ' · ' + (cara === 'Antar' ? 'diantar' : 'diambil') + ' ' + ambil + ' · ' + bayar);
   return { ok: true, no: no, total: total, pesanan: teks, ambil: ambil };
@@ -892,9 +921,9 @@ function ubahOnline_(b, oleh, devName) {
     var t = { id: String(r[0]), tgl: tgl, jam: jam, dev: 'Pesan Online', kasir: oleh, ot: 'Online ' + r[4], cust: String(r[2]), m: m, total: Number(r[8]), bayar: Number(r[8]), items: items, st: 'OK' };
     var ss = SpreadsheetApp.getActiveSpreadsheet(), tSh = ss.getSheetByName(SH.TRX), iSh = ss.getSheetByName(SH.ITEM);
     if (!barisId_(tSh, t.id).length) {
-      tSh.appendRow([t.id, tgl_(tgl), jam, t.dev, oleh, t.ot, t.cust, m, t.total, t.total, 'OK', now]);
+      tulis_(tSh, [[t.id, tgl_(tgl), jam, t.dev, oleh, t.ot, t.cust, m, t.total, t.total, 'OK', now]]);
       var ri = items.map(function (c) { return [t.id, tgl_(tgl), c.k, c.n, (c.lbl || []).join(', '), c.note || '', c.q, c.h + (c.add || 0), (c.h + (c.add || 0)) * c.q, 'OK']; });
-      if (ri.length) iSh.getRange(iSh.getLastRow() + 1, 1, ri.length, 10).setValues(ri);
+      tulis_(iSh, ri);
     }
     sh.getRange(r.row, 10).setValue(m);
     res.t = t;

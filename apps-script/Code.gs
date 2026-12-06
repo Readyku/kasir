@@ -131,6 +131,7 @@ function buatStruktur() {
   buatRingkasan_(ss);
   formatKolom_(ss);
   kunciToko_(); kunciLain_('Kunci owner'); kunciLain_('Kunci pesan');
+  props_().setProperty('struktur', VERSI);
   return 'ok';
 }
 
@@ -188,6 +189,24 @@ var CONTOH_MENU = [
   ['NSP', 'Tambahan', 'Nasi putih', 5000, 'Ya', '', '', '', '', '', '', '', 'Ya', ''],
   ['KRP', 'Tambahan', 'Kerupuk', 2000, 'Ya', '', '', '', '', '', '', '', 'Ya', '']
 ];
+
+// Setelah kode diganti versi baru, permintaan pertama dari Kasir/Owner melengkapi sheet, kolom, dan Setelan baru
+// sekali saja, sehingga pemilik tidak perlu menjalankan menu apa pun agar fitur baru langsung jalan.
+function perbarui_() {
+  try {
+    var p = props_();
+    if (p.getProperty('struktur') === VERSI) return;
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(25000)) return;
+    try {
+      if (p.getProperty('struktur') !== VERSI) {
+        buatStruktur(); CTX = {};
+        try { pasangJadwal_(); } catch (x) { log_('Jadwal ringkasan gagal', 'Sistem', '', String(x)); }
+        p.setProperty('struktur', VERSI);
+      }
+    } finally { lock.releaseLock(); }
+  } catch (x) { try { log_('Perbarui struktur gagal', 'Sistem', '', String(x)); } catch (y) {} }
+}
 
 function ensureSheet_(ss, name, header) {
   var sh = ss.getSheetByName(name);
@@ -664,7 +683,7 @@ function jwtVapid_(aud, kunci) {
 
 /* ================= API ================= */
 function doGet(e) {
-  CTX = {}; NOTIF_Q = {};
+  CTX = {}; NOTIF_Q = {}; perbarui_();
   var p = (e && e.parameter) || {};
   try {
     if (p.p) return out_(publikGet_(p));
@@ -679,7 +698,7 @@ function doGet(e) {
 }
 
 function doPost(e) {
-  CTX = {}; NOTIF_Q = {};
+  CTX = {}; NOTIF_Q = {}; perbarui_();
   var body;
   try { body = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, err: 'format' }); }
   if (!body) return out_({ ok: false, err: 'format' });

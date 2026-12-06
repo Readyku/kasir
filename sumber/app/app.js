@@ -54,12 +54,12 @@ async function sync(force) {
     if (S.q.length || (beat && (force || Date.now() - S.lastBeat > 30000))) {
       const batch = S.q.slice(0, 40), sh = S.shift;
       const j = await api({ ev: batch, wantCfg: force || Date.now() - S.lastCfg > 60000, sesi: sh ? sh.sesi : null,
-        sesiInfo: sh && sh.offline ? { kasir: sh.kasir } : null });
+        sesiInfo: sh && sh.offline ? { kasir: sh.kasir, lama: !!sh.lama } : null });
       S.lastBeat = Date.now();
       const done = new Set(j.acked || []);
       S.q = S.q.filter(ev => !done.has(ev.eid)); pend = null;
       S.trx.forEach(t => { if (done.has(t.id)) t.sync = true; });
-      if (sh && sh.offline) sh.offline = false;
+      if (sh && sh.offline) { sh.offline = false; sh.lama = false; }
       if (j.stok) { S.stok = j.stok; pend = null; }
       if (j.onl !== undefined) setOnl(j.onl);
       if (j.cfg) applyCfg(j.cfg);
@@ -321,7 +321,7 @@ async function onlSet(no, st, extra) {
   const m = document.querySelector(`[data-omsg="${CSS.escape(no)}"]`);
   if (m) m.textContent = 'Menyimpan…';
   try {
-    const j = await api(Object.assign({ act: 'onl', no, st, kasir: S.shift ? S.shift.kasir : 'Owner' }, extra || {}));
+    const j = await api(Object.assign({ act: 'onl', no, st, kasir: S.shift ? S.shift.kasir : 'Owner', sesi: S.shift ? S.shift.sesi : null }, extra || {}));
     if (j.t) { // jadi penjualan perangkat ini: ikut di ringkasan tutup shift
       S.trx.push(Object.assign({ sync: true, shiftId: S.shift ? S.shift.id : null }, j.t)); save();
     }
@@ -330,7 +330,7 @@ async function onlSet(no, st, extra) {
     if (e.message === 'pin' || e.message === 'terkunci' || (st === 'Batal' && !extra)) {
       const w = document.querySelector(`[data-opin="${CSS.escape(no)}"]`); if (w) w.hidden = false;
       if (m) m.textContent = e.message === 'pin' && !extra ? 'Pesanan ini sudah dibayar. Pembatalan butuh PIN owner/manager.' : pinMsg(e);
-    } else if (m) m.textContent = e.message === 'status' ? 'Status pesanan sudah berubah. Muat ulang.' : pinMsg(e);
+    } else if (m) m.textContent = e.message === 'status' ? 'Status pesanan sudah berubah. Muat ulang.' : e.message === 'sesi' ? 'Sesi kasir sudah tidak aktif. Tutup shift lalu masuk ulang.' : pinMsg(e);
   }
 }
 
@@ -482,6 +482,10 @@ function handleHash() {
   return true;
 }
 handleHash();
+// Kasir yang masuk sebelum v1.3 belum punya sesi di Sheet: daftarkan sebagai sesi lama supaya terlihat dan bisa dikeluarkan owner.
+if (S.shift && S.shift.kasir && !S.shift.sesi && S.cfg && S.cfg.mode === 'karyawan' && S.dev) {
+  Object.assign(S.shift, { sesi: S.dev.code + '-L' + Date.now().toString(36), offline: true, lama: true }); save();
+}
 window.addEventListener('hashchange', () => { if (handleHash()) { view = 'kasir'; route(); } });
 function alertLater() { setTimeout(() => { const w = $('nWarn'); if (w) w.textContent = 'Perangkat ini sebelumnya tersambung ke toko lain. Pesanan lama yang belum terkirim tidak dipindahkan.'; }, 0); }
 RK.sw();

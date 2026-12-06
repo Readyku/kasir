@@ -4,11 +4,14 @@ const fs = require('fs'), vm = require('vm'), crypto = require('crypto');
 function makeSheet(name) {
   const d = []; // baris 2D, indeks 0 = baris 1
   const chain = new Proxy({}, { get: () => () => chain });
+  let max = 1000; const fmt = {}; // fmt['baris,kolom'] = format angka
   const sh = {
-    name, d,
+    name, d, getName: () => name,
     getLastRow: () => { let n = d.length; while (n && d[n - 1].every(x => x === '' || x == null)) n--; return n; },
     getRange(r, c, nr = 1, nc = 1) {
       if (typeof r === 'string') return chain;
+      if (r < 1) throw new Error('Exception: The coordinates of the range are outside the dimensions of the sheet.');
+      if (r + nr - 1 > max) max = r + nr - 1;   // Google menambah baris sendiri, tapi tanpa format kolom
       const rng = {
         getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => (d[r - 1 + i] || [])[c - 1 + j] ?? '')),
         setValues(v) {
@@ -17,19 +20,23 @@ function makeSheet(name) {
           return rng;
         },
         setValue(x) { return rng.setValues([[x]]); },
-        setFontWeight: () => rng, setBackground: () => rng, setFontColor: () => rng, setNumberFormat: () => rng, activate: () => rng
+        setFontWeight: () => rng, setBackground: () => rng, setFontColor: () => rng, activate: () => rng,
+        setNumberFormat(f) { for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) fmt[(r + i) + ',' + (c + j)] = f; return rng; },
+        getNumberFormat: () => fmt[r + ',' + c] || 'General'
       };
       return rng;
     },
     getDataRange() { const n = sh.getLastRow(), m = Math.max(0, ...d.slice(0, n).map(x => x.length)); return sh.getRange(1, 1, Math.max(n, 1), Math.max(m, 1)); },
-    setFrozenRows: () => chain, setColumnWidth: () => chain, getMaxRows: () => 1000, clear() { d.length = 0; return sh; }, activate: () => sh,
+    setFrozenRows: () => chain, setColumnWidth: () => chain, getMaxRows: () => max, setMaxRowsUji(n) { max = n; },
+    insertRowsAfter(after, n) { d.splice(after, 0, ...Array.from({ length: n }, () => [])); max += n; return sh; },
+    fmtUji: (r, c) => fmt[r + ',' + c] || 'General', clear() { d.length = 0; return sh; }, activate: () => sh,
     createTextFinder(text) {
       const f = { matchEntireCell: () => f, findAll: () => { const out = []; d.forEach((row, i) => (row || []).forEach((x, j) => { if (String(x) === String(text)) out.push({ getRow: () => i + 1, getColumn: () => j + 1 }); })); return out; } };
       return f;
     },
-    appendRow(row) { const n = sh.getLastRow(); d[n] = row.slice(); return sh; },
-    deleteRow(r) { d.splice(r - 1, 1); return sh; },
-    deleteRows(r, n) { d.splice(r - 1, n); return sh; }
+    appendRow(row) { const n = sh.getLastRow(); d[n] = row.slice(); if (n + 1 > max) max = n + 1; return sh; },
+    deleteRow(r) { d.splice(r - 1, 1); max--; return sh; },
+    deleteRows(r, n) { d.splice(r - 1, n); max -= n; return sh; }
   };
   return sh;
 }

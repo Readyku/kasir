@@ -38,9 +38,13 @@ http.createServer((q, r) => {
     if (a.fail !== undefined) ctl.fail = +a.fail; if (a.lost !== undefined) ctl.lost = +a.lost; if (a.down !== undefined) ctl.down = a.down === '1';
     if (a.price) { const [k, h] = a.price.split(':'); G.sheets.Menu.d.find(x => x[0] === k)[3] = +h; }
     if (a.mode) G.sheets.Setelan.d.find(x => x[0] === 'Mode')[1] = a.mode;
+    if (a.stokmin) { const [k, n] = a.stokmin.split(':'); G.sheets.Menu.d.find(x => x[0] === k)[10] = n === '' ? '' : +n; }
+    if (a.clearfetched) G.opts.fetched.length = 0;
+    if (a.fetchthrow !== undefined) { if (a.fetchthrow) G.opts.fetchThrow = 'Exception: Anda tidak memiliki izin untuk memanggil UrlFetchApp.fetchAll. Izin yang diperlukan: https://www.googleapis.com/auth/script.external_request'; else delete G.opts.fetchThrow; }
+    if (a.run === 'tes') G.ctx.tesNotifikasi();
     r.writeHead(200, cors);
     const sl = n => G.sheets[n].d.slice(1);
-    return r.end(JSON.stringify({ key: key(), okey: setv('Kunci owner'), pkey: setv('Kunci pesan'), trx: sl('Transaksi'), item: sl('Item'), shift: sl('Shift'), sesi: sl('Sesi'), onl: sl('Pesanan Online'), notif: sl('Notifikasi'), sub: sl('Langganan Notif'), log: sl('Log'), menu: sl('Menu') }));
+    return r.end(JSON.stringify({ key: key(), okey: setv('Kunci owner'), pkey: setv('Kunci pesan'), trx: sl('Transaksi'), item: sl('Item'), shift: sl('Shift'), sesi: sl('Sesi'), onl: sl('Pesanan Online'), notif: sl('Notifikasi'), sub: sl('Langganan Notif'), log: sl('Log'), menu: sl('Menu'), fetched: G.opts.fetched.map(f => f.url) }));
   }
   if (ctl.down) { q.socket.destroy(); return; }
   let body = '';

@@ -253,4 +253,34 @@ t('email pemilik tetap terbaca walau Session kosong di aplikasi web', () => {
   ctx.CTX = {}; opts.ownerEmail = 'pemilik@gmail.com'; assert.strictEqual(ctx.emailPemilik_(), 'pemilik@gmail.com');
   delete opts.email; delete opts.ownerEmail; ctx.CTX = {};
 });
+t('Sheet penuh: baris baru dibuat 500+ sekaligus dan tetap berformat (jam teks, tanggal hari/bulan/tahun)', () => {
+  const T = sheets.Transaksi; T.setMaxRowsUji(T.getLastRow());
+  post({ k: key, dev, ev: [trx('FMT-0001', 15000, 'OK', today)] });
+  const r = T.getLastRow();
+  assert.strictEqual(T.d[r - 1][0], 'FMT-0001'); assert.strictEqual(T.d[r - 1][2], '10:00');
+  assert.strictEqual(T.fmtUji(r, 3), '@'); assert.strictEqual(T.fmtUji(r, 2), 'dd/mm/yyyy'); assert.strictEqual(T.fmtUji(r, 12), 'dd/mm/yyyy hh:mm');
+  assert.ok(T.getMaxRows() >= r + 499, 'baris cadangan disediakan');
+  assert.strictEqual(sheets.Item.fmtUji(sheets.Item.getLastRow(), 2), 'dd/mm/yyyy');
+});
+t('Buat struktur merapikan jam yang terlanjur jadi nilai waktu', () => {
+  const T = sheets.Transaksi, r = T.getLastRow(); T.d[r - 1][2] = new Date(1899, 11, 30, 23, 58);
+  ctx.buatStruktur(); assert.strictEqual(T.d[r - 1][2], '23:58');
+});
+t('kasir yang masuk sebelum v1.3 didaftarkan sebagai sesi lama + owner diberi tahu', () => {
+  const r = post({ k: key, dev: { code: 'OLD', name: 'HP Lama' }, ev: [], sesi: 'OLD-L1', sesiInfo: { kasir: 'Dina', lama: true } });
+  assert.ok(r.ok); const se = sheets.Sesi.d.find(x => x[0] === 'OLD-L1');
+  assert.ok(se && se[6] === 'Aktif' && /Sesi lama/.test(se[7]));
+  assert.ok(sheets.Notifikasi.d.some(x => /masih memakai sesi lama/.test(x[3])));
+});
+t('mode Karyawan: pesanan online hanya diproses kasir dengan sesi aktif, nama dari sesi', () => {
+  setS('Mode', 'Karyawan'); ctx.CTX = {};
+  const no = pesan({ wa: '0813-1111-2222', nama: 'Pak Budi' }).no;
+  assert.strictEqual(post({ k: key, act: 'onl', no, st: 'Dibayar', m: 'TUNAI', dev, kasir: 'Dina' }).err, 'sesi', 'tanpa sesi ditolak');
+  const sesi = post({ k: key, act: 'login', nama: 'Rudi', pin: '2222', dev: { code: 'ONT', name: 'Tablet Online' } }).sesi; assert.ok(sesi);
+  assert.ok(post({ k: key, act: 'onl', no, st: 'Dibayar', m: 'TUNAI', dev, kasir: 'Nama Palsu', sesi }).ok);
+  assert.strictEqual(row('Transaksi', no)[4], 'Rudi', 'nama kasir diambil dari sesi, bukan dari kiriman');
+  assert.ok(post({ o: okey, t: tok, act: 'kick', sesi }).ok);
+  assert.strictEqual(post({ k: key, act: 'onl', no, st: 'Siap', dev, sesi }).err, 'sesi', 'setelah dikeluarkan ditolak');
+  setS('Mode', 'Sendiri'); ctx.CTX = {};
+});
 console.log(ok + ' uji backend lulus');

@@ -28,7 +28,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome')
     errs = []
     def page(w=400, h=860):
-        c = b.new_context(viewport={'width': w, 'height': h}); pg = c.new_page()
+        c = b.new_context(viewport={'width': w, 'height': h}, timezone_id='Asia/Jakarta'); pg = c.new_page()
         pg.on('pageerror', lambda e: errs.append(str(e))); return c, pg
     def dev(name):
         c, pg = page(); pg.goto(kasir_link(st['key'])); pg.fill('#nName', name); pg.click('#nGo')
@@ -85,7 +85,7 @@ with sync_playwright() as p:
     for pg in (A, B):
         pg.evaluate("""() => { const S = window.__kasir.state();
           for (let i = 0; i < 40; i++) { S.dev.seq++; const id = S.dev.code + '-' + String(S.dev.seq).padStart(4, '0');
-            const t = {id, tgl: new Date().toISOString().slice(0,10), jam: '12:00', dev: S.dev.name, kasir: 'Owner', ot: 'Bungkus', cust: '', m: 'QRIS', total: 1000 + i, bayar: 1000 + i,
+            const t = {id, tgl: RK.today(), jam: '12:00', dev: S.dev.name, kasir: 'Owner', ot: 'Bungkus', cust: '', m: 'QRIS', total: 1000 + i, bayar: 1000 + i,
               items: [{k: 'KRP', n: 'Kerupuk', h: 1000 + i, add: 0, lbl: [], note: '', q: 1}], st: 'OK'};
             S.trx.push(Object.assign({sync: false}, t)); S.q.push({kind: 'trx', eid: id, t}); } }""")
     end = time.time() + 150
@@ -138,7 +138,8 @@ with sync_playwright() as p:
     O.fill('#lgPin', '1234'); O.click('#lgGo'); O.wait_for_selector('#v-pantau.on', timeout=10000)
     O.wait_for_function("document.querySelector('#pBody .kpi.main b')", timeout=15000)
     exp = sum(r[8] for r in ctl()['trx'] if r[10] == 'OK')
-    ok(f'Pantau: omzet hari ini {rp(exp)} sama dengan Sheet', O.inner_text('#pBody .kpi.main b') == rp(exp))
+    got = O.inner_text('#pBody .kpi.main b')
+    ok(f'Pantau: omzet hari ini {rp(exp)} sama dengan Sheet (tampil {got})', got == rp(exp))
     ok('Pantau menampilkan kasir yang sedang masuk (Dina di HP Rudi)', 'Dina · HP Rudi' in O.inner_text('#pBody'))
     ctxX, X = page(); X.goto(link('owner.html', 'o', {'u': API + '/exec', 'o': st['key']})); X.fill('#lgPin', '1234'); X.click('#lgGo')
     X.wait_for_function("document.getElementById('lgWarn').textContent.length > 5", timeout=10000)
@@ -182,8 +183,8 @@ with sync_playwright() as p:
     ctl(set='Pesan online:Ya'); ctl(foto='AYG|https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/view?usp=sharing'); ctl(stok='TLR:3')
     sync(A); A.wait_for_selector('#tabOnl:not([hidden])', timeout=10000)
     ok('tab Online muncul di Kasir saat pesan online dinyalakan', A.is_visible('#tabOnl'))
-    ctxC, C = page(390, 844); C.goto(pesan_link()); C.wait_for_selector('#v-menu.on', timeout=10000)
-    ok('halaman pembeli: nama toko, foto dari link Drive', 'Warung Makan Contoh' in C.inner_text('#toko') and 'drive.google.com/thumbnail?id=1AbCdEfGhIjKlMnOpQrStUvWxYz012345' in C.inner_html('#grid'))
+    ctxC, C = page(390, 844); fotoReq = []; C.on('request', lambda r: fotoReq.append(r.url) if 'thumbnail' in r.url else None); C.goto(pesan_link()); C.wait_for_selector('#v-menu.on', timeout=10000)
+    ok('halaman pembeli: nama toko, foto dari link Drive', 'Warung Makan Contoh' in C.inner_text('#toko') and any('drive.google.com/thumbnail?id=1AbCdEfGhIjKlMnOpQrStUvWxYz012345' in u for u in fotoReq))
     C.click('button[data-k=NSG]'); C.click("#optDlg button[data-vi='0'][data-oj='1']"); C.click('[data-oq="1"]'); C.click('#optAdd')
     C.click('button[data-cat=Tambahan]'); C.click('button[data-k=TLR]')
     for i in range(4): C.click('[data-oq="1"]')

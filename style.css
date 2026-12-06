@@ -88,6 +88,14 @@ a.ghost{display:flex;align-items:center;justify-content:center;min-height:44px;b
 .toggle{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}.toggle button{min-width:76px}
 .toggle button[aria-pressed=true]{background:var(--tos);color:#fff;border-color:var(--tos)}
 .nlist .kv span{white-space:normal}
+.kv span b{white-space:normal;text-align:left}
 button.sm{min-height:34px;padding:0 10px;font-size:13px;margin-left:4px}
 button.ghost{background:transparent}
 .warnbox{background:#fff4e5;border:1px solid #f0b25a;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+.search .scan{min-width:64px}
+.disc{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}.disc button.sm{margin-left:0}.disc span{font-weight:700;color:var(--tos)}
+details.keluar{margin:12px 0;border:1px solid var(--line);border-radius:12px;padding:8px 12px}details.keluar summary{font-weight:700;cursor:pointer;min-height:32px;display:flex;align-items:center}
+.kbrow{border-bottom:1px dashed var(--line);padding:8px 0}.kbrow header{display:flex;justify-content:space-between;gap:8px}.kbrow .acts{margin-top:6px}
+.scanv{width:100%;max-height:52vh;border-radius:12px;background:#000;object-fit:cover}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#12263A;color:#fff;padding:10px 16px;border-radius:12px;z-index:60;font-weight:700;max-width:90vw;text-align:center}
+.warn.good{color:var(--ok)}

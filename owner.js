@@ -1,4 +1,4 @@
-/* Readyku Owner v1.3 - pantau penjualan, pesanan online, kasir aktif, notifikasi - readyku.id */
+/* Readyku Owner v1.4 - pantau penjualan, pesanan online, kasbon, kasir aktif, notifikasi - readyku.id */
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
@@ -75,12 +75,16 @@ function renderDash(d) {
   const bars = (rows, lab, val, fmt) => rows.length ? rows.map(r => `<div class="brow"><span>${esc(lab(r))}</span><div class="btrack"><i style="width:${Math.round(val(r) / mx(rows.map(val)) * 100)}%"></i></div><b>${fmt(r)}</b></div>`).join('') : '<p class="empty">Belum ada data.</p>';
   const cols = (vals, labs) => `<div class="cols">${vals.map((v, i) => `<div title="${esc(labs[i])}: ${rp(v)}"><i style="height:${Math.round(v / mx(vals) * 100)}%"></i><small>${esc(labs[i])}</small></div>`).join('')}</div>`;
   const tbl = (head, rows) => rows.length ? `<div class="scroll"><table><thead><tr>${head.map(x => `<th${/Omzet|Total|Selisih|Pesanan|Sisa/.test(x) ? ' class="r"' : ''}>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '<p class="empty">Belum ada data.</p>';
-  const met = [['Tunai', d.metode.TUNAI], ['QRIS', d.metode.QRIS], ['Transfer', d.metode.TRANSFER]];
+  const met = [['Tunai', d.metode.TUNAI], ['QRIS', d.metode.QRIS], ['Transfer', d.metode.TRANSFER]].concat(d.metode.KASBON ? [['Kasbon', d.metode.KASBON]] : []);
+  const kb = d.kasbon || { n: 0, sisa: 0 };
   const jamIdx = d.jam.map((v, i) => i).filter(i => i >= 6 || d.jam[i] > 0);
   const tgl = s => s.slice(8, 10) + '/' + s.slice(5, 7) + s.slice(10);
   const aktif = d.sesi.filter(s => s.hidup);
   $('pBody').innerHTML = `<div class="kpis">${K('Omzet', rp(d.omzet), 'main')}${K('Pesanan', d.n)}${K('Rata-rata per pesanan', rp(d.n ? d.omzet / d.n : 0))}${K('Dibatalkan', d.batal)}${K(d.to === rangeDates()[1] && dRange !== 'kemarin' ? 'Omzet bulan ini' : 'Omzet bulan itu s.d. ' + d.to.slice(8) + '/' + d.to.slice(5, 7), rp(d.bulanIni))}</div>
   <div class="pgrid">
+    ${d.diskonTanpaIzin ? `<div class="card"><h2>Perlu dicek</h2><p class="neg"><b>${d.diskonTanpaIzin} diskon</b> melewati batas tanpa persetujuan PIN. Lihat kolom Diskon disetujui di sheet Transaksi.</p></div>` : ''}
+    ${kb.n || (O.cfg && O.cfg.kasbon) ? `<div class="card"><h2>Kasbon belum lunas</h2><div class="kv"><span>${kb.n} pelanggan</span><b>${rp(kb.sisa)}</b></div><div id="kbOwn"></div>${kb.n ? '<button class="wide" id="kbLoad" style="margin-top:8px">Lihat daftar & catat pelunasan</button>' : ''}</div>` : ''}
+    ${d.diskon || d.keluar ? `<div class="card"><h2>Diskon & uang keluar laci</h2><div class="kv"><span>Diskon diberikan</span><b>${rp(d.diskon || 0)}</b></div><div class="kv"><span>Uang keluar dari laci</span><b>${rp(d.keluar || 0)}</b></div>${(d.keluarList || []).map(x => `<div class="kv"><span><small class="note">${esc(x.jam)} · ${esc(x.kasir)}${x.ok === 'TIDAK DISETUJUI' ? ' · <b class="neg">tanpa persetujuan</b>' : ''}</small><br>${esc(x.ket)}</span><b>${rp(x.rp)}</b></div>`).join('')}</div>` : ''}
     ${d.stokTipis.length ? `<div class="card"><h2>Stok perlu diisi</h2>${tbl(['Menu', 'Sisa'], d.stokTipis.map(s => `<tr><td>${esc(s.n)}</td><td class="r ${s.s <= 0 ? 'neg' : ''}">${s.s <= 0 ? 'Habis' : s.s}</td></tr>`))}</div>` : ''}
     <div class="card"><h2>Kasir sedang masuk</h2>${aktif.length ? aktif.map(s => `<div class="kv"><span>${esc(s.kasir)} · ${esc(s.dev)}</span><b>sejak ${esc(s.masuk)}</b></div>`).join('') : '<p class="empty">Tidak ada kasir yang sedang masuk.</p>'}</div>
     <div class="card"><h2>Cara bayar</h2>${bars(met, r => r[0], r => r[1], r => rp(r[1]))}</div>
@@ -96,6 +100,38 @@ function renderDash(d) {
   if (d.pushErr !== undefined) O.cfg.pushErr = d.pushErr;
   pushErr();
 }
+/* ---------------- kasbon ---------------- */
+async function loadKbOwner() {
+  const box = $('kbOwn'); if (!box) return; box.innerHTML = '<p class="note">Memuat…</p>';
+  try {
+    const list = (await get({ a: 'kasbon' })).d;
+    box.innerHTML = list.map(k => `<div class="kbrow"><header><b>${esc(k.nama)}</b><b>${rp(k.sisa)}</b></header><p class="note">${esc(k.id)} · ${esc(k.tgl)} · kasir ${esc(k.kasir)}${k.dibayar ? ' · dibayar ' + rp(k.dibayar) : ''}</p>
+      <div class="acts"><button data-okb="${esc(k.id)}">Catat pelunasan</button>${k.wa ? `<a class="ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(k.wa)}?text=${encodeURIComponent('Halo ' + k.nama + ', kasbon di ' + O.cfg.toko + ' sebesar ' + rp(k.sisa) + ' (' + k.id + '). Terima kasih.')}">Ingatkan via WA</a>` : ''}</div>
+      <div data-okbf="${esc(k.id)}" hidden><input inputmode="numeric" value="${k.sisa.toLocaleString('id-ID')}" aria-label="Jumlah dibayar" style="margin-top:6px">
+        <div class="seg" style="margin-top:6px"><button aria-pressed="false" data-okbm="TUNAI">Tunai</button><button aria-pressed="false" data-okbm="QRIS">QRIS</button><button aria-pressed="true" data-okbm="TRANSFER">Transfer</button></div>
+        <button class="primary" data-okby="${esc(k.id)}" style="margin-top:6px">Simpan pembayaran</button></div><p class="warn" data-okbmsg="${esc(k.id)}"></p></div>`).join('') || '<p class="empty">Tidak ada kasbon yang belum lunas.</p>';
+    if ($('kbLoad')) $('kbLoad').hidden = true;
+  } catch (e) { if (!gagal(e)) box.innerHTML = '<p class="empty">Gagal memuat kasbon.</p>'; }
+}
+async function lunasOwner(id) {
+  const f = document.querySelector(`[data-okbf="${CSS.escape(id)}"]`), m = document.querySelector(`[data-okbmsg="${CSS.escape(id)}"]`);
+  const jumlah = Number(String(f.querySelector('input').value).replace(/\D/g, '')), cara = (f.querySelector('[data-okbm][aria-pressed=true]') || {}).dataset.okbm || 'TRANSFER';
+  m.textContent = 'Menyimpan…';
+  try { const j = await post({ act: 'lunas', id, rp: jumlah, m: cara }); m.textContent = j.st === 'Lunas' ? 'Lunas.' : 'Tersimpan. Sisa ' + rp(j.sisa) + '.'; busy = false; await loadDash(); loadKbOwner(); }
+  catch (e) { if (!gagal(e)) m.textContent = e.message === 'jumlah' ? 'Jumlah melebihi sisa kasbon.' : 'Gagal menyimpan. Coba lagi.'; }
+}
+
+/* ---------------- QR meja ---------------- */
+function bukaQR(meja) {
+  const link = O.cfg && O.cfg.linkPesan;
+  if (!link) { $('qrMsg').textContent = 'Link Pesan Online belum ada. Di Google Sheet: Pesan online = Ya, lalu menu Readyku > Link Pesan Online.'; return; }
+  const n = Math.max(1, Math.min(60, Number($('qrN').value) || 1));
+  const isi = btoa(unescape(encodeURIComponent(JSON.stringify({ l: link, t: O.cfg.toko, n: meja ? n : 0 })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const w = window.open('qr.html#d=' + isi, '_blank');
+  if (w) { try { w.opener = null; } catch (e) {} }
+  $('qrMsg').textContent = w ? '' : 'Pop-up diblokir browser. Izinkan pop-up untuk situs ini.';
+}
+
 function pushErr() { const on = !!(O.cfg && O.cfg.pushErr); $('pushErr1').hidden = !on; $('pushErr2').hidden = !on; }
 
 /* ---------------- kasir aktif ---------------- */
@@ -121,14 +157,14 @@ async function loadOnl() {
   try {
     const list = (await get({ a: 'onl', semua: onlAll ? '1' : '0' })).d;
     $('onlList').innerHTML = list.length ? list.map(o => {
-      const pay = o.bayar === 'TUNAI' ? 'Bayar di tempat' : o.bayar === 'QRIS' ? 'QRIS' : 'Transfer';
+      const pay = o.bayar === 'TUNAI' ? (o.meja ? 'Bayar di kasir' : 'Bayar di tempat') : o.bayar === 'QRIS' ? 'QRIS' : 'Transfer', terima = o.meja ? 'Meja ' + o.meja + ' · makan di tempat' : (o.cara === 'Antar' ? 'Diantar ' : 'Diambil ') + o.ambil;
       const acts = o.st === 'Baru' ? `<button class="primary" data-ob="${esc(o.no)}" data-om="${o.bayar}">Sudah dibayar (${pay})</button><button data-os="Batal" data-on="${esc(o.no)}">Tolak</button>`
-        : o.st === 'Dibayar' ? `<button class="primary" data-os="Siap" data-on="${esc(o.no)}">Siap ${o.cara === 'Antar' ? 'diantar' : 'diambil'}</button><button data-os="Batal" data-on="${esc(o.no)}" data-pin="1">Batalkan</button>`
+        : o.st === 'Dibayar' ? `<button class="primary" data-os="Siap" data-on="${esc(o.no)}">Siap ${o.meja ? 'diantar ke meja' : o.cara === 'Antar' ? 'diantar' : 'diambil'}</button><button data-os="Batal" data-on="${esc(o.no)}" data-pin="1">Batalkan</button>`
         : o.st === 'Siap' ? `<button class="primary" data-os="Selesai" data-on="${esc(o.no)}">Selesai</button><button data-os="Batal" data-on="${esc(o.no)}" data-pin="1">Batalkan</button>` : '';
-      return `<div class="ocard"><header><b>${esc(o.nama)} · ${rp(o.total)}</b><span class="tag ${ST_TAG[o.st] || 'o'}">${esc(o.st)}</span></header>
-        <p class="note">${esc(o.no)} · masuk ${esc(o.w)} · ${esc(o.cara === 'Antar' ? 'Diantar' : 'Diambil')} ${esc(o.ambil)} · ${pay}${o.oleh ? ' · ' + esc(o.oleh) : ''}</p>
+      return `<div class="ocard"><header><b>${o.meja ? '<span class="tag g">Meja ' + esc(o.meja) + '</span> ' : ''}${esc(o.nama)} · ${rp(o.total)}</b><span class="tag ${ST_TAG[o.st] || 'o'}">${esc(o.st)}</span></header>
+        <p class="note">${esc(o.no)} · masuk ${esc(o.w)} · ${esc(terima)} · ${pay}${o.oleh ? ' · ' + esc(o.oleh) : ''}</p>
         <p style="margin:6px 0">${esc(o.pesanan)}</p>${o.cat ? `<p class="note">${esc(o.cat)}</p>` : ''}
-        <div class="acts">${acts}<a class="ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(o.wa)}">Chat pembeli</a></div>
+        <div class="acts">${acts}${o.wa ? `<a class="ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(o.wa)}">Chat pembeli</a>` : ''}</div>
         <div data-opin="${esc(o.no)}" hidden><input inputmode="numeric" type="password" placeholder="PIN owner/manager" style="margin-top:8px"><button class="wide" data-oy="${esc(o.no)}">Batalkan pesanan</button></div><p class="warn" data-omsg="${esc(o.no)}"></p></div>`;
     }).join('') : '<p class="empty">' + (onlAll ? 'Belum ada pesanan online.' : 'Tidak ada pesanan yang perlu diproses.') + '</p>';
   } catch (e) { if (!gagal(e)) $('onlList').innerHTML = '<p class="empty">Gagal memuat pesanan online.</p>'; }
@@ -140,14 +176,15 @@ async function onlSet(no, st, extra) {
 }
 
 /* ---------------- notifikasi ---------------- */
-const NAMA = { pesanan: 'Setiap pesanan masuk dari kasir', online: 'Pesanan online baru', stok: 'Stok menipis atau habis', batal: 'Pesanan dibatalkan', selisih: 'Selisih uang laci saat tutup', keamanan: 'Keamanan (PIN salah, kasir dikeluarkan, masuk ganda)' };
+const NAMA = { pesanan: 'Setiap pesanan masuk dari kasir', online: 'Pesanan online & pesanan dari meja', stok: 'Stok menipis atau habis', batal: 'Pesanan dibatalkan', selisih: 'Selisih laci saat tutup & uang keluar dari laci',
+  keamanan: 'Keamanan (PIN salah, kasir dikeluarkan, diskon/uang keluar tanpa izin)', kasbon: 'Kasbon baru & pelunasan', ringkasan: 'Ringkasan harian' };
 async function renderNotif() {
   const sub = await RK.currentSub();
   $('nOn').textContent = sub && O.notifOn ? 'Notifikasi menyala di HP ini' : 'Nyalakan notifikasi';
   $('nOn').disabled = !!(sub && O.notifOn);
   const owner = O.cfg.r === 'owner';
   $('nRole').textContent = owner ? 'Berlaku untuk semua HP owner dan manager.' : 'Hanya owner yang bisa mengubah pilihan ini.';
-  $('nSet').innerHTML = Object.keys(NAMA).map(k => `<div class="toggle"><span>${NAMA[k]}</span><button data-ns="${k}" aria-pressed="${!!O.cfg.notif[k]}" ${owner ? '' : 'disabled'}>${O.cfg.notif[k] ? 'Ya' : 'Tidak'}</button></div>`).join('');
+  $('nSet').innerHTML = Object.keys(NAMA).filter(k => O.cfg.notif[k] !== undefined).map(k => `<div class="toggle"><span>${NAMA[k]}${k === 'ringkasan' && O.cfg.jamRingkas !== undefined ? ' (jam ' + String(O.cfg.jamRingkas).padStart(2, '0') + '.00, atur di Setelan)' : ''}</span><button data-ns="${k}" aria-pressed="${!!O.cfg.notif[k]}" ${owner ? '' : 'disabled'}>${O.cfg.notif[k] ? 'Ya' : 'Tidak'}</button></div>`).join('');
   $('installBtn').hidden = !installEv; pushErr();
   try {
     const n = (await get({ a: 'notif', since: Date.now() - 3 * 864e5 })).n.reverse();
@@ -175,6 +212,12 @@ document.addEventListener('click', e => {
   else if (d.rg) { dRange = d.rg; document.querySelectorAll('#rangeSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('pUpd').textContent = 'Memuat…'; busy = false; loadDash(); }
   else if (d.of !== undefined) { onlAll = d.of === '1'; document.querySelectorAll('#onlSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); loadOnl(); }
   else if (d.kick) kick(d.kick, d.kn);
+  else if (b.id === 'kbLoad') loadKbOwner();
+  else if (d.okb) { b.hidden = true; document.querySelector(`[data-okbf="${CSS.escape(d.okb)}"]`).hidden = false; }
+  else if (d.okbm) b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  else if (d.okby) lunasOwner(d.okby);
+  else if (b.id === 'qrGo') bukaQR(true);
+  else if (b.id === 'qrToko') bukaQR(false);
   else if (d.ob) onlSet(d.ob, 'Dibayar', { m: d.om });
   else if (d.os) { if (d.pin) { document.querySelector(`[data-opin="${CSS.escape(d.on)}"]`).hidden = false; return; } onlSet(d.on, d.os); }
   else if (d.oy) onlSet(d.oy, 'Batal', { pin: document.querySelector(`[data-opin="${CSS.escape(d.oy)}"] input`).value });

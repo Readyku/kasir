@@ -70,7 +70,7 @@
   <div class="banner" id="demoBanner" hidden>Mode contoh: pesanan hanya tersimpan di perangkat ini dan tidak dikirim ke mana pun.</div>
   <div class="sell">
     <div>
-      <div class="search"><input id="q" type="search" placeholder="Cari menu…" aria-label="Cari menu" autocomplete="off"></div>
+      <div class="search"><input id="q" type="search" placeholder="Cari menu atau ketik/scan barcode…" aria-label="Cari menu atau barcode" autocomplete="off" enterkeyhint="search"><button id="scanBtn" class="scan" aria-label="Scan barcode dengan kamera">Scan</button></div>
       <div class="cats" id="cats"></div>
       <div class="grid" id="grid"></div>
     </div>
@@ -80,10 +80,13 @@
       <div class="seg two" id="otype"><button aria-pressed="true" data-o="Makan di sini">Makan di sini</button><button aria-pressed="false" data-o="Bungkus">Bungkus</button></div>
       <input id="cust" placeholder="Nama / no. meja (opsional)" aria-label="Nama atau nomor meja" style="margin-bottom:6px">
       <div id="cart"></div>
+      <div class="disc" id="discRow" hidden><button class="ghost sm" id="discBtn">+ Diskon</button><span id="discTxt"></span></div>
       <div class="total"><span>Total</span><strong id="tot">Rp0</strong></div>
-      <div class="seg" id="pay"><button aria-pressed="true" data-m="TUNAI">Tunai</button><button aria-pressed="false" data-m="QRIS">QRIS</button><button aria-pressed="false" data-m="TRANSFER">Transfer</button></div>
+      <div class="seg" id="pay"><button aria-pressed="true" data-m="TUNAI">Tunai</button><button aria-pressed="false" data-m="QRIS">QRIS</button><button aria-pressed="false" data-m="TRANSFER">Transfer</button><button aria-pressed="false" data-m="KASBON" id="payKasbon" hidden>Kasbon</button></div>
       <div id="cashBox"><label for="cash" class="note">Uang diterima</label><input id="cash" inputmode="numeric" placeholder="0" autocomplete="off"><div class="quick" id="quick"></div><div class="change"><span>Kembalian</span><strong id="chg">Rp0</strong></div></div>
       <p class="note" id="nonCash" hidden>Pembeli scan QRIS / transfer. Cek notifikasi uang masuk, lalu simpan.</p>
+      <div id="kbBox" hidden><p class="note">Pelanggan bayar nanti. Isi nama pelanggan di atas (wajib) dan nomor WA bila ada. Tercatat di daftar Kasbon.</p>
+        <input id="kbWa" inputmode="tel" placeholder="Nomor WA pelanggan (opsional)" aria-label="Nomor WA pelanggan" style="margin-top:6px"></div>
       <p class="warn" id="payWarn"></p>
       <button class="primary" id="save" disabled>Simpan pesanan</button>
     </div>
@@ -100,11 +103,20 @@
   <div class="card"><h2>Pesanan hari ini di perangkat ini</h2>
   <p class="note">Batal butuh PIN owner atau manager, perlu internet, dan tetap tercatat sebagai BATAL.</p>
   <div class="scroll" id="hist"></div></div>
+  <div class="card" id="kbCard" hidden style="margin-top:12px"><h2>Kasbon belum lunas</h2>
+  <p class="note">Catat di sini saat pelanggan membayar kasbon. Pembayaran tunai ikut dihitung di laci shift ini.</p>
+  <div id="kbList"><p class="empty">Memuat…</p></div></div>
 </section>
 
 <section class="view" id="v-tutup">
   <div class="two">
     <div class="card"><h2 id="tutupH">Tutup shift</h2><div id="sum"></div>
+      <details class="keluar" id="klBox"><summary>Uang keluar dari laci</summary>
+        <p class="note" id="klNote">Untuk belanja kecil (galon, es batu, plastik). Tercatat dan mengurangi uang yang seharusnya ada di laci.</p>
+        <input id="klKet" placeholder="Untuk apa (mis. beli galon)" aria-label="Keterangan uang keluar" maxlength="120">
+        <input id="klRp" inputmode="numeric" placeholder="Jumlah" aria-label="Jumlah uang keluar" style="margin-top:6px">
+        <input id="klPin" inputmode="numeric" type="password" autocomplete="off" placeholder="PIN owner/manager" aria-label="PIN owner atau manager" style="margin-top:6px" hidden>
+        <button class="wide" id="klGo" style="margin-top:6px">Catat uang keluar</button><p class="warn" id="klMsg"></p><div id="klList"></div></details>
       <label for="laci" class="note" style="display:block;margin-top:10px">Uang di laci saat ini (hitung dulu)</label>
       <input id="laci" inputmode="numeric" placeholder="0" autocomplete="off"><p class="warn" id="laciWarn"></p>
       <button class="primary" id="close">Tutup dan buat ringkasan</button></div>
@@ -120,6 +132,13 @@
     <div class="card"><h2>Pasang seperti aplikasi</h2>
       <p class="note" id="installTxt">Android (Chrome): ketuk menu titik tiga, lalu Tambahkan ke layar utama / Instal aplikasi. iPhone (Safari): ketuk Bagikan, lalu Tambah ke Layar Utama.</p>
       <button class="wide" id="installBtn" hidden>Pasang Kasir di layar utama</button>
+      <h2 style="margin-top:16px">Printer struk Bluetooth</h2>
+      <p class="note" id="prTxt">Printer thermal 58 mm / 80 mm. Bisa di Chrome Android dan Chrome laptop.</p>
+      <div class="seg two" id="prW"><button aria-pressed="true" data-pw="32">Kertas 58 mm</button><button aria-pressed="false" data-pw="48">Kertas 80 mm</button></div>
+      <div class="toggle" style="margin:6px 0"><span>Cetak otomatis setiap simpan pesanan</span><button id="prAuto" aria-pressed="false">Tidak</button></div>
+      <button class="wide" id="prGo">Sambungkan printer</button>
+      <button class="wide" id="prTest" hidden>Tes cetak</button>
+      <p class="warn" id="prMsg"></p>
       <h2 style="margin-top:16px">Notifikasi di perangkat ini</h2>
       <p class="note" id="notifTxt">Bunyi notifikasi saat ada pesanan online atau stok habis.</p>
       <button class="wide" id="notifBtn">Nyalakan notifikasi</button>
@@ -128,7 +147,7 @@
       <button class="wide" id="renameBtn">Ganti nama perangkat</button>
       <button class="wide" id="unlinkBtn">Putuskan perangkat dari toko</button>
       <p class="warn" id="ownMsg"></p>
-      <p class="note" style="margin-top:12px">Kasir Readyku v1.3 · readyku.id</p></div>
+      <p class="note" style="margin-top:12px">Kasir Readyku v1.4 · readyku.id</p></div>
   </div>
 </section>
 </main>
@@ -141,6 +160,7 @@
   <button class="primary" id="newTrx">Pesanan baru</button>
 </div></div>
 <script src="lib.js"></script>
+<script src="printer.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

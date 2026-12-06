@@ -57,7 +57,7 @@
 
 <section class="view" id="v-pantau">
   <div class="pbar"><div class="seg four" id="rangeSeg"><button aria-pressed="true" data-rg="hari">Hari ini</button><button aria-pressed="false" data-rg="kemarin">Kemarin</button><button aria-pressed="false" data-rg="7">7 hari</button><button aria-pressed="false" data-rg="bulan">Bulan ini</button></div><p class="note" id="pUpd">Memuat…</p></div>
-  <div class="warnbox" id="pushErr1" hidden>Notifikasi belum bisa dikirim karena izin Google belum lengkap. Di Google Sheet toko, buka menu <b>Readyku &gt; Izinkan &amp; tes notifikasi</b>, lalu centang semua izin (termasuk &quot;terhubung ke layanan eksternal&quot;).</div>
+  <div class="warnbox" id="pushErr1" hidden>Notifikasi belum bisa dikirim karena izin Google belum lengkap. Dari laptop, buka Google Sheet toko &gt; menu <b>Readyku &gt; Izinkan &amp; tes notifikasi</b> (atau Extensions &gt; Apps Script, lalu klik <b>Run</b>), dan centang <b>semua</b> izin.</div>
   <div class="banner" id="notifBanner" hidden>Notifikasi belum menyala di HP ini. <button class="chip" style="background:var(--tos);margin-left:6px" data-v="notif">Nyalakan</button></div>
   <div id="pBody"><p class="empty">Memuat data penjualan…</p></div>
 </section>
@@ -67,6 +67,12 @@
     <div class="seg two" id="onlSeg" style="margin-top:8px"><button aria-pressed="true" data-of="0">Perlu diproses</button><button aria-pressed="false" data-of="1">Semua (300 terakhir)</button></div>
     <p class="note" id="linkPesan"></p>
     <div id="onlList" style="margin-top:10px"><p class="empty">Memuat…</p></div></div>
+  <div class="card" style="margin-top:12px"><h2>QR untuk meja</h2>
+    <p class="note">Tempel di setiap meja. Pembeli scan, pilih menu, dan pesanan masuk ke kasir dengan nomor mejanya. Pembeli bisa bayar di kasir atau lewat QRIS/transfer.</p>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><label class="note" for="qrN">Jumlah meja</label><input id="qrN" inputmode="numeric" value="10" style="max-width:90px"></div>
+    <button class="primary" id="qrGo" style="margin-top:8px">Buat QR meja siap cetak</button>
+    <button class="wide" id="qrToko">Buat QR pesan online (untuk etalase / Instagram)</button>
+    <p class="warn" id="qrMsg"></p></div>
 </section>
 
 <section class="view" id="v-kasir">
@@ -80,7 +86,7 @@
   <div class="two">
     <div class="card"><h2>Notifikasi di HP ini</h2>
       <p class="note" id="nTxt">Dapat notifikasi walau aplikasi sedang ditutup.</p>
-      <div class="warnbox" id="pushErr2" hidden>Notifikasi belum bisa dikirim karena izin Google belum lengkap. Di Google Sheet toko, buka menu <b>Readyku &gt; Izinkan &amp; tes notifikasi</b>, lalu centang semua izin (termasuk &quot;terhubung ke layanan eksternal&quot;).</div>
+      <div class="warnbox" id="pushErr2" hidden>Notifikasi belum bisa dikirim karena izin Google belum lengkap. Dari laptop, buka Google Sheet toko &gt; menu <b>Readyku &gt; Izinkan &amp; tes notifikasi</b> (atau Extensions &gt; Apps Script, lalu klik <b>Run</b>), dan centang <b>semua</b> izin.</div>
       <button class="primary" id="nOn" style="margin-top:10px">Nyalakan notifikasi</button>
       <h2 style="margin-top:16px">Kirim notifikasi untuk</h2>
       <p class="note" id="nRole"></p>
@@ -88,7 +94,7 @@
       <h2 style="margin-top:16px">Perangkat ini</h2>
       <button class="wide" id="installBtn" hidden>Pasang di layar utama</button>
       <button class="wide" id="logout">Keluar dari aplikasi Owner</button>
-      <p class="note" style="margin-top:12px">Readyku Owner v1.3 · readyku.id</p></div>
+      <p class="note" style="margin-top:12px">Readyku Owner v1.4 · readyku.id</p></div>
     <div class="card"><h2>Notifikasi terakhir</h2><div class="nlist" id="nList"><p class="empty">Memuat…</p></div></div>
   </div>
 </section>

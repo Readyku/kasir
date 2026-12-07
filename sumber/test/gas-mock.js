@@ -69,13 +69,27 @@ function load(opts = {}) {
       computeDigest: (alg, s) => Array.from(crypto.createHash('sha256').update(s, 'utf8').digest()).map(b => (b > 127 ? b - 256 : b))
     },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ text: s, setMimeType() { return this; } }) },
-    HtmlService: { createHtmlOutput: s => ({ html: s, setWidth() { return this; }, setHeight() { return this; } }) },
+    HtmlService: { createHtmlOutput: s => ({ html: s, setWidth() { return this; }, setHeight() { return this; }, setTitle() { return this; }, addMetaTag() { return this; } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (props.has(k) ? props.get(k) : null), setProperty: (k, v) => props.set(k, String(v)), deleteProperty: k => props.delete(k), getKeys: () => [...props.keys()] }) },
     CacheService: { getScriptCache: () => ({ get: k => { const e = cache.get(k); return e && e.t > Date.now() ? e.v : null; }, put: (k, v, s = 600) => cache.set(k, { v: String(v), t: Date.now() + s * 1000 }), remove: k => cache.delete(k) }) },
     Session: { getEffectiveUser: () => ({ getEmail: () => (opts.email === undefined ? 'pemilik@gmail.com' : opts.email) }) },
-    UrlFetchApp: { fetchAll: reqs => { if (opts.fetchThrow) throw new Error(opts.fetchThrow); return reqs.map(r => { opts.fetched.push(r); const c = opts.pushCode ? opts.pushCode(r) : 201; return { getResponseCode: () => c }; }); } },
+    UrlFetchApp: { fetch: (url, o = {}) => {   // tiruan Apps Script API (versions, deployments) untuk uji pasang otomatis
+        (opts.apiCalls = opts.apiCalls || []).push([(o.method || 'get').toLowerCase(), url.replace(/^.*\/projects\/[^/]+/, '')]);
+        const r = (code, body) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(body) });
+        const A = opts.api = opts.api || { on: true, ver: 0, deps: [{ deploymentId: 'HEADID', deploymentConfig: { scriptId: 'SCRIPTID', manifestFileName: 'appsscript' }, entryPoints: [{ entryPointType: 'WEB_APP', webApp: { url: 'https://script.google.com/macros/s/HEADID/dev' } }] }] };
+        if (!A.on) return r(403, { error: { code: 403, message: 'User has not enabled the Apps Script API. Enable it by visiting https://script.google.com/home/usersettings then retry.' } });
+        const path = url.replace(/^.*\/projects\/[^/]+/, ''), m = (o.method || 'get').toLowerCase(), body = o.payload ? JSON.parse(o.payload) : {};
+        const web = id => [{ entryPointType: 'WEB_APP', webApp: { url: 'https://script.google.com/macros/s/' + id + '/exec' } }];
+        if (path === '/deployments' && m === 'get') return r(200, { deployments: A.deps });
+        if (path === '/versions' && m === 'post') return r(200, { versionNumber: ++A.ver });
+        if (path === '/deployments' && m === 'post') { const id = 'AKfycbBARU' + A.deps.length, d = { deploymentId: id, deploymentConfig: body, entryPoints: web(id) }; A.deps.push(d); return r(200, d); }
+        const pm = path.match(/^\/deployments\/(.+)$/);
+        if (pm && m === 'put') { const d = A.deps.find(x => x.deploymentId === pm[1]); if (!d) return r(404, { error: { message: 'not found' } }); d.deploymentConfig = body.deploymentConfig; d.entryPoints = web(d.deploymentId); return r(200, d); }
+        return r(400, { error: { message: 'bad request' } });
+      },
+      fetchAll: reqs => { if (opts.fetchThrow) throw new Error(opts.fetchThrow); return reqs.map(r => { opts.fetched.push(r); const c = opts.pushCode ? opts.pushCode(r) : 201; return { getResponseCode: () => c }; }); } },
     BigInt,
-    ScriptApp: { AuthMode: { FULL: 'FULL' }, requireAllScopes: () => { opts.izinDiminta = (opts.izinDiminta || 0) + 1; }, getService: () => ({ getUrl: () => opts.url || 'https://script.google.com/macros/s/TES/exec' }),
+    ScriptApp: { AuthMode: { FULL: 'FULL' }, getScriptId: () => 'SCRIPTID', getOAuthToken: () => 'TOKEN', requireAllScopes: () => { opts.izinDiminta = (opts.izinDiminta || 0) + 1; }, getService: () => ({ getUrl: () => opts.url || 'https://script.google.com/macros/s/TES/exec' }),
       getProjectTriggers: () => { if (opts.triggerThrow) throw new Error('Exception: You do not have permission to call ScriptApp.getProjectTriggers. Required permissions: https://www.googleapis.com/auth/script.scriptapp'); return (opts.triggers = opts.triggers || []).map(h => ({ getHandlerFunction: () => h })); },
       newTrigger: h => { const c = { timeBased: () => c, everyHours: () => c, create: () => { (opts.triggers = opts.triggers || []).push(h); return c; } }; return c; } },
     Date

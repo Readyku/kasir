@@ -1,4 +1,4 @@
-/* Readyku Pesan Online v1.4 - halaman pesan untuk pembeli (termasuk QR meja) - readyku.id */
+/* Readyku Pesan Online v1.5 - halaman pesan untuk pembeli (termasuk QR meja) - readyku.id */
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
@@ -31,10 +31,32 @@ async function load() {
     rapikan(); $('myBtn').hidden = !st().my.length;
     // buang isi keranjang yang sudah tidak dijual
     st().cart = st().cart.filter(c => T.menu.some(m => m.k === c.k)); save();
+    T.menu.forEach(m => { if (/^img:/.test(m.f || '')) { m.fr = m.f; m.f = fotoLokal(m.fr); } });
+    if (/^img:/.test(T.qris || '')) { T.qrisRef = T.qris; T.qris = fotoLokal(T.qrisRef) || T.qris; }
     renderMenu(); show('menu');
+    gambar();
   } catch (e) {
     err(e.message === 'kunci' ? 'Link pesan tidak berlaku' : 'Gagal memuat menu', e.message === 'kunci' ? 'Minta link terbaru ke toko.' : 'Periksa internet, lalu muat ulang halaman ini.');
   }
+}
+
+const IMGP = {};
+const fotoLokal = r => { try { return localStorage.getItem('rkImg:' + r) || IMGP[r] || ''; } catch (e) { return IMGP[r] || ''; } };
+/* Foto menu & QRIS yang diunggah dari aplikasi Owner disimpan di Google Sheet toko (img:...). Diambil sekali lalu disimpan di HP ini. */
+async function gambar() {
+  const refs = T.menu.map(m => m.fr).concat(T.qrisRef || []).filter(Boolean);
+  try { Object.keys(localStorage).forEach(k => { if (k.startsWith('rkImg:') && !refs.includes(k.slice(6))) localStorage.removeItem(k); }); } catch (e) {}   // foto lama yang sudah diganti
+  const perlu = refs.filter(r => !fotoLokal(r));
+  for (let i = 0; i < perlu.length; i += 8) {
+    try {
+      const d = (await RK.get(conn.u, { p: conn.p, a: 'img', ids: perlu.slice(i, i + 8).join(',') })).d;
+      Object.keys(d).forEach(r => { IMGP[r] = d[r]; try { localStorage.setItem('rkImg:' + r, d[r]); } catch (e) {} });
+    } catch (e) { break; }
+  }
+  if (!perlu.length) return;
+  T.menu.forEach(m => { if (m.fr) m.f = fotoLokal(m.fr); });
+  if (T.qrisRef) T.qris = fotoLokal(T.qrisRef) || T.qris;
+  if (document.getElementById('v-menu').classList.contains('on')) renderMenu();
 }
 
 /* Riwayat di HP ini saja: pesanan yang sudah selesai/batal lebih dari 12 jam, atau lewat 2 hari dari tanggal ambil, dihapus. */
@@ -138,7 +160,7 @@ function waText(o) {
   return `Halo ${T.nama}, saya ${st().nama || (o.meja ? 'dari Meja ' + o.meja : '')}. Pesanan ${o.no}:\n${o.pesanan.split('; ').join('\n')}\nTotal ${rp(o.total)}\n${o.meja ? 'Makan di tempat, Meja ' + o.meja : (o.cara === 'Antar' ? 'Diantar' : 'Diambil') + ': ' + o.ambil}\nBayar: ${o.bayar === 'TUNAI' ? 'di tempat' : o.bayar === 'QRIS' ? 'QRIS (bukti bayar terlampir)' : 'transfer (bukti bayar terlampir)'}`;
 }
 function done(o) {
-  const pay = o.bayar === 'QRIS' ? `<p>Scan QRIS di bawah, bayar <b>${rp(o.total)}</b>, lalu kirim bukti bayar lewat WhatsApp.</p><img class="qris" src="${esc(T.qris)}" alt="QRIS ${esc(T.nama)}" referrerpolicy="no-referrer">`
+  const pay = o.bayar === 'QRIS' ? `<p>Scan QRIS di bawah, bayar <b>${rp(o.total)}</b>, lalu kirim bukti bayar lewat WhatsApp.</p>${(T.qrisRef ? fotoLokal(T.qrisRef) : T.qris) ? `<img class="qris" src="${esc(T.qrisRef ? fotoLokal(T.qrisRef) : T.qris)}" alt="QRIS ${esc(T.nama)}" referrerpolicy="no-referrer">` : '<p class="note">Gambar QRIS belum termuat. Minta QRIS lewat WhatsApp toko.</p>'}`
     : o.bayar === 'TRANSFER' ? `<p>Transfer <b>${rp(o.total)}</b> ke rekening berikut, lalu kirim bukti bayar lewat WhatsApp.</p><div class="copy"><code id="rek">${esc(T.rek)}</code><button id="cpRek">Salin</button></div>`
     : o.meja ? `<p>Bayar <b>${rp(o.total)}</b> di kasir. Sebutkan nomor pesanan atau Meja ${esc(o.meja)}. Pesanan diantar ke mejamu.</p>`
     : `<p>Bayar <b>${rp(o.total)}</b> saat ${o.cara === 'Antar' ? 'pesanan diantar' : 'mengambil pesanan'}.</p>`;

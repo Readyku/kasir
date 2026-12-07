@@ -1,4 +1,4 @@
-/* Readyku Owner v1.4 - pantau penjualan, pesanan online, kasbon, kasir aktif, notifikasi - readyku.id */
+/* Readyku Owner v1.5 - pantau penjualan, pesanan online, kasbon, kasir aktif, notifikasi, atur toko - readyku.id */
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
@@ -26,6 +26,7 @@ function show(v) {
   if (v === 'online') loadOnl();
   if (v === 'kasir') { if (lastDash) renderSes(lastDash.sesi); loadDash(); }
   if (v === 'notif') renderNotif();
+  if (v === 'atur') loadAtur();
 }
 function route() {
   const main = !!(O.conn && O.t && O.cfg);
@@ -34,9 +35,9 @@ function route() {
   $('who').hidden = !main; $('who').textContent = O.cfg ? (O.cfg.r === 'owner' ? 'Owner' : 'Manager: ' + O.cfg.n) : '';
   if (!O.conn) return show('welcome');
   if (!O.t || !O.cfg) return show('login');
-  if (lic && !lic.ok) { $('licMsg').textContent = lic.msg; return show('lic'); }
+  if (lic && !lic.ok) { $('licMsg').textContent = lic.msg; const own = O.cfg.r === 'owner'; $('licIsi').hidden = !own; $('licMgr').hidden = own; return show('lic'); }
   $('tabOnl').hidden = !O.cfg.onl;
-  show(['pantau', 'online', 'kasir', 'notif'].includes(view) ? view : 'pantau');
+  show(['pantau', 'online', 'kasir', 'notif', 'atur'].includes(view) ? view : 'pantau');
 }
 async function checkLic() { lic = O.cfg ? await RK.checkLic(O.cfg.lic) : null; route(); }
 async function refreshCfg() {
@@ -124,7 +125,7 @@ async function lunasOwner(id) {
 /* ---------------- QR meja ---------------- */
 function bukaQR(meja) {
   const link = O.cfg && O.cfg.linkPesan;
-  if (!link) { $('qrMsg').textContent = 'Link Pesan Online belum ada. Di Google Sheet: Pesan online = Ya, lalu menu Readyku > Link Pesan Online.'; return; }
+  if (!link) { $('qrMsg').textContent = 'Pesan online belum dinyalakan. Buka tab Atur > Pembayaran & pesan online, nyalakan Pesan online, lalu simpan.'; return; }
   const n = Math.max(1, Math.min(60, Number($('qrN').value) || 1));
   const isi = btoa(unescape(encodeURIComponent(JSON.stringify({ l: link, t: O.cfg.toko, n: meja ? n : 0 })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const w = window.open('qr.html#d=' + isi, '_blank');
@@ -187,7 +188,7 @@ async function renderNotif() {
   $('nOn').disabled = !!(sub && O.notifOn);
   const owner = O.cfg.r === 'owner';
   $('nRole').textContent = owner ? 'Berlaku untuk semua HP owner dan manager.' : 'Hanya owner yang bisa mengubah pilihan ini.';
-  $('nSet').innerHTML = Object.keys(NAMA).filter(k => O.cfg.notif[k] !== undefined).map(k => `<div class="toggle"><span>${NAMA[k]}${k === 'ringkasan' && O.cfg.jamRingkas !== undefined ? ' (jam ' + String(O.cfg.jamRingkas).padStart(2, '0') + '.00, atur di Setelan)' : ''}</span><button data-ns="${k}" aria-pressed="${!!O.cfg.notif[k]}" ${owner ? '' : 'disabled'}>${O.cfg.notif[k] ? 'Ya' : 'Tidak'}</button></div>`).join('');
+  $('nSet').innerHTML = Object.keys(NAMA).filter(k => O.cfg.notif[k] !== undefined).map(k => `<div class="toggle"><span>${NAMA[k]}${k === 'ringkasan' && O.cfg.jamRingkas !== undefined ? ' (jam ' + String(O.cfg.jamRingkas).padStart(2, '0') + '.00, ubah di tab Atur)' : ''}</span><button data-ns="${k}" aria-pressed="${!!O.cfg.notif[k]}" ${owner ? '' : 'disabled'}>${O.cfg.notif[k] ? 'Ya' : 'Tidak'}</button></div>`).join('');
   $('installBtn').hidden = !installEv; pushErr();
   try {
     const n = (await get({ a: 'notif', since: Date.now() - 3 * 864e5 })).n.reverse();
@@ -208,9 +209,289 @@ async function notifOn() {
   renderNotif();
 }
 
+/* ---------------- atur toko ---------------- */
+// Semua pengaturan toko dari HP: menu & harga, kasir & PIN, pembayaran, aturan kasir. Owner tidak perlu membuka Google Sheet.
+let A = null, aturBusy = false, ed = null, edFoto, contohArm = false;
+const IMG = {}, openSec = new Set(['menu']);
+const ya = v => /^(ya|y|1|true)$/i.test(String(v));
+const SALAH = { angka: 'isi angka dalam batas yang benar', wa: 'nomor WA belum benar (contoh 0812xxxx)', kosong: 'tidak boleh kosong', panjang: 'terlalu panjang', format: 'pilihan tidak dikenal',
+  nama: 'Nama wajib diisi.', harga: 'Harga belum benar.', namasama: 'Nama ini sudah dipakai.', barcodesama: 'Barcode ini sudah dipakai menu lain.', gambar: 'File bukan gambar.', besar: 'Gambar terlalu besar.',
+  pinformat: 'PIN harus 4 sampai 8 angka.', pinsama: 'PIN ini sudah dipakai orang lain (atau sama dengan PIN owner). Pilih PIN lain.', pin: 'PIN lama salah.', terkunci: 'Terlalu banyak PIN salah. Coba lagi 15 menit lagi.',
+  hak: 'Hanya owner yang bisa mengubah ini.', hilang: 'Data sudah berubah. Tutup lalu buka lagi.', sibuk: 'Sedang sibuk. Coba lagi sebentar.' };
+const salah = e => SALAH[e && e.message] || 'Gagal menyimpan. Periksa internet lalu coba lagi.';
+async function loadAtur() {
+  if (aturBusy) return; aturBusy = true;
+  if (!A) $('aturBody').innerHTML = '<p class="empty">Memuat…</p>';
+  try { A = (await get({ a: 'atur' })).d; renderAtur(); muatGambar(); }
+  catch (e) { if (!gagal(e)) $('aturBody').innerHTML = '<p class="empty">Gagal memuat. Periksa internet lalu buka tab ini lagi.</p>'; }
+  finally { aturBusy = false; }
+}
+async function muatGambar() {
+  const refs = (A.menu || []).map(m => m.f).concat(A.qris || []).filter(f => /^img:/.test(f) && !IMG[f]);
+  for (let i = 0; i < refs.length; i += 10) {
+    try { Object.assign(IMG, (await get({ a: 'img', ids: refs.slice(i, i + 10).join(',') })).d); } catch (e) { return; }
+  }
+  if (refs.length && view === 'atur' && !$('edOv').classList.contains('on')) renderAtur();
+}
+const fotoSrc = f => /^img:/.test(f || '') ? IMG[f] || '' : f || '';
+const thumb = (f, n, cls) => { const src = fotoSrc(f); return `<span class="mph${cls ? ' ' + cls : ''}">${src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">` : esc(String(n || '?').slice(0, 1).toUpperCase())}</span>`; };
+function renderAtur() {
+  const owner = A.r === 'owner', S = A.set || {};
+  const fld = (k, label, o = {}) => `<label class="fld"><span>${label}</span><input data-set="${esc(k)}" value="${esc(S[k] === undefined ? '' : String(S[k]))}"${o.num ? ' inputmode="numeric"' : ''}${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>${o.help ? `<small class="note">${o.help}</small>` : ''}<small class="warn" data-err="${esc(k)}"></small></label>`;
+  const tog = (k, label, help) => `<div class="toggle"><span>${label}${help ? `<br><small class="note">${help}</small>` : ''}</span><button data-tog="${esc(k)}" aria-pressed="${ya(S[k])}">${ya(S[k]) ? 'Ya' : 'Tidak'}</button></div>`;
+  const simpan = id => `<button class="primary" data-simpan="${id}" style="margin-top:10px">Simpan</button><p class="warn" data-msg="${id}"></p>`;
+  const sec = (id, judul, sub, isi) => `<details class="ac" data-sec="${id}"${openSec.has(id) ? ' open' : ''}><summary><span><b>${judul}</b>${sub ? `<small class="note">${sub}</small>` : ''}</span></summary><div class="acb">${isi}</div></details>`;
+  const kat = {}; A.menu.forEach(m => (kat[m.c || 'Lainnya'] = kat[m.c || 'Lainnya'] || []).push(m));
+  const q = ($('mCari') && $('mCari').value || '').trim().toLowerCase();
+  const daftar = Object.keys(kat).map(c => {
+    const rows = kat[c].filter(m => !q || m.n.toLowerCase().includes(q) || (m.b || '').includes(q));
+    return rows.length ? `<h3 class="kat">${esc(c)}</h3>` + rows.map(m => {
+      const tags = [m.s !== '' ? (m.s <= 0 ? '<span class="tag r">Habis</span>' : `<span class="tag">Stok ${m.s}</span>`) : '', m.aktif ? '' : '<span class="tag r">Tidak dijual</span>', m.aktif && !m.ol && S['Pesan online'] !== 'Tidak' ? '<span class="tag">Tidak tampil online</span>' : ''].join(' ');
+      return `<button class="mrow" data-medit="${esc(m.k)}">${thumb(m.f, m.n)}<span class="mn"><b>${esc(m.n)}</b><small class="note">${m.p1 ? esc(m.p1) + ': ' + esc(m.i1) : ''} ${tags}</small></span><b class="mh">${rp(m.h)}</b></button>`;
+    }).join('') : '';
+  }).join('') || `<p class="empty">${q ? 'Tidak ada menu yang cocok.' : 'Belum ada menu. Ketuk Tambah menu.'}</p>`;
+  const menu = sec('menu', 'Menu & harga', A.menu.length + ' menu · foto, stok, pilihan, barcode',
+    `<div class="mtools"><input id="mCari" placeholder="Cari menu" aria-label="Cari menu" value="${esc(q)}"><button class="primary" data-medit="">+ Tambah menu</button></div><div id="mList">${daftar}</div>`);
+  let html = '';
+  if (owner && A.contoh) html += `<div class="card contoh"><h2>Masih ada data contoh</h2><p class="note">Menu contoh (Ayam geprek, Es teh, dst.) dan kasir contoh (Dina, Rudi, Sari). Hapus supaya aplikasi hanya berisi data toko Anda. Menu yang harganya sudah Anda ubah tidak ikut terhapus.</p><button class="wide" id="contohHapus">${contohArm ? 'Ketuk sekali lagi untuk menghapus' : 'Hapus menu & kasir contoh'}</button><p class="warn" data-msg="contoh"></p></div>`;
+  html += menu;
+  if (!owner) { $('aturBody').innerHTML = html + '<p class="note" style="margin-top:12px">Manager bisa mengubah menu, harga, dan stok. Bagian lain hanya bisa diubah owner.</p>'; return; }
+  const karyawan = S['Mode'] === 'Karyawan';
+  html += sec('kasir', 'Kasir & PIN', (A.kasir.filter(k => k.aktif).length) + ' orang · ' + (karyawan ? 'kasir masuk pakai PIN' : 'mode Saya sendiri'),
+    `${karyawan ? '' : '<p class="warnbox">Mode sekarang <b>Saya sendiri</b>: aplikasi kasir tidak meminta nama & PIN. Kalau ada karyawan, ubah di bagian Toko. PIN manager tetap dipakai untuk menyetujui diskon & uang keluar.</p>'}
+    ${A.kasir.map(k => `<button class="mrow" data-kedit="${esc(k.n)}">${thumb('', k.n)}<span class="mn"><b>${esc(k.n)}</b><small class="note">${k.mgr ? 'Manager' : 'Kasir'}${k.aktif ? '' : ' · <span class="tag r">Nonaktif</span>'}</small></span><span class="tag">Ubah</span></button>`).join('') || '<p class="empty">Belum ada kasir.</p>'}
+    <button class="wide" data-kedit="">+ Tambah kasir</button>
+    <button class="primary" id="pasangKasir" style="margin-top:10px">Pasang aplikasi kasir di HP/tablet (QR)</button>`);
+  html += sec('toko', 'Toko', esc(S['Nama toko'] || ''),
+    fld('Nama toko', 'Nama toko', { help: 'Tampil di struk dan halaman pesan online.' }) +
+    fld('WA toko', 'Nomor WA toko', { num: 1, ph: '0812xxxx', help: 'Pembeli mengirim pesanan & bukti bayar ke nomor ini.' }) +
+    fld('WA owner', 'Nomor WA owner', { num: 1, ph: '0812xxxx', help: 'Untuk ringkasan saat kasir tutup shift.' }) +
+    `<p class="lbl">Siapa yang jaga kasir?</p><div class="seg two" data-segset="Mode"><button aria-pressed="${!karyawan}" data-val="Sendiri">Saya sendiri</button><button aria-pressed="${karyawan}" data-val="Karyawan">Ada karyawan</button></div><small class="note">Ada karyawan: kasir masuk pakai nama + PIN, setiap pesanan tercatat atas namanya.</small>` + simpan('toko'));
+  const qris = fotoSrc(A.qris);
+  html += sec('bayar', 'Pembayaran & pesan online', ya(S['Pesan online']) ? 'pesan online menyala' : 'pesan online mati',
+    tog('Pesan online', 'Pesan online', 'Pembeli bisa pesan dari HP lewat link atau QR meja.') +
+    `<p class="lbl">Gambar QRIS</p><div class="fotoed">${qris ? `<img class="qrisprev" src="${esc(qris)}" alt="QRIS">` : '<span class="mph big">QR</span>'}<div><label class="btnlike">${qris ? 'Ganti' : 'Unggah'} gambar QRIS<input type="file" accept="image/*" id="qrisFile" hidden></label>${A.qris ? '<button class="ghost sm" id="qrisHapus">Hapus</button>' : ''}<small class="note" style="display:block">Foto atau screenshot QRIS toko. Tampil saat pembeli memilih bayar QRIS.</small></div></div><p class="warn" data-msg="qris"></p>` +
+    fld('Rekening (pesan online)', 'Rekening untuk transfer', { ph: 'BCA 123... a.n. ...', help: 'Kosongkan bila tidak menerima transfer.' }) +
+    tog('Bayar di tempat (pesan online)', 'Boleh bayar di tempat', 'Pembeli bayar saat mengambil.') +
+    tog('Diantar (pesan online)', 'Bisa diantar', 'Pembeli boleh minta diantar dan mengisi alamat.') +
+    fld('Pesan paling cepat (hari)', 'Pesan paling cepat (hari)', { num: 1, help: '0 = bisa untuk hari ini. 1 atau lebih = sistem PO.' }) + simpan('bayar') +
+    (O.cfg.linkPesan ? `<p class="note" style="margin-top:8px"><a href="${esc(O.cfg.linkPesan)}" target="_blank" rel="noopener">Buka halaman pesan</a> · QR meja ada di tab Online.</p>` : ''));
+  html += sec('aturan', 'Aturan kasir', 'kasbon, batas diskon & uang keluar, ringkasan harian',
+    tog('Kasbon', 'Boleh kasbon', 'Kasir boleh mencatat penjualan yang dibayar nanti.') +
+    fld('Diskon tanpa persetujuan (maks %)', 'Diskon tanpa PIN, paling besar (%)', { num: 1, help: 'Lebih besar dari ini butuh PIN owner/manager.' }) +
+    fld('Uang keluar tanpa persetujuan (maks Rp)', 'Ambil uang laci tanpa PIN, paling besar (Rp)', { num: 1, help: 'Untuk belanja kecil. Lebih besar butuh PIN.' }) +
+    fld('Jam ringkasan harian', 'Jam ringkasan harian (0-23)', { num: 1, help: 'Jam ringkasan hari ini dikirim ke HP owner.' }) + simpan('aturan'));
+  html += sec('pin', 'PIN owner', 'ganti PIN untuk masuk aplikasi ini',
+    `<label class="fld"><span>PIN lama</span><input id="poLama" type="password" inputmode="numeric" autocomplete="off"></label><label class="fld"><span>PIN baru (4-8 angka)</span><input id="poBaru" type="password" inputmode="numeric" autocomplete="off"></label><label class="fld"><span>Ulangi PIN baru</span><input id="poUlang" type="password" inputmode="numeric" autocomplete="off"></label><button class="primary" id="poGo">Ganti PIN</button><p class="warn" data-msg="pin"></p>`);
+  html += sec('lisensi', 'Lisensi', lic && lic.ok ? 'aktif' : 'belum aktif',
+    `<p class="note">${lic && lic.ok ? 'Lisensi aktif untuk ' + esc(lic.info.e) + '.' : esc(lic ? lic.msg : '')}</p><label class="fld"><span>Kode lisensi</span><textarea data-set="Kode lisensi" rows="3">${esc(S['Kode lisensi'] || '')}</textarea></label>` + simpan('lisensi'));
+  html += sec('lanjut', 'Lanjutan: ekspor ke template Excel Readyku', 'nama akun Buku Kas, Profit Seller',
+    ['Akun tunai (Buku Kas)', 'Akun QRIS (Buku Kas)', 'Akun transfer (Buku Kas)', 'Kategori penjualan (Buku Kas)', 'Kanal (Buku Kas)', 'Kategori uang keluar (Buku Kas)', 'Nama toko (Profit Seller)'].map(k => fld(k, k)).join('') +
+    '<small class="note">Samakan dengan nama di template Excel Anda. Ekspor dijalankan dari menu Readyku di Google Sheet.</small>' + simpan('lanjut'));
+  $('aturBody').innerHTML = html;
+}
+function kumpulkan(box) {
+  const vals = {};
+  box.querySelectorAll('[data-set]').forEach(i => { vals[i.dataset.set] = i.value; });
+  box.querySelectorAll('[data-tog]').forEach(t => { vals[t.dataset.tog] = t.getAttribute('aria-pressed') === 'true'; });
+  box.querySelectorAll('[data-segset]').forEach(g => { const p = g.querySelector('[aria-pressed=true]'); if (p) vals[g.dataset.segset] = p.dataset.val; });
+  return vals;
+}
+async function simpanSec(id) {
+  const box = document.querySelector(`[data-sec="${id}"]`), msg = box.querySelector(`[data-msg="${id}"]`);
+  box.querySelectorAll('[data-err]').forEach(x => { x.textContent = ''; });
+  msg.className = 'warn'; msg.textContent = 'Menyimpan…';
+  try {
+    const j = await post({ act: 'atur', vals: kumpulkan(box) });
+    A = j.d; O.cfg = j.cfg; save(); lic = null; await RK.checkLic(O.cfg.lic).then(r => { lic = r; });
+    renderAtur(); $('toko').textContent = O.cfg.toko; $('tabOnl').hidden = !O.cfg.onl;
+    if (lic && !lic.ok) return route();
+    const m = document.querySelector(`[data-msg="${id}"]`); m.className = 'warn good'; m.textContent = j.ubah.length ? 'Tersimpan. Aplikasi kasir ikut berubah dalam beberapa detik.' : 'Tidak ada yang berubah.';
+  } catch (e) {
+    if (gagal(e)) return;
+    if (!e.data && !SALAH[e.message]) console.error('simpan', e);
+    if (e.message === 'isian' && e.data && e.data.salah) { Object.keys(e.data.salah).forEach(k => { const x = box.querySelector(`[data-err="${CSS.escape(k)}"]`); if (x) x.textContent = SALAH[e.data.salah[k]] || 'belum benar'; }); msg.textContent = 'Ada isian yang belum benar.'; }
+    else msg.textContent = salah(e);
+  }
+}
+function kecilkan(file, max, batas) {   // perkecil foto di HP sebelum dikirim, supaya hemat kuota dan muat di Google Sheet
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      URL.revokeObjectURL(url);
+      let sc = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), q = 0.9;
+      for (let i = 0; i < 12; i++) {
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * sc)); c.height = Math.max(1, Math.round(im.naturalHeight * sc));
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+        const out = c.toDataURL('image/jpeg', q);
+        if (out.length <= batas) return res(out);
+        if (q > 0.65) q -= 0.08; else sc *= 0.82;
+      }
+      rej(new Error('besar'));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('gambar')); };
+    im.src = url;
+  });
+}
+function bukaEd(html) { $('edDlg').innerHTML = html; $('edOv').classList.add('on'); const f = $('edDlg').querySelector('input'); if (f && !('ontouchstart' in window)) f.focus(); }
+function tutupEd() { $('edOv').classList.remove('on'); ed = null; edFoto = undefined; if (view === 'atur' && A) renderAtur(); }
+function edMenu(k) {
+  const m = k ? A.menu.find(x => x.k === k) : { k: '', n: '', c: '', h: '', aktif: true, ol: true, s: '', mn: '', p1: '', i1: '', p2: '', i2: '', b: '', d: '', f: '' };
+  if (!m) return;
+  ed = { t: 'menu', m, stok: m.s !== '' }; edFoto = undefined;
+  const tg = (id, on, label, help) => `<div class="toggle"><span>${label}${help ? `<br><small class="note">${help}</small>` : ''}</span><button data-metog="${id}" aria-pressed="${on}">${on ? 'Ya' : 'Tidak'}</button></div>`;
+  bukaEd(`<h2 id="edJudul">${k ? 'Ubah menu' : 'Tambah menu'}</h2>
+    <div class="fotoed"><span id="meFoto">${thumb(m.f, m.n || '+', 'big')}</span><div><label class="btnlike">${m.f ? 'Ganti foto' : 'Tambah foto'}<input type="file" accept="image/*" id="meFile" hidden></label><button class="ghost sm" id="meFotoHapus"${m.f ? '' : ' hidden'}>Hapus foto</button><small class="note" style="display:block">Foto tampil di halaman pesan online.</small></div></div>
+    <label class="fld"><span>Nama menu</span><input id="meN" maxlength="40" value="${esc(m.n)}" placeholder="contoh: Bakso urat"></label>
+    <label class="fld"><span>Harga</span><input id="meH" inputmode="numeric" value="${m.h === '' ? '' : Number(m.h).toLocaleString('id-ID')}" placeholder="contoh: 15.000"></label>
+    <label class="fld"><span>Kategori</span><input id="meC" list="meKat" maxlength="24" value="${esc(m.c)}" placeholder="contoh: Makanan"><datalist id="meKat">${A.kategori.map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
+    ${tg('aktif', m.aktif, 'Dijual di kasir')}${tg('ol', m.ol, 'Tampil di pesan online')}${tg('stok', ed.stok, 'Hitung stok', 'Stok berkurang otomatis setiap terjual.')}
+    <div class="duo" id="meStok"${ed.stok ? '' : ' hidden'}><label class="fld"><span>Stok sekarang</span><input id="meS" inputmode="numeric" value="${esc(String(m.s))}"></label><label class="fld"><span>Beri tahu saat sisa</span><input id="meMn" inputmode="numeric" value="${esc(String(m.mn))}"></label></div>
+    <details class="ac2"${m.p1 ? ' open' : ''}><summary>Pilihan (level, ukuran, rasa)</summary>
+      <label class="fld"><span>Nama pilihan 1</span><input id="meP1" maxlength="30" value="${esc(m.p1)}" placeholder="contoh: Ukuran"></label>
+      <label class="fld"><span>Isi pilihan 1</span><input id="meI1" value="${esc(m.i1)}" placeholder="contoh: Biasa, Jumbo +5000"><small class="note">Pisahkan dengan koma. Tulis +harga bila pilihan itu menambah harga.</small></label>
+      <label class="fld"><span>Nama pilihan 2</span><input id="meP2" maxlength="30" value="${esc(m.p2)}" placeholder="contoh: Level pedas"></label>
+      <label class="fld"><span>Isi pilihan 2</span><input id="meI2" value="${esc(m.i2)}" placeholder="contoh: 0, 1, 2, 3"></label></details>
+    <details class="ac2"${m.b || m.d ? ' open' : ''}><summary>Barcode & keterangan</summary>
+      <label class="fld"><span>Barcode</span><input id="meB" inputmode="numeric" maxlength="30" value="${esc(m.b)}"><small class="note">Untuk scanner atau scan kamera di aplikasi kasir.</small></label>
+      <label class="fld"><span>Keterangan di pesan online</span><textarea id="meD" rows="2" maxlength="200">${esc(m.d)}</textarea></label></details>
+    <p class="warn" id="meMsg"></p>
+    <div class="edacts"><button class="primary" id="meSimpan">Simpan</button><button id="edBatal">Batal</button>${k ? '<button class="ghost danger" id="meHapus">Hapus menu</button>' : ''}</div>`);
+}
+async function simpanMenu() {
+  const v = id => $(id).value, m = { k: ed.m.k, n: v('meN').trim(), h: v('meH').replace(/\D/g, ''), c: v('meC').trim(), p1: v('meP1'), i1: v('meI1'), p2: v('meP2'), i2: v('meI2'), b: v('meB'), d: v('meD'),
+    aktif: document.querySelector('[data-metog=aktif]').getAttribute('aria-pressed') === 'true', ol: document.querySelector('[data-metog=ol]').getAttribute('aria-pressed') === 'true',
+    s: ed.stok ? (v('meS').trim() || '0') : '', mn: ed.stok ? v('meMn') : '' };
+  if (!m.n) { $('meMsg').textContent = 'Nama menu wajib diisi.'; return; }
+  if (m.h === '') { $('meMsg').textContent = 'Harga wajib diisi.'; return; }
+  $('meSimpan').disabled = true; $('meMsg').className = 'warn'; $('meMsg').textContent = 'Menyimpan…';
+  try {
+    const b = { act: 'menu', m }; if (edFoto !== undefined) b.foto = edFoto;
+    const j = await post(b); A = j.d;
+    if (edFoto) { const f = (A.menu.find(x => x.k === j.k) || {}).f; if (f) IMG[f] = edFoto; }
+    tutupEd(); toastO(m.n + ' tersimpan.');
+  } catch (e) { if (!gagal(e)) { $('meMsg').textContent = salah(e); $('meSimpan').disabled = false; } }
+}
+function edKasir(n) {
+  const k = n ? A.kasir.find(x => x.n === n) : { n: '', aktif: true, mgr: false };
+  if (!k) return;
+  ed = { t: 'kasir', k, mgr: k.mgr, aktif: k.aktif };
+  bukaEd(`<h2 id="edJudul">${n ? 'Ubah kasir' : 'Tambah kasir'}</h2>
+    <label class="fld"><span>Nama</span><input id="keN" maxlength="20" value="${esc(k.n)}" placeholder="contoh: Dina"></label>
+    <label class="fld"><span>${n ? 'PIN baru' : 'PIN (4-8 angka)'}</span><input id="keP" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="${n ? 'Kosongkan bila tidak diganti' : 'contoh: 2468'}"><small class="note">Dipakai untuk masuk aplikasi kasir. Jangan sama dengan PIN orang lain.</small></label>
+    <p class="lbl">Peran</p><div class="seg two" id="keR"><button aria-pressed="${!k.mgr}" data-kr="0">Kasir</button><button aria-pressed="${k.mgr}" data-kr="1">Manager</button></div>
+    <small class="note">Manager bisa menyetujui diskon & uang keluar, membatalkan pesanan, dan membuka aplikasi Owner untuk memantau & mengubah menu.</small>
+    <div class="toggle"><span>Aktif<br><small class="note">Nonaktif = tidak bisa masuk, riwayatnya tetap tersimpan.</small></span><button data-ketog="1" aria-pressed="${k.aktif}">${k.aktif ? 'Ya' : 'Tidak'}</button></div>
+    <p class="warn" id="keMsg"></p>
+    <div class="edacts"><button class="primary" id="keSimpan">Simpan</button><button id="edBatal">Batal</button>${n ? '<button class="ghost danger" id="keHapus">Hapus kasir</button>' : ''}</div>`);
+}
+async function simpanKasir() {
+  const nama = $('keN').value.trim(), pin = $('keP').value.trim();
+  if (!nama) { $('keMsg').textContent = 'Nama wajib diisi.'; return; }
+  if (!ed.k.n && !pin) { $('keMsg').textContent = 'PIN wajib diisi untuk kasir baru.'; return; }
+  if (pin && !/^\d{4,8}$/.test(pin)) { $('keMsg').textContent = SALAH.pinformat; return; }
+  $('keSimpan').disabled = true; $('keMsg').textContent = 'Menyimpan…';
+  try { A = (await post({ act: 'kasir', lama: ed.k.n, n: nama, pin, mgr: ed.mgr, aktif: ed.aktif })).d; tutupEd(); toastO(nama + ' tersimpan.'); }
+  catch (e) { if (!gagal(e)) { $('keMsg').textContent = salah(e); $('keSimpan').disabled = false; } }
+}
+async function hapus(jenis, id, btn, msgId) {
+  if (btn.dataset.arm !== '1') { btn.dataset.arm = '1'; btn.textContent = 'Ketuk sekali lagi untuk menghapus'; return; }
+  btn.disabled = true;
+  try { A = (await post(jenis === 'menu' ? { act: 'menuhapus', k: id } : { act: 'kasirhapus', n: id })).d; tutupEd(); toastO('Dihapus.'); }
+  catch (e) { if (!gagal(e)) { $(msgId).textContent = salah(e); btn.disabled = false; } }
+}
+let qrLib = null;
+function muatQR() { return qrLib || (qrLib = new Promise((res, rej) => { if (window.qrcode) return res(); const s = document.createElement('script'); s.src = 'vendor/qrcode.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); })); }
+async function pasangKasir() {
+  const link = A.linkKasir;
+  if (!link) { bukaEd('<h2 id="edJudul">Pasang aplikasi kasir</h2><p>Link Kasir belum ada. Selesaikan pemasangan di Google Sheet (tombol Mulai) dulu.</p><div class="edacts"><button id="edBatal">Tutup</button></div>'); return; }
+  try { await muatQR(); } catch (e) {}
+  let svg = ''; try { const q = qrcode(0, 'M'); q.addData(link); q.make(); svg = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) {}
+  bukaEd(`<h2 id="edJudul">Pasang aplikasi kasir</h2>
+    <ol class="langkah"><li>Buka kamera di HP/tablet kasir, arahkan ke QR ini.</li><li>Ketuk link yang muncul. Aplikasi kasir terbuka.</li><li>Pilih <b>Tambahkan ke layar utama</b> supaya ada ikonnya.</li></ol>
+    <div class="qrbox">${svg || '<p class="note">QR gagal dibuat. Pakai tombol kirim di bawah.</p>'}</div>
+    <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Link aplikasi kasir ' + (O.cfg.toko || '') + ': ' + link)}">Kirim link lewat WhatsApp</a>
+    <button class="wide" id="salinKasir">Salin link</button>
+    <p class="note">Link ini berisi kunci toko. Kirim hanya ke HP/tablet kasir toko Anda.</p>
+    <div class="edacts"><button id="edBatal">Tutup</button></div>`);
+  window.__linkKasir = link;
+}
+async function gantiPinOwner() {
+  const msg = document.querySelector('[data-msg="pin"]'), lama = $('poLama').value.trim(), baru = $('poBaru').value.trim();
+  msg.className = 'warn';
+  if (!/^\d{4,8}$/.test(baru)) { msg.textContent = SALAH.pinformat; return; }
+  if (baru !== $('poUlang').value.trim()) { msg.textContent = 'PIN baru dan ulangannya belum sama.'; return; }
+  msg.textContent = 'Menyimpan…';
+  try { await post({ act: 'pinowner', lama, baru }); ['poLama', 'poBaru', 'poUlang'].forEach(i => { $(i).value = ''; }); msg.className = 'warn good'; msg.textContent = 'PIN owner diganti. Pakai PIN baru saat masuk berikutnya.'; }
+  catch (e) { if (!gagal(e)) msg.textContent = salah(e); }
+}
+async function unggahQris(file) {
+  const msg = document.querySelector('[data-msg="qris"]'); msg.className = 'warn'; msg.textContent = 'Mengunggah…';
+  try { const foto = file ? await kecilkan(file, 1000, 130000) : ''; A = (await post({ act: 'qris', foto })).d; if (foto) IMG[A.qris] = foto; renderAtur(); toastO(foto ? 'Gambar QRIS tersimpan.' : 'Gambar QRIS dihapus.'); }
+  catch (e) { if (!gagal(e)) msg.textContent = salah(e); }
+}
+function toastO(t) {
+  let el = $('toastO'); if (!el) { el = document.createElement('div'); el.id = 'toastO'; el.className = 'toast toasto'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2600);
+}
+function aturClick(b, d) {
+  if (d.medit !== undefined) { edMenu(d.medit); return true; }
+  if (d.kedit !== undefined) { edKasir(d.kedit); return true; }
+  if (d.tog) { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.textContent = on ? 'Ya' : 'Tidak'; return true; }
+  if (d.val && b.parentNode.dataset.segset) { b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); return true; }
+  if (d.simpan) { simpanSec(d.simpan); return true; }
+  if (d.metog) {
+    const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.textContent = on ? 'Ya' : 'Tidak';
+    if (d.metog === 'stok') { ed.stok = on; $('meStok').hidden = !on; }
+    return true;
+  }
+  if (d.kr !== undefined) { ed.mgr = d.kr === '1'; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); return true; }
+  if (d.ketog) { ed.aktif = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', ed.aktif); b.textContent = ed.aktif ? 'Ya' : 'Tidak'; return true; }
+  const id = b.id;
+  if (id === 'edBatal') { tutupEd(); return true; }
+  if (id === 'meSimpan') { simpanMenu(); return true; }
+  if (id === 'meHapus') { hapus('menu', ed.m.k, b, 'meMsg'); return true; }
+  if (id === 'meFotoHapus') { edFoto = ''; $('meFoto').innerHTML = thumb('', $('meN').value || '+', 'big'); b.hidden = true; return true; }
+  if (id === 'keSimpan') { simpanKasir(); return true; }
+  if (id === 'keHapus') { hapus('kasir', ed.k.n, b, 'keMsg'); return true; }
+  if (id === 'pasangKasir') { pasangKasir(); return true; }
+  if (id === 'salinKasir') { navigator.clipboard && navigator.clipboard.writeText(window.__linkKasir).then(() => { b.textContent = 'Tersalin'; }, () => { b.textContent = 'Gagal menyalin'; }); return true; }
+  if (id === 'poGo') { gantiPinOwner(); return true; }
+  if (id === 'qrisHapus') { unggahQris(null); return true; }
+  if (id === 'contohHapus') {
+    if (!contohArm) { contohArm = true; b.textContent = 'Ketuk sekali lagi untuk menghapus'; return true; }
+    b.disabled = true; post({ act: 'contohhapus' }).then(j => { A = j.d; contohArm = false; renderAtur(); toastO('Data contoh dihapus.'); }).catch(e => { if (!gagal(e)) { b.disabled = false; document.querySelector('[data-msg="contoh"]').textContent = salah(e); } });
+    return true;
+  }
+  return false;
+}
+document.addEventListener('toggle', e => { const s = e.target.closest && e.target.closest('details.ac'); if (s && s.dataset.sec) { if (s.open) openSec.add(s.dataset.sec); else openSec.delete(s.dataset.sec); } }, true);
+document.addEventListener('input', e => {
+  if (e.target.id === 'mCari') { const pos = e.target.selectionStart; renderAtur(); const c = $('mCari'); c.focus(); try { c.setSelectionRange(pos, pos); } catch (x) {} }
+  if (e.target.id === 'meH') { const n = e.target.value.replace(/\D/g, ''); e.target.value = n ? Number(n).toLocaleString('id-ID') : ''; }
+});
+document.addEventListener('change', async e => {
+  if (e.target.id === 'meFile' && e.target.files[0]) {
+    $('meMsg').textContent = 'Memproses foto…';
+    try { edFoto = await kecilkan(e.target.files[0], 480, 60000); $('meFoto').innerHTML = `<span class="mph big"><img src="${edFoto}" alt=""></span>`; $('meFotoHapus').hidden = false; $('meMsg').textContent = ''; }
+    catch (x) { $('meMsg').textContent = salah(x); }
+  }
+  if (e.target.id === 'qrisFile' && e.target.files[0]) unggahQris(e.target.files[0]);
+});
+$('edOv').addEventListener('click', e => { if (e.target === $('edOv')) tutupEd(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('edOv').classList.contains('on')) tutupEd(); });
+async function simpanLisensi() {
+  const kode = $('licKode').value.trim(); if (!kode) { $('licWarn').textContent = 'Tempel kode lisensi dulu.'; return; }
+  $('licSimpan').disabled = true; $('licWarn').textContent = 'Menyimpan…';
+  try { const j = await post({ act: 'atur', vals: { 'Kode lisensi': kode } }); O.cfg = j.cfg; save(); $('licWarn').textContent = ''; $('licKode').value = ''; await checkLic(); if (lic && !lic.ok) $('licWarn').textContent = lic.msg; }
+  catch (e) { if (!gagal(e)) $('licWarn').textContent = salah(e); }
+  finally { $('licSimpan').disabled = false; }
+}
+
 /* ---------------- kejadian ---------------- */
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (aturClick(b, d)) return;
   if (d.v) show(d.v);
   else if (d.rg) { dRange = d.rg; document.querySelectorAll('#rangeSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('pUpd').textContent = 'Memuat…'; busy = false; loadDash(); }
   else if (d.of !== undefined) { onlAll = d.of === '1'; document.querySelectorAll('#onlSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); loadOnl(); }
@@ -249,6 +530,7 @@ $('lgGo').addEventListener('click', login);
 $('lgPin').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
 $('nOn').addEventListener('click', notifOn);
 $('licRetry').addEventListener('click', refreshCfg);
+$('licSimpan').addEventListener('click', simpanLisensi);
 $('stat').addEventListener('click', loadDash);
 $('logout').addEventListener('click', async () => {
   try { await post({ act: 'keluar', sub: await RK.currentSub() }); } catch (e) {}
@@ -274,5 +556,5 @@ RK.sw();
 route();
 if (O.t) { refreshCfg(); }
 setInterval(() => { if (O.t && (view === 'pantau' || view === 'kasir')) loadDash(); if (O.t && view === 'online' && !document.hidden) loadOnl(); }, 20000);
-window.__owner = { state: () => O, loadDash };
+window.__owner = { state: () => O, loadDash, atur: () => A };
 })();

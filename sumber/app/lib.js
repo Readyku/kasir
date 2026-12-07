@@ -43,7 +43,7 @@ async function checkLic(lic) {
   if (licCache[k]) return licCache[k];
   let r;
   try {
-    if (!lic.c) r = { ok: false, msg: 'Kode lisensi belum diisi di sheet Setelan.' };
+    if (!lic.c) r = { ok: false, msg: 'Kode lisensi belum diisi.' };
     else {
       const [p, s] = String(lic.c).split('.');
       const info = JSON.parse(decodeURIComponent(escape(b64d(p))));

@@ -99,3 +99,31 @@ details.keluar{margin:12px 0;border:1px solid var(--line);border-radius:12px;pad
 .scanv{width:100%;max-height:52vh;border-radius:12px;background:#000;object-fit:cover}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#12263A;color:#fff;padding:10px 16px;border-radius:12px;z-index:60;font-weight:700;max-width:90vw;text-align:center}
 .warn.good{color:var(--ok)}
+/* Atur toko (aplikasi Owner) */
+.toasto{display:none}.toasto.on{display:block}
+details.ac{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px}
+details.ac>summary{list-style:none;cursor:pointer;padding:14px 44px 14px 14px;position:relative;min-height:56px;display:flex;align-items:center}
+details.ac>summary::-webkit-details-marker{display:none}
+details.ac>summary::after{content:"";position:absolute;right:18px;top:50%;width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:translateY(-70%) rotate(45deg);transition:transform .15s}
+details.ac[open]>summary::after{transform:translateY(-30%) rotate(-135deg)}
+details.ac>summary b{display:block;font-size:17px}details.ac>summary small{display:block;margin-top:2px}
+.acb{padding:0 14px 14px}
+.fld{display:block;margin:10px 0}.fld>span,.lbl{display:block;font-weight:700;font-size:14px;margin:0 0 4px}.fld small{display:block;margin-top:3px}
+.lbl{margin-top:12px}
+.mtools{display:flex;gap:8px;margin-bottom:6px}.mtools input{flex:1}.mtools .primary{width:auto;min-height:44px;font-size:15px;white-space:nowrap;padding:0 14px}
+h3.kat{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:14px 0 4px}
+.mrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px dashed var(--line);border-radius:0;padding:8px 2px;min-height:58px}
+.mrow .mn{flex:1;min-width:0}.mrow .mn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrow .mn small{display:block;white-space:normal}.mrow .mh{white-space:nowrap}
+.mph{flex:none;width:44px;height:44px;border-radius:10px;background:var(--tos2);color:var(--tos);display:inline-flex;align-items:center;justify-content:center;font-weight:800;overflow:hidden}
+.mph img{width:100%;height:100%;object-fit:cover}.mph.big{width:88px;height:88px;font-size:28px}
+.fotoed{display:flex;gap:12px;align-items:center;margin:6px 0 4px}
+.btnlike{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;font-weight:700;cursor:pointer;background:var(--card)}
+.qrisprev{width:88px;height:88px;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#fff}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+details.ac2{border:1px solid var(--line);border-radius:12px;padding:6px 12px;margin:10px 0}details.ac2 summary{font-weight:700;cursor:pointer;min-height:36px;display:flex;align-items:center}
+.edacts{display:grid;gap:8px;margin-top:12px}
+.danger{color:var(--red)}
+.qrbox{background:#fff;border-radius:12px;padding:10px;margin:10px auto;max-width:280px}.qrbox svg{display:block;width:100%;height:auto}
+ol.langkah{padding-left:20px;margin:6px 0}ol.langkah li{margin:4px 0}
+.card.contoh{border-color:var(--or);background:var(--or2);margin-bottom:10px}
+#v-atur{max-width:720px;margin:0 auto}

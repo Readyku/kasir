@@ -47,7 +47,7 @@ http.createServer((q, r) => {
     if (a.barcode) { const [k, b] = a.barcode.split(':'); G.sheets.Menu.d.find(x => x[0] === k)[14] = b; }
     r.writeHead(200, cors);
     const sl = n => G.sheets[n].d.slice(1);
-    return r.end(JSON.stringify({ key: key(), okey: setv('Kunci owner'), pkey: setv('Kunci pesan'), trx: sl('Transaksi'), item: sl('Item'), shift: sl('Shift'), sesi: sl('Sesi'), onl: sl('Pesanan Online'), notif: sl('Notifikasi'), sub: sl('Langganan Notif'), log: sl('Log'), menu: sl('Menu'), fetched: G.opts.fetched.map(f => f.url), keluar: sl('Uang Keluar'), kasbon: sl('Kasbon'), lunas: sl('Pelunasan Kasbon') }));
+    return r.end(JSON.stringify({ key: key(), okey: setv('Kunci owner'), pkey: setv('Kunci pesan'), trx: sl('Transaksi'), item: sl('Item'), shift: sl('Shift'), sesi: sl('Sesi'), onl: sl('Pesanan Online'), notif: sl('Notifikasi'), sub: sl('Langganan Notif'), log: sl('Log'), menu: sl('Menu'), fetched: G.opts.fetched.map(f => f.url), keluar: sl('Uang Keluar'), kasbon: sl('Kasbon'), lunas: sl('Pelunasan Kasbon'), kasir: sl('Kasir'), gambar: (G.sheets.Gambar ? G.sheets.Gambar.d.slice(1) : []).map(x => [x[0], x[1], String(x[2] || '').length + String(x[3] || '').length + String(x[4] || '').length]), setelan: Object.fromEntries(G.sheets.Setelan.d.slice(1).map(x => [x[0], x[1]])) }));
   }
   if (ctl.down) { q.socket.destroy(); return; }
   let body = '';

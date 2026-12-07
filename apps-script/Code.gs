@@ -355,13 +355,13 @@ function halamanTerbit_() {
       try {
         CTX = {};
         var url = ''; try { url = ScriptApp.getService().getUrl() || ''; } catch (e) {}
-        if (POLA_URL.test(url) && url !== props_().getProperty('url_head') && !props_().getProperty('terpasang')) { catatTerbit_(url); baru = true; }
+        if (POLA_URL.test(url) && url !== props_().getProperty('url_head') && !POLA_URL.test(String(setMap_().v['URL web app'] || '').trim())) { catatTerbit_(url); baru = true; }
       } finally { lock.releaseLock(); }
     }
   } catch (e) { try { log_('Catat alamat gagal', 'Sistem', '', String(e)); } catch (x) {} }
   var isi = baru
     ? '<h1>Berhasil, aplikasi sudah terbit</h1><p>Tutup tab ini dan kembali ke tab <b>Google Sheet</b>. QR untuk membuka aplikasi Owner di HP sudah muncul di sana.</p>'
-    : !props_().getProperty('terpasang') ? '<h1>Aplikasi sudah terbit</h1><p>Kembali ke tab <b>Google Sheet</b>, lalu tempel alamat halaman ini (yang berakhiran /exec) di kotak yang tersedia.</p>'
+    : !POLA_URL.test(String(setMap_().v['URL web app'] || '').trim()) ? '<h1>Aplikasi sudah terbit</h1><p>Kembali ke tab <b>Google Sheet</b>, lalu tempel alamat halaman ini (yang berakhiran /exec) di kotak yang tersedia.</p>'
     : '<h1>Kasir Readyku aktif</h1><p>Aplikasi ini tersambung ke Google Sheet toko. Buka aplikasi lewat link atau QR dari owner toko.</p>';
   return HtmlService.createHtmlOutput('<div style="font-family:system-ui,sans-serif;max-width:520px;margin:40px auto;padding:0 18px;color:#12263A">' + isi + '</div>')
     .setTitle('Kasir Readyku').addMetaTag('viewport', 'width=device-width, initial-scale=1');

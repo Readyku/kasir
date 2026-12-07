@@ -299,12 +299,15 @@ function mulai() {
   SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(htmlWizard_()).setWidth(560).setHeight(660), 'Pasang Kasir Readyku');
 }
 function wzSiapkan() {
-  buatStruktur(); CTX = {};
+  buatStruktur(); CTX = {}; catatHead_();
   var set = setMap_().v;
   return { toko: String(set['Nama toko'] || ''), wa: String(set['WA toko'] || ''), mode: String(set['Mode'] || 'Sendiri'), lic: String(set['Kode lisensi'] || ''),
     pinContoh: String(set['PIN owner']) === '1234', contoh: adaContoh_(), email: emailPemilik_(),
     editor: 'https://script.google.com/d/' + ScriptApp.getScriptId() + '/edit', selesai: wzStatus().selesai };
 }
+// ScriptApp.getService().getUrl() di luar aplikasi web memberi alamat /exec palsu (milik HEAD, belum terbit).
+// Alamat itu dicatat supaya halaman /exec bisa membedakan alamat asli dari yang palsu.
+function catatHead_() { try { var u = ScriptApp.getService().getUrl() || ''; if (u) props_().setProperty('url_head', u); } catch (e) {} }
 function wzSimpan(f) {
   f = f || {}; CTX = {};
   var nama = String(f.toko || '').trim().slice(0, 40), wa = String(f.wa || '').replace(/\D/g, '').replace(/^0/, '62'), pin = String(f.pin || '').trim();
@@ -319,15 +322,11 @@ function wzSimpan(f) {
   log_('Pasang: data toko', 'Owner', 'Google Sheet', nama + ', mode ' + (f.mode === 'Karyawan' ? 'Karyawan' : 'Sendiri'));
   return { ok: true, selesai: wzStatus().selesai };
 }
-// Dipanggil wizard tiap beberapa detik: sudah terbit? Coba juga alamat dari ScriptApp (bila sudah /exec).
+// Dipanggil wizard tiap beberapa detik: sudah terbit (alamat /exec dicatat dari halaman /exec atau ditempel)?
 function wzStatus() {
   CTX = {};
   var url = String(setMap_().v['URL web app'] || '').trim();
-  if (!POLA_URL.test(url)) {
-    var u = ''; try { u = ScriptApp.getService().getUrl() || ''; } catch (e) {}
-    if (!POLA_URL.test(u)) return { selesai: null };
-    catatTerbit_(u);
-  } else if (!props_().getProperty('terpasang')) catatTerbit_(url);
+  if (!POLA_URL.test(url) || !props_().getProperty('terpasang')) return { selesai: null };
   return { selesai: linkWizard_() };
 }
 function wzUrl(url) {
@@ -353,12 +352,13 @@ function halamanTerbit_() {
       try {
         CTX = {};
         var url = ''; try { url = ScriptApp.getService().getUrl() || ''; } catch (e) {}
-        if (POLA_URL.test(url) && !POLA_URL.test(String(setMap_().v['URL web app'] || '').trim())) { catatTerbit_(url); baru = true; }
+        if (POLA_URL.test(url) && url !== props_().getProperty('url_head') && !props_().getProperty('terpasang')) { catatTerbit_(url); baru = true; }
       } finally { lock.releaseLock(); }
     }
   } catch (e) { try { log_('Catat alamat gagal', 'Sistem', '', String(e)); } catch (x) {} }
   var isi = baru
     ? '<h1>Berhasil, aplikasi sudah terbit</h1><p>Tutup tab ini dan kembali ke tab <b>Google Sheet</b>. QR untuk membuka aplikasi Owner di HP sudah muncul di sana.</p>'
+    : !props_().getProperty('terpasang') ? '<h1>Aplikasi sudah terbit</h1><p>Kembali ke tab <b>Google Sheet</b>, lalu tempel alamat halaman ini (yang berakhiran /exec) di kotak yang tersedia.</p>'
     : '<h1>Kasir Readyku aktif</h1><p>Aplikasi ini tersambung ke Google Sheet toko. Buka aplikasi lewat link atau QR dari owner toko.</p>';
   return HtmlService.createHtmlOutput('<div style="font-family:system-ui,sans-serif;max-width:520px;margin:40px auto;padding:0 18px;color:#12263A">' + isi + '</div>')
     .setTitle('Kasir Readyku').addMetaTag('viewport', 'width=device-width, initial-scale=1');
@@ -445,16 +445,15 @@ ol{padding-left:20px;margin:6px 0}li{margin:4px 0}
   <p class="err" id="dErr"></p><button class="go" id="dGo">Lanjut</button>
 </div>
 <div id="terbit" class="hide">
-  <h2>Terbitkan aplikasi: 3 klik</h2>
+  <h2>Terbitkan aplikasi</h2>
   <div class="box"><ol><li>Klik tombol hijau <b>Buka Apps Script</b> di bawah. Tab baru terbuka.</li>
   <li>Di kanan atas tab itu, klik tombol biru <b>Deploy</b>, lalu <b>New deployment</b>.</li>
   <li>Setelannya sudah benar, jangan diubah. Langsung klik <b>Deploy</b>. Kalau Google minta izin, izinkan seperti tadi.</li>
-  <li>Klik link di bawah tulisan <b>Web app URL</b> (berakhiran /exec), lalu kembali ke tab ini.</li></ol></div>
+  <li>Di bawah tulisan <b>Web app URL</b>, klik <b>Copy</b>. Kembali ke tab ini, tempel di kotak bawah (Ctrl+V), lalu klik Simpan.</li></ol></div>
   <a class="go" id="tEditor" href="#" target="_blank" rel="noopener">Buka Apps Script</a>
-  <p class="c note" id="tWait"><span class="dot"></span> Menunggu aplikasi terbit…</p>
-  <details class="alt2"><summary>Sudah klik Deploy tapi di sini belum berubah?</summary>
-  <p class="note">Salin <b>Web app URL</b> dari Apps Script (berakhiran /exec), tempel di sini, lalu Simpan.</p>
-  <input id="mUrl" placeholder="https://script.google.com/macros/s/.../exec"><p class="err" id="mErr"></p><button class="go alt" id="mGo">Simpan</button></details>
+  <label for="mUrl">Web app URL</label><input id="mUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+  <p class="err" id="mErr"></p><button class="go alt" id="mGo">Simpan</button>
+  <p class="c note" id="tWait"></p>
 </div>
 <div id="galat" class="hide"><h2>Ada kendala</h2><p id="gTx"></p><button class="go" id="gGo">Coba lagi</button></div>
 <div id="selesai" class="hide">
@@ -465,6 +464,7 @@ ol{padding-left:20px;margin:6px 0}li{margin:4px 0}
   <p class="err" id="sLic"></p>
   <a class="go" id="sOwner" href="#" target="_blank" rel="noopener">Buka aplikasi Owner di laptop ini</a>
   <button class="go alt" onclick="google.script.host.close()">Tutup</button>
+  <p class="link"><a id="sUlang">Alamat aplikasi salah? Pasang ulang</a></p>
 </div>
 <script src="https://readyku.github.io/kasir/vendor/qrcode.js"></script>
 <script>
@@ -483,10 +483,12 @@ function selesai(l) {
   $('sLic').textContent = l.lic && !l.lic.ok ? 'Lisensi belum aktif: ' + l.lic.pesan : '';
 }
 function cek() {
-  if (Date.now() - mulaiPoll > 20 * 60 * 1000) { clearInterval(poll); poll = null; $('tWait').textContent = 'Berhenti menunggu. Klik MULAI PASANG lagi setelah klik Deploy.'; return; }
+  if (Date.now() - mulaiPoll > 20 * 60 * 1000) { clearInterval(poll); poll = null; return; }
   google.script.run.withSuccessHandler(function (r) { if (r.selesai) selesai(r.selesai); }).withFailureHandler(function () {}).wzStatus();
 }
-function terbit() { tampil('terbit'); mulaiPoll = Date.now(); if (!poll) poll = setInterval(cek, 3000); }
+function terbit(ulang) { tampil('terbit'); $('mUrl').value = ''; $('mErr').textContent = ''; if (ulang) return; mulaiPoll = Date.now(); if (!poll) poll = setInterval(cek, 3000); }
+$('sUlang').onclick = function () { terbit(true); };
+$('mUrl').oninput = function () { if ($('mUrl').value.trim().slice(-5) === '/exec') $('mErr').textContent = ''; };
 $('dGo').onclick = function simpan() {
   var pin = $('pin').value.trim();
   if (!$('toko').value.trim()) { $('dErr').textContent = 'Nama toko wajib diisi.'; return; }

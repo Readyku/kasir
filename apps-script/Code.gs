@@ -113,13 +113,16 @@ function buatStruktur() {
     var pin = setMap_(); if (pin.row['PIN owner']) s.getRange(pin.row['PIN owner'], 3).setValue(SET_ROWS[3][2]);
   }
   var m = ensureSheet_(ss, SH.MENU, H.MENU);
-  if (m.getLastRow() < 2) m.getRange(2, 1, CONTOH_MENU.length, CONTOH_MENU[0].length).setValues(CONTOH_MENU);
+  // Data contoh hanya diisi sekali, di Sheet yang benar-benar baru. Kalau owner sudah menghapusnya, jangan muncul lagi.
+  var pp = PropertiesService.getScriptProperties(), contohBaru = !pp.getProperty('contoh_diisi');
+  if (contohBaru && m.getLastRow() < 2) m.getRange(2, 1, CONTOH_MENU.length, CONTOH_MENU[0].length).setValues(CONTOH_MENU);
   var k = ensureSheet_(ss, SH.KASIR, H.KASIR);
-  if (k.getLastRow() < 2) k.getRange(2, 1, 3, 4).setValues(CONTOH_KASIR.map(function (c) { return [c[0], c[1], 'Ya', c[2]]; }));
-  else {
+  if (contohBaru && k.getLastRow() < 2) k.getRange(2, 1, 3, 4).setValues(CONTOH_KASIR.map(function (c) { return [c[0], c[1], 'Ya', c[2]]; }));
+  else if (k.getLastRow() >= 2) {
     var kv = k.getRange(2, 4, k.getLastRow() - 1, 1).getValues();
     for (var i = 0; i < kv.length; i++) if (!kv[i][0]) k.getRange(i + 2, 4).setValue('Kasir');
   }
+  pp.setProperty('contoh_diisi', '1');
   ensureSheet_(ss, SH.TRX, H.TRX);
   ensureSheet_(ss, SH.ITEM, H.ITEM);
   ensureSheet_(ss, SH.SHIFT, H.SHIFT);

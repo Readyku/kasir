@@ -24,8 +24,9 @@
   <nav class="tabs" role="tablist" id="tabs" hidden>
     <button role="tab" data-v="pantau" aria-selected="true">Pantau</button>
     <button role="tab" data-v="online" aria-selected="false" id="tabOnl" hidden>Online<span class="badge" id="onlBadge" hidden>0</span></button>
-    <button role="tab" data-v="kasir" aria-selected="false">Kasir aktif<span class="badge" id="sesBadge" hidden>0</span></button>
-    <button role="tab" data-v="notif" aria-selected="false">Notifikasi</button>
+    <button role="tab" data-v="kasir" aria-selected="false">Kasir<span class="badge" id="sesBadge" hidden>0</span></button>
+    <button role="tab" data-v="notif" aria-selected="false">Notif</button>
+    <button role="tab" data-v="atur" aria-selected="false">Atur</button>
   </nav>
 </header>
 <main>
@@ -42,7 +43,7 @@
 <section class="view" id="v-login">
   <div class="card narrow">
     <h2>Masuk</h2>
-    <p class="note">Owner memakai PIN owner dari sheet Setelan. Manager memakai PIN-nya di sheet Kasir (Peran: Manager).</p>
+    <p class="note">Owner memakai PIN owner. Manager memakai PIN-nya sendiri (diatur owner di tab Atur &gt; Kasir).</p>
     <input id="lgDev" value="HP Owner" style="margin:10px 0" aria-label="Nama perangkat">
     <input id="lgPin" inputmode="numeric" type="password" autocomplete="off" placeholder="PIN" aria-label="PIN">
     <p class="warn" id="lgWarn"></p>
@@ -51,7 +52,10 @@
 </section>
 <section class="view" id="v-lic">
   <div class="card lic"><h2>Lisensi belum aktif</h2><p id="licMsg"></p>
-  <p class="note">Isi Kode lisensi di sheet Setelan (didapat dari Readyku setelah pembelian), lalu periksa lagi.</p>
+  <div id="licIsi"><p class="note">Tempel kode lisensi dari Readyku (dikirim setelah pembelian), lalu simpan.</p>
+  <textarea id="licKode" rows="4" placeholder="Tempel kode lisensi di sini" aria-label="Kode lisensi" style="margin:8px 0"></textarea>
+  <button class="primary" id="licSimpan">Simpan kode lisensi</button><p class="warn" id="licWarn"></p></div>
+  <p class="note" id="licMgr" hidden>Minta owner membuka aplikasi Owner dan menempel kode lisensi.</p>
   <button class="wide" id="licRetry">Periksa lagi</button></div>
 </section>
 
@@ -94,11 +98,15 @@
       <h2 style="margin-top:16px">Perangkat ini</h2>
       <button class="wide" id="installBtn" hidden>Pasang di layar utama</button>
       <button class="wide" id="logout">Keluar dari aplikasi Owner</button>
-      <p class="note" style="margin-top:12px">Readyku Owner v1.4 · readyku.id</p></div>
+      <p class="note" style="margin-top:12px">Readyku Owner v1.5 · readyku.id</p></div>
     <div class="card"><h2>Notifikasi terakhir</h2><div class="nlist" id="nList"><p class="empty">Memuat…</p></div></div>
   </div>
 </section>
+<section class="view" id="v-atur">
+  <div id="aturBody"><p class="empty">Memuat…</p></div>
+</section>
 </main>
+<div class="ov" id="edOv" role="dialog" aria-modal="true" aria-labelledby="edJudul"><div class="dlg" id="edDlg"></div></div>
 <script src="lib.js"></script>
 <script src="owner.js"></script>
 </body>

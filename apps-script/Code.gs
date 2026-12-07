@@ -2,18 +2,19 @@
  * Kasir Readyku - backend Google Sheet
  * Readyku - Ready to use templates (readyku.id)
  *
- * Cara pasang (ringkas):
- * 1. Menu Ekstensi > Apps Script, tempel kode ini, Simpan.
- * 2. Terapkan > Deployment baru > Jenis: Aplikasi web.
- *    Jalankan sebagai: Saya. Yang memiliki akses: Siapa saja. Terapkan, lalu izinkan akses.
- * 3. Kembali ke Sheet, muat ulang, lalu menu Readyku > Siapkan Kasir.
+ * Cara pasang (pembeli):
+ * 1. Buat salinan Sheet Kasir Readyku dari link pembelian.
+ * 2. Di tab MULAI klik tombol MULAI PASANG (atau menu Readyku > Mulai pasang), izinkan, lalu ikuti 3 langkah di layar.
+ *    Aplikasi diterbitkan otomatis; setelah itu semua pengaturan dari aplikasi Owner di HP (tab Atur).
+ * Pasang manual (cadangan): Terapkan > Deployment baru > Aplikasi web, Jalankan sebagai: Saya, Akses: Siapa saja,
+ *    lalu menu Readyku > Mulai pasang > "Pasang manual" dan tempel URL /exec.
  */
 
 var APP_URL = 'https://readyku.github.io/kasir/'; // alamat aplikasi Kasir
-var VERSI = '1.4';
+var VERSI = '1.5';
 var SH = { SET: 'Setelan', MENU: 'Menu', KASIR: 'Kasir', TRX: 'Transaksi', ITEM: 'Item', SHIFT: 'Shift', RING: 'Ringkasan', RESEP: 'Resep Stok',
   SESI: 'Sesi', ONL: 'Pesanan Online', LOG: 'Log', NOTIF: 'Notifikasi', SUB: 'Langganan Notif',
-  KELUAR: 'Uang Keluar', KASBON: 'Kasbon', LUNAS: 'Pelunasan Kasbon' };
+  KELUAR: 'Uang Keluar', KASBON: 'Kasbon', LUNAS: 'Pelunasan Kasbon', IMG: 'Gambar' };
 var H = {
   MENU: ['Kode', 'Kategori', 'Nama', 'Harga', 'Aktif', 'Pilihan 1', 'Isi pilihan 1', 'Pilihan 2', 'Isi pilihan 2', 'Stok', 'Stok minimum', 'Foto (link)', 'Tampil online', 'Deskripsi', 'Barcode'],
   KASIR: ['Nama', 'PIN', 'Aktif', 'Peran'],
@@ -28,7 +29,8 @@ var H = {
   SUB: ['Endpoint', 'Untuk', 'Nama', 'Perangkat', 'Dibuat'],
   KELUAR: ['ID', 'Tanggal', 'Jam', 'Perangkat', 'Kasir', 'Keterangan', 'Jumlah', 'Disetujui', 'Diterima'],
   KASBON: ['ID transaksi', 'Tanggal', 'Pelanggan', 'WA', 'Total', 'Dibayar', 'Sisa', 'Status', 'Terakhir bayar', 'Kasir'],
-  LUNAS: ['Waktu', 'ID transaksi', 'Pelanggan', 'Jumlah', 'Metode', 'Oleh', 'Perangkat']
+  LUNAS: ['Waktu', 'ID transaksi', 'Pelanggan', 'Jumlah', 'Metode', 'Oleh', 'Perangkat'],
+  IMG: ['ID', 'Versi', 'Data 1', 'Data 2', 'Data 3']
 };
 var SET_ROWS = [
   ['Nama toko', 'Warung Makan Contoh', 'Tampil di struk dan halaman pesan online'],
@@ -81,6 +83,8 @@ var CTX = {};       // cache per permintaan
 function IZINKAN_DAN_TES_NOTIFIKASI() { return tesNotifikasi(); }
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Readyku')
+    .addItem('Mulai pasang / tampilkan link aplikasi', 'mulai')
+    .addSeparator()
     .addItem('Siapkan Kasir', 'siapkanKasir')
     .addItem('Link Owner (Pantau & notifikasi)', 'tampilLinkOwner')
     .addItem('Link Pesan Online', 'tampilLinkPesan')
@@ -111,7 +115,7 @@ function buatStruktur() {
   var m = ensureSheet_(ss, SH.MENU, H.MENU);
   if (m.getLastRow() < 2) m.getRange(2, 1, CONTOH_MENU.length, CONTOH_MENU[0].length).setValues(CONTOH_MENU);
   var k = ensureSheet_(ss, SH.KASIR, H.KASIR);
-  if (k.getLastRow() < 2) k.getRange(2, 1, 3, 4).setValues([['Dina', '1111', 'Ya', 'Kasir'], ['Rudi', '2222', 'Ya', 'Kasir'], ['Sari', '5555', 'Ya', 'Manager']]);
+  if (k.getLastRow() < 2) k.getRange(2, 1, 3, 4).setValues(CONTOH_KASIR.map(function (c) { return [c[0], c[1], 'Ya', c[2]]; }));
   else {
     var kv = k.getRange(2, 4, k.getLastRow() - 1, 1).getValues();
     for (var i = 0; i < kv.length; i++) if (!kv[i][0]) k.getRange(i + 2, 4).setValue('Kasir');
@@ -128,6 +132,7 @@ function buatStruktur() {
   ensureSheet_(ss, SH.KELUAR, H.KELUAR);
   ensureSheet_(ss, SH.KASBON, H.KASBON);
   ensureSheet_(ss, SH.LUNAS, H.LUNAS);
+  ensureSheet_(ss, SH.IMG, H.IMG);
   buatRingkasan_(ss);
   formatKolom_(ss);
   kunciToko_(); kunciLain_('Kunci owner'); kunciLain_('Kunci pesan');
@@ -271,14 +276,243 @@ function siapkanKasir() {
   var ui = SpreadsheetApp.getUi();
   var url = urlWebApp_(ui);
   if (!url) return;
-  var link = linkDari_('', 's', { u: url, k: kunciToko_() });
-  setSet_('Link Kasir', link);
-  setSet_('Link Owner', linkDari_('owner.html', 'o', { u: url, o: kunciLain_('Kunci owner') }));
-  setSet_('Link Pesan Online', linkDari_('pesan.html', 'p', { u: url, p: kunciLain_('Kunci pesan') }));
+  var link = buatLink_(url).kasir;
   var lic = statusLisensi_();
   dialogLink_(ui, 'Link Kasir Readyku', link, 'Buka link ini di HP atau tablet kasir, lalu pilih <b>Tambahkan ke layar utama</b>.',
     'Link ini berisi kunci toko. Bagikan hanya ke perangkat kasir toko kamu.' + (lic.ok ? '' : '<br><b style="color:#c0392b">' + lic.pesan + '</b>'));
 }
+function buatLink_(url) {
+  var L = { kasir: linkDari_('', 's', { u: url, k: kunciToko_() }), owner: linkDari_('owner.html', 'o', { u: url, o: kunciLain_('Kunci owner') }),
+    pesan: linkDari_('pesan.html', 'p', { u: url, p: kunciLain_('Kunci pesan') }) };
+  setSet_('URL web app', url); setSet_('Link Kasir', L.kasir); setSet_('Link Owner', L.owner); setSet_('Link Pesan Online', L.pesan);
+  return L;
+}
+
+/* ================= Pasang otomatis (wizard) ================= */
+// Pembeli cukup klik MULAI PASANG: isi nama toko & PIN, sekali layar izin Google, lalu script menerbitkan dirinya sendiri
+// sebagai aplikasi web lewat Apps Script API (butuh sakelar "Google Apps Script API" di script.google.com/home/usersettings).
+var POLA_URL = /^https:\/\/script\.google\.com\/(a\/[\w.-]+\/)?macros\/s\/[\w-]+\/exec$/;
+function mulai() {
+  mintaIzin_();
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(htmlWizard_()).setWidth(560).setHeight(660), 'Pasang Kasir Readyku');
+}
+function wzSiapkan() {
+  buatStruktur(); CTX = {};
+  var set = setMap_().v, url = String(set['URL web app'] || '').trim();
+  return { toko: String(set['Nama toko'] || ''), wa: String(set['WA toko'] || ''), mode: String(set['Mode'] || 'Sendiri'), lic: String(set['Kode lisensi'] || ''),
+    pinContoh: String(set['PIN owner']) === '1234', contoh: adaContoh_(), email: emailPemilik_(), api: cekApi_(),
+    selesai: POLA_URL.test(url) && !!props_().getProperty('terpasang') ? linkWizard_() : null };
+}
+function cekApi_() {
+  try { apiSkrip_('get', '/deployments'); return 'ok'; }
+  catch (e) { return /not enabled the Apps Script API|usersettings/i.test(e.message) ? 'mati' : 'galat: ' + e.message; }
+}
+function wzSimpan(f) {
+  f = f || {}; CTX = {};
+  var nama = String(f.toko || '').trim().slice(0, 40), wa = String(f.wa || '').replace(/\D/g, '').replace(/^0/, '62'), pin = String(f.pin || '').trim();
+  if (!nama) return { ok: false, err: 'Nama toko wajib diisi.' };
+  if (wa && (wa.length < 9 || wa.length > 15)) return { ok: false, err: 'Nomor WA belum benar. Contoh: 081234567890.' };
+  if (!pinValid_(pin)) return { ok: false, err: 'PIN owner harus 4 sampai 8 angka.' };
+  if (f.contoh !== 'hapus' && CONTOH_KASIR.some(function (c) { return c[1] === pin; })) return { ok: false, err: 'PIN ini dipakai kasir contoh. Pilih PIN lain.' };
+  setSet_('Nama toko', nama); setSet_('Mode', f.mode === 'Karyawan' ? 'Karyawan' : 'Sendiri'); setSet_('PIN owner', pin);
+  if (wa) { setSet_('WA toko', wa); setSet_('WA owner', wa); }
+  if (String(f.lic || '').trim()) setSet_('Kode lisensi', String(f.lic).trim());
+  if (f.contoh === 'hapus') hapusContoh_({ r: 'owner', n: 'Owner' }, 'Pasang otomatis');
+  log_('Pasang: data toko', 'Owner', 'Google Sheet', nama + ', mode ' + (f.mode === 'Karyawan' ? 'Karyawan' : 'Sendiri'));
+  return { ok: true, api: cekApi_() };
+}
+function wzTerbit() {
+  CTX = {};
+  try {
+    var url = terbitkan_();
+    var L = buatLink_(url); pasangJadwal_(); selesaiPasang_(L);
+    log_('Pasang: aplikasi diterbitkan', 'Owner', 'Google Sheet', url);
+    return { ok: true, l: linkWizard_() };
+  } catch (e) {
+    log_('Pasang otomatis gagal', 'Owner', 'Google Sheet', String(e.message || e));
+    return { ok: false, err: /not enabled the Apps Script API|usersettings/i.test(e.message) ? 'mati' : 'gagal', pesan: String(e.message || e) };
+  }
+}
+function wzUrl(url) {
+  CTX = {}; url = String(url || '').trim();
+  if (!POLA_URL.test(url)) return { ok: false, err: 'URL harus diawali https://script.google.com/macros/s/ dan berakhiran /exec.' };
+  var L = buatLink_(url); pasangJadwal_(); selesaiPasang_(L);
+  log_('Pasang: URL manual', 'Owner', 'Google Sheet', url);
+  return { ok: true, l: linkWizard_() };
+}
+function linkWizard_() {
+  var set = setMap_().v;
+  return { owner: String(set['Link Owner'] || ''), kasir: String(set['Link Kasir'] || ''), toko: String(set['Nama toko'] || ''), lic: statusLisensi_() };
+}
+function apiSkrip_(method, path, body) {
+  var r = UrlFetchApp.fetch('https://script.googleapis.com/v1/projects/' + ScriptApp.getScriptId() + path, {
+    method: method, contentType: 'application/json', payload: body ? JSON.stringify(body) : undefined,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+  var j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (e) {}
+  if (r.getResponseCode() >= 300) throw new Error((j.error && j.error.message) || ('HTTP ' + r.getResponseCode()));
+  return j;
+}
+// Terbitkan versi terbaru sebagai aplikasi web. Deployment yang sudah ada diperbarui supaya alamat /exec tidak berubah.
+function terbitkan_() {
+  var p = props_(), depId = p.getProperty('deploy_id');
+  if (!depId) (apiSkrip_('get', '/deployments').deployments || []).forEach(function (d) {
+    if (!depId && d.deploymentConfig && d.deploymentConfig.versionNumber && (d.entryPoints || []).some(function (e) { return e.entryPointType === 'WEB_APP'; })) depId = d.deploymentId;
+  });
+  var ver = apiSkrip_('post', '/versions', { description: 'Kasir Readyku ' + VERSI });
+  var cfg = { scriptId: ScriptApp.getScriptId(), versionNumber: ver.versionNumber, manifestFileName: 'appsscript', description: 'Kasir Readyku ' + VERSI };
+  var dep = depId ? apiSkrip_('put', '/deployments/' + depId, { deploymentConfig: cfg }) : apiSkrip_('post', '/deployments', cfg);
+  var web = (dep.entryPoints || []).filter(function (e) { return e.entryPointType === 'WEB_APP'; })[0];
+  if (!web || !web.webApp || !POLA_URL.test(web.webApp.url || '')) throw new Error('Alamat aplikasi web tidak ditemukan');
+  p.setProperty('deploy_id', dep.deploymentId);
+  return web.webApp.url;
+}
+// Setelah terpasang, tab MULAI berisi link aplikasi Owner supaya mudah ditemukan lagi.
+function selesaiPasang_(L) {
+  props_().setProperty('terpasang', new Date().toISOString());
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('MULAI');
+  if (!sh) return;
+  try {
+    sh.getRange('B19:B23').setValues([['STATUS: SUDAH TERPASANG'], ['Klik tombol MULAI PASANG kapan saja untuk menampilkan QR aplikasi Owner lagi. Semua pengaturan toko ada di aplikasi Owner, tab Atur.'],
+      ['Link aplikasi Owner (untuk HP owner):'], [L.owner], ['Link aplikasi kasir ada di aplikasi Owner > Atur > Kasir & PIN > Pasang aplikasi kasir.']]);
+    sh.getRange('B19').setFontColor('#0E7C6E'); sh.getRange('B22').setWrap(true).setFontSize(10);
+  } catch (e) {}
+}
+// Dijalankan Readyku sekali di Sheet master sebelum dibagikan: tab MULAI + tombol, sembunyikan sheet teknis,
+// kosongkan kunci, link, lisensi, dan Script Properties supaya setiap salinan pembeli membuat kuncinya sendiri.
+function siapkanMasterReadyku() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  buatStruktur(); CTX = {};
+  ['Kunci toko', 'Kunci owner', 'Kunci pesan', 'URL web app', 'Link Kasir', 'Link Owner', 'Link Pesan Online', 'Kode lisensi'].forEach(function (k) { setSet_(k, ''); });
+  var sh = ss.getSheetByName('MULAI') || ss.insertSheet('MULAI', 0);
+  sh.clear(); sh.getImages().forEach(function (i) { i.remove(); });
+  ss.setActiveSheet(sh); ss.moveActiveSheet(1);
+  sh.setHiddenGridlines(true); sh.setColumnWidth(1, 28); sh.setColumnWidth(2, 760);
+  var teks = [['KASIR READYKU'], ['Aplikasi kasir di HP, data tersimpan di Google Sheet milik Anda sendiri.'], [''], [''], [''], [''], [''], [''],
+    ['Cara pasang (sekali saja, pakai laptop/komputer, sekitar 3 menit):'],
+    ['1. Klik tombol hijau MULAI PASANG di atas (atau menu Readyku > Mulai pasang di bagian atas layar).'],
+    ['2. Google meminta izin: klik Lanjutkan > pilih akun Anda > Lanjutan (Advanced) > Buka Kasir Readyku > centang Pilih semua > Lanjutkan.'],
+    ['    Tulisan "Google belum memverifikasi aplikasi ini" itu wajar: aplikasinya ada di Sheet milik Anda sendiri, bukan pihak lain.'],
+    ['3. Klik tombol MULAI PASANG sekali lagi. Isi nama toko dan PIN owner, lalu ikuti layar berikutnya.'],
+    ['4. Scan QR yang muncul pakai HP. Aplikasi Owner terbuka. Menu, harga, kasir, QRIS: semua diatur dari HP (tab Atur).'],
+    [''], ['Sheet lain (Transaksi, Menu, Shift, dan seterusnya) diisi otomatis oleh aplikasi. Tidak perlu diubah manual.'], [''],
+    ['STATUS: BELUM TERPASANG'], ['Klik MULAI PASANG.']];
+  sh.getRange(2, 2, teks.length, 1).setValues(teks).setFontSize(13).setFontColor('#12263A').setWrap(true).setVerticalAlignment('middle');
+  sh.getRange('B2').setFontSize(26).setFontWeight('bold').setFontColor('#0E7C6E');
+  sh.getRange('B10').setFontWeight('bold'); sh.getRange('B19').setFontWeight('bold').setFontColor('#c0392b');
+  for (var r = 4; r <= 9; r++) sh.setRowHeight(r, 22);
+  var img = sh.insertImage(APP_URL + 'tombol-mulai.png', 2, 4);
+  img.setWidth(560).setHeight(93).assignScript('mulai').setAltTextTitle('MULAI PASANG').setAltTextDescription('Klik untuk memasang Kasir Readyku');
+  ['Sesi', 'Log', 'Notifikasi', 'Langganan Notif', 'Gambar'].forEach(function (n) { var x = ss.getSheetByName(n); if (x) x.hideSheet(); });
+  var log = ss.getSheetByName(SH.LOG); if (log && log.getLastRow() > 1) log.deleteRows(2, log.getLastRow() - 1);
+  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  PropertiesService.getScriptProperties().deleteAllProperties();
+  return 'Master siap';
+}
+
+function htmlWizard_() {
+  return `<!DOCTYPE html><html><head><base target="_top"><meta charset="utf-8">
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#12263A;margin:0;padding:4px 6px;font-size:15px;line-height:1.45}
+h2{font-size:20px;margin:6px 0 4px}p{margin:6px 0}.note{color:#5b6b74;font-size:13px}
+.steps{display:flex;gap:6px;margin-bottom:10px}.steps span{flex:1;text-align:center;font-size:12px;font-weight:700;padding:6px 4px;border-radius:99px;background:#eef3f2;color:#5b6b74}.steps span.on{background:#0E7C6E;color:#fff}
+label{display:block;font-weight:700;margin:10px 0 4px}input,textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid #cfdad7;border-radius:10px;font-family:inherit}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg button{min-height:44px;border:1px solid #cfdad7;border-radius:10px;background:#fff;font-size:14px;font-weight:700;cursor:pointer}.seg button.on{background:#0E7C6E;color:#fff;border-color:#0E7C6E}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.go{display:block;width:100%;min-height:50px;margin-top:14px;border:0;border-radius:12px;background:#0E7C6E;color:#fff;font-size:17px;font-weight:800;cursor:pointer}
+.go.alt{background:#fff;color:#12263A;border:1px solid #cfdad7;font-size:15px;min-height:44px;margin-top:8px}
+a.go{text-align:center;text-decoration:none;line-height:50px}
+.err{color:#c0392b;font-weight:700;min-height:20px}.box{background:#f4f7f6;border-radius:12px;padding:10px 14px;margin:8px 0}
+ol{padding-left:20px;margin:6px 0}li{margin:4px 0}
+.spin{width:42px;height:42px;border:4px solid #e3f3f0;border-top-color:#0E7C6E;border-radius:50%;animation:s 1s linear infinite;margin:60px auto 14px}@keyframes s{to{transform:rotate(360deg)}}
+.qr{width:230px;margin:6px auto;background:#fff;padding:8px;border:1px solid #e3ebe9;border-radius:12px}.qr svg{display:block;width:100%;height:auto}
+.hide{display:none}.c{text-align:center}.link{font-size:13px;text-align:center;margin-top:10px}.link a{color:#0E7C6E;font-weight:700;cursor:pointer}
+</style></head><body>
+<div class="steps"><span id="s1" class="on">1. Data toko</span><span id="s2">2. Pasang</span><span id="s3">3. Buka di HP</span></div>
+<div id="muat"><div class="spin"></div><p class="c" id="muatTx">Menyiapkan Sheet toko…</p></div>
+<div id="data" class="hide">
+  <h2>Data toko</h2><p class="note">Bisa diubah lagi nanti dari aplikasi Owner di HP.</p>
+  <label for="toko">Nama toko</label><input id="toko" maxlength="40" placeholder="contoh: Warung Bu Sri">
+  <label for="wa">Nomor WA toko <span class="note">(boleh dikosongkan)</span></label><input id="wa" inputmode="numeric" placeholder="contoh: 081234567890">
+  <label>Siapa yang jaga kasir?</label><div class="seg" id="mode"><button data-v="Sendiri" class="on">Saya sendiri</button><button data-v="Karyawan">Ada karyawan</button></div>
+  <div class="duo"><div><label for="pin">PIN owner (4-8 angka)</label><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></div>
+  <div><label for="pin2">Ulangi PIN</label><input id="pin2" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></div></div>
+  <p class="note">PIN untuk masuk aplikasi Owner di HP. Jangan sampai lupa.</p>
+  <label>Menu awal</label><div class="seg" id="contoh"><button data-v="pakai" class="on">Pakai menu contoh dulu</button><button data-v="hapus">Mulai kosong</button></div>
+  <label for="lic">Kode lisensi <span class="note">(boleh diisi nanti di aplikasi Owner)</span></label><textarea id="lic" rows="2" placeholder="Tempel kode dari Readyku"></textarea>
+  <p class="err" id="dErr"></p><button class="go" id="dGo">Lanjut</button>
+</div>
+<div id="api" class="hide">
+  <h2>Nyalakan satu sakelar</h2>
+  <p>Supaya aplikasi bisa dipasang otomatis, Google meminta Anda menyalakan <b>Google Apps Script API</b>. Cukup sekali untuk akun Google ini.</p>
+  <div class="box"><ol><li>Klik tombol hijau di bawah. Halaman pengaturan terbuka di tab baru.</li><li>Pada <b>Google Apps Script API</b>, geser sakelar sampai <b>On / Aktif</b>.</li><li>Kembali ke tab ini, lalu klik <b>Sudah, lanjutkan</b>.</li></ol></div>
+  <a class="go" href="https://script.google.com/home/usersettings" target="_blank" rel="noopener">Buka pengaturan</a>
+  <button class="go alt" id="aGo">Sudah, lanjutkan</button><p class="err" id="aErr"></p>
+  <p class="link"><a id="aManual">Tidak bisa? Pasang manual</a></p>
+</div>
+<div id="galat" class="hide"><h2>Belum berhasil</h2><p id="gTx"></p><p class="note" id="gDet"></p><button class="go" id="gGo">Coba lagi</button><button class="go alt" id="gManual">Pasang manual (2 menit)</button></div>
+<div id="manual" class="hide">
+  <h2>Pasang manual</h2>
+  <div class="box"><ol><li>Menu <b>Ekstensi &gt; Apps Script</b>. Tab baru terbuka.</li><li>Kanan atas: <b>Terapkan &gt; Deployment baru</b>.</li><li>Klik ikon roda gigi di sebelah <b>Pilih jenis</b>, pilih <b>Aplikasi web</b>.</li>
+  <li><b>Jalankan sebagai: Saya</b>. <b>Yang memiliki akses: Siapa saja</b> (penting).</li><li>Klik <b>Terapkan</b>, lalu salin <b>URL aplikasi web</b> (berakhiran /exec).</li><li>Tempel di bawah ini.</li></ol></div>
+  <input id="mUrl" placeholder="https://script.google.com/macros/s/.../exec"><p class="err" id="mErr"></p><button class="go" id="mGo">Simpan</button>
+</div>
+<div id="selesai" class="hide">
+  <h2 class="c">Selesai, aplikasi siap</h2>
+  <p class="c">Scan QR ini pakai kamera HP Anda untuk membuka <b>aplikasi Owner</b>, lalu masuk dengan PIN owner.</p>
+  <div class="qr" id="qr"></div>
+  <div class="box"><b>Langkah berikutnya di HP (tab Atur):</b><ol><li>Isi menu & harga (bisa dengan foto).</li><li>Tambah kasir & PIN bila ada karyawan.</li><li>Pasang aplikasi kasir di HP/tablet kasir lewat QR di sana.</li></ol></div>
+  <p class="err" id="sLic"></p>
+  <a class="go" id="sOwner" href="#" target="_blank" rel="noopener">Buka aplikasi Owner di laptop ini</a>
+  <button class="go alt" onclick="google.script.host.close()">Tutup</button>
+</div>
+<script src="https://readyku.github.io/kasir/vendor/qrcode.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); }, mode = 'Sendiri', contoh = 'pakai', api = '';
+function tampil(id) { ['muat', 'data', 'api', 'galat', 'manual', 'selesai'].forEach(function (x) { $(x).className = x === id ? '' : 'hide'; });
+  var st = { data: 1, muat: 0, api: 2, galat: 2, manual: 2, selesai: 3 }[id]; if (st) for (var i = 1; i <= 3; i++) $('s' + i).className = i === st ? 'on' : ''; }
+function seg(id, fn) { $(id).onclick = function (e) { var b = e.target.closest('button'); if (!b) return; [].forEach.call($(id).children, function (x) { x.className = x === b ? 'on' : ''; }); fn(b.getAttribute('data-v')); }; }
+seg('mode', function (v) { mode = v; }); seg('contoh', function (v) { contoh = v; });
+function gagalJaringan(e) { $('gTx').textContent = 'Terjadi kendala: ' + (e && e.message || e); $('gDet').textContent = ''; tampil('galat'); }
+function selesai(l) {
+  tampil('selesai'); $('sOwner').href = l.owner;
+  try { var q = qrcode(0, 'M'); q.addData(l.owner); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) { $('qr').textContent = 'QR gagal dibuat. Pakai tombol di bawah atau kirim link ke HP lewat WhatsApp.'; }
+  $('sLic').textContent = l.lic && !l.lic.ok ? 'Lisensi belum aktif: ' + l.lic.pesan : '';
+}
+function terbit() {
+  tampil('muat'); $('muatTx').textContent = 'Memasang aplikasi… biasanya 10-30 detik.';
+  google.script.run.withSuccessHandler(function (r) {
+    if (r.ok) return selesai(r.l);
+    if (r.err === 'mati') { $('aErr').textContent = api === 'mati' ? '' : 'Sakelar Google Apps Script API belum menyala.'; api = 'mati'; return tampil('api'); }
+    $('gTx').textContent = 'Pemasangan otomatis belum berhasil. Coba sekali lagi, atau pakai cara manual.'; $('gDet').textContent = r.pesan || ''; tampil('galat');
+  }).withFailureHandler(gagalJaringan).wzTerbit();
+}
+$('dGo').onclick = function () {
+  var pin = $('pin').value.trim();
+  if (!$('toko').value.trim()) { $('dErr').textContent = 'Nama toko wajib diisi.'; return; }
+  if (!/^[0-9]{4,8}$/.test(pin)) { $('dErr').textContent = 'PIN owner harus 4 sampai 8 angka.'; return; }
+  if (pin !== $('pin2').value.trim()) { $('dErr').textContent = 'PIN dan ulangannya belum sama.'; return; }
+  $('dErr').textContent = ''; tampil('muat'); $('muatTx').textContent = 'Menyimpan data toko…';
+  google.script.run.withSuccessHandler(function (r) {
+    if (!r.ok) { tampil('data'); $('dErr').textContent = r.err; return; }
+    api = r.api; if (r.api === 'mati') return tampil('api');
+    terbit();
+  }).withFailureHandler(gagalJaringan).wzSimpan({ toko: $('toko').value, wa: $('wa').value, mode: mode, pin: pin, contoh: contoh, lic: $('lic').value });
+};
+$('aGo').onclick = terbit; $('gGo').onclick = terbit;
+$('aManual').onclick = $('gManual').onclick = function () { tampil('manual'); };
+$('mGo').onclick = function () {
+  $('mErr').textContent = 'Menyimpan…';
+  google.script.run.withSuccessHandler(function (r) { if (r.ok) selesai(r.l); else $('mErr').textContent = r.err; }).withFailureHandler(gagalJaringan).wzUrl($('mUrl').value);
+};
+google.script.run.withSuccessHandler(function (d) {
+  if (d.selesai) return selesai(d.selesai);
+  $('toko').value = d.toko === 'Warung Makan Contoh' ? '' : d.toko; $('wa').value = /^62812000000/.test(d.wa) ? '' : d.wa; $('lic').value = d.lic;
+  if (d.mode === 'Karyawan') $('mode').children[1].click();
+  api = d.api; tampil('data');
+}).withFailureHandler(gagalJaringan).wzSiapkan();
+</script></body></html>`;
+}
+
 function urlWebApp_(ui) {
   var url = String(setMap_().v['URL web app'] || '').trim();
   var pola = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
@@ -433,6 +667,7 @@ function parseIsi_(s) {
 // Link Google Drive -> alamat gambar yang bisa ditampilkan di aplikasi.
 function foto_(s) {
   s = String(s || '').trim();
+  if (/^img:[\w:-]+$/.test(s)) return s;   // gambar yang diunggah dari aplikasi Owner, diambil lewat a=img
   var m = s.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/) || s.match(/^([\w-]{25,})$/);
   if (m) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800';
   return /^https:\/\//.test(s) ? s : '';
@@ -943,6 +1178,8 @@ function ownerGet_(p) {
   if (p.a === 'onl') return { ok: true, d: daftarOnline_(p.semua === '1') };
   if (p.a === 'kasbon') return { ok: true, d: kasbonTerbuka_() };
   if (p.a === 'cfg') return { ok: true, cfg: ownerCfg_(who) };
+  if (p.a === 'atur') return { ok: true, d: aturData_(who) };
+  if (p.a === 'img') return { ok: true, d: gambarBanyak_(p.ids, true) };
   return { ok: false, err: 'aksi' };
 }
 function ownerCfg_(who) {
@@ -950,7 +1187,7 @@ function ownerCfg_(who) {
   Object.keys(NOTIF_SET).forEach(function (k) { nset[k] = ya_(NOTIF_SET[k]); });
   return { toko: String(set['Nama toko'] || 'Toko'), r: who.r, n: who.n, vp: vapidPub_(), notif: nset, onl: ya_('Pesan online') ? 1 : 0,
     linkPesan: String(set['Link Pesan Online'] || ''), lic: lisensi_(), be: VERSI, pushErr: izinErr_(),
-    jamRingkas: jamRingkas_(), kasbon: ya_('Kasbon') ? 1 : 0 };
+    jamRingkas: jamRingkas_(), kasbon: ya_('Kasbon') ? 1 : 0, mode: String(set['Mode']).toLowerCase().indexOf('karyawan') === 0 ? 'karyawan' : 'sendiri' };
 }
 function ownerPost_(b) {
   var dev = b.dev || {};
@@ -980,6 +1217,7 @@ function ownerPost_(b) {
   }
   if (b.act === 'onl') return ubahOnline_(b, who.n, dev.name || 'Aplikasi Owner');
   if (b.act === 'lunas') return lunasKasbon_(b, who.n, dev.name || 'Aplikasi Owner');
+  if (/^(atur|pinowner|menu|menuhapus|kasir|kasirhapus|qris|contohhapus)$/.test(b.act)) return aturPost_(b, who, dev.name || 'Aplikasi Owner');
   return { ok: false, err: 'aksi' };
 }
 function sesiAktif_() {
@@ -994,6 +1232,224 @@ function stokTipis_() {
   return menuRows_().filter(function (m) { return m.aktif && m.s !== null && (m.s <= 0 || (m.mn && m.s <= m.mn)); }).map(function (m) { return { n: m.n, s: m.s, mn: m.mn }; });
 }
 
+/* ================= Atur toko dari aplikasi Owner ================= */
+// Semua yang dulu diisi di Google Sheet bisa diubah dari HP. Sheet tetap jadi tempat data, tapi owner tidak perlu membukanya.
+var ATUR = {
+  'Nama toko': { t: 'teks', max: 40 }, 'WA owner': { t: 'wa' }, 'WA toko': { t: 'wa' }, 'Mode': { t: 'pilih', o: ['Sendiri', 'Karyawan'] },
+  'Pesan online': { t: 'ya' }, 'Rekening (pesan online)': { t: 'teks', max: 120, kosong: 1 }, 'Bayar di tempat (pesan online)': { t: 'ya' },
+  'Diantar (pesan online)': { t: 'ya' }, 'Pesan paling cepat (hari)': { t: 'angka', min: 0, max: 60 }, 'Kasbon': { t: 'ya' },
+  'Diskon tanpa persetujuan (maks %)': { t: 'angka', min: 0, max: 100 }, 'Uang keluar tanpa persetujuan (maks Rp)': { t: 'angka', min: 0, max: 100000000 },
+  'Jam ringkasan harian': { t: 'angka', min: 0, max: 23 }, 'Kode lisensi': { t: 'teks', max: 3000, kosong: 1 },
+  'Akun tunai (Buku Kas)': { t: 'teks', max: 40 }, 'Akun QRIS (Buku Kas)': { t: 'teks', max: 40 }, 'Akun transfer (Buku Kas)': { t: 'teks', max: 40 },
+  'Kategori penjualan (Buku Kas)': { t: 'teks', max: 40 }, 'Kanal (Buku Kas)': { t: 'teks', max: 40 }, 'Kategori uang keluar (Buku Kas)': { t: 'teks', max: 40 },
+  'Nama toko (Profit Seller)': { t: 'teks', max: 40 }
+};
+var CONTOH_KASIR = [['Dina', '1111', 'Kasir'], ['Rudi', '2222', 'Kasir'], ['Sari', '5555', 'Manager']];
+function aturNilai_(nama, v) {
+  var a = ATUR[nama]; if (!a) return { err: 'format' };
+  if (a.t === 'ya') return { v: v === true || /^(ya|1|true)$/i.test(String(v)) ? 'Ya' : 'Tidak' };
+  if (a.t === 'pilih') return a.o.indexOf(String(v)) < 0 ? { err: 'format' } : { v: String(v) };
+  if (a.t === 'angka') { var n = Number(String(v).replace(/[^\d]/g, '')); return String(v).trim() === '' || isNaN(n) || n < a.min || n > a.max ? { err: 'angka' } : { v: n }; }
+  if (a.t === 'wa') { var w = String(v || '').replace(/\D/g, '').replace(/^0/, '62'); return w && (w.length < 9 || w.length > 15) ? { err: 'wa' } : { v: w }; }
+  var t = String(v == null ? '' : v).trim();
+  if (!t && !a.kosong) return { err: 'kosong' };
+  return t.length > a.max ? { err: 'panjang' } : { v: t };
+}
+function menuSh_() { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.MENU); }
+function kasirSh_() { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.KASIR); }
+function menuMentah_() {
+  var sh = menuSh_(), n = sh.getLastRow() - 1;
+  return (n > 0 ? sh.getRange(2, 1, n, H.MENU.length).getValues() : []).map(function (r, i) { r.row = i + 2; return r; }).filter(function (r) { return r[0] && r[2]; });
+}
+function kasirMentah_() {
+  var sh = kasirSh_(), n = sh.getLastRow() - 1;
+  return (n > 0 ? sh.getRange(2, 1, n, 4).getValues() : []).map(function (r, i) { r.row = i + 2; return r; }).filter(function (r) { return String(r[0]).trim(); });
+}
+// Data contoh = menu/kasir bawaan yang belum diubah (kode, nama, harga / nama, PIN sama persis).
+function adaContoh_() {
+  var m = menuMentah_().some(function (r) { return CONTOH_MENU.some(function (c) { return c[0] === String(r[0]) && c[2] === String(r[2]) && c[3] === Number(r[3]); }); });
+  var k = kasirMentah_().some(function (r) { return CONTOH_KASIR.some(function (c) { return c[0] === String(r[0]).trim() && c[1] === String(r[1]).trim() && c[2] === String(r[3]).trim() && String(r[2]).toLowerCase() !== 'tidak'; }); });
+  return m || k;
+}
+function aturData_(who) {
+  var set = setMap_().v, owner = who.r === 'owner', vals = {};
+  if (owner) Object.keys(ATUR).forEach(function (k) { vals[k] = set[k] === undefined ? '' : set[k] instanceof Date ? '' : set[k]; });
+  var menu = menuMentah_().map(function (r) {
+    return { k: String(r[0]), c: String(r[1] || ''), n: String(r[2]), h: Number(r[3]) || 0, aktif: String(r[4]).toLowerCase() !== 'tidak', p1: String(r[5] || ''), i1: String(r[6] || ''),
+      p2: String(r[7] || ''), i2: String(r[8] || ''), s: r[9] === '' || r[9] === null ? '' : Number(r[9]), mn: r[10] === '' ? '' : Number(r[10]) || 0, f: foto_(r[11]),
+      ol: String(r[12]).toLowerCase() !== 'tidak', d: String(r[13] || ''), b: String(r[14] || '') };
+  });
+  var kat = []; menu.forEach(function (m) { if (m.c && kat.indexOf(m.c) < 0) kat.push(m.c); });
+  var d = { menu: menu, kategori: kat, r: who.r };
+  if (owner) {
+    d.set = vals; d.qris = foto_(set['Link gambar QRIS']);
+    d.kasir = kasirMentah_().map(function (r) { return { n: String(r[0]).trim(), aktif: String(r[2]).toLowerCase() !== 'tidak', mgr: /manager|manajer/i.test(String(r[3])) }; });
+    d.contoh = adaContoh_(); d.linkKasir = String(set['Link Kasir'] || ''); d.linkPesan = String(set['Link Pesan Online'] || '');
+  }
+  return d;
+}
+function aturPost_(b, who, devName) {
+  var owner = who.r === 'owner';
+  if (!owner && !/^(menu|menuhapus)$/.test(b.act)) return { ok: false, err: 'hak' };   // manager hanya boleh mengubah menu, harga, dan stok
+  CTX = {};   // doPost sudah memegang kunci skrip, jadi perubahan tidak bertabrakan dengan sinkron kasir
+  if (b.act === 'atur') return simpanAtur_(b.vals || {}, who, devName);
+  if (b.act === 'pinowner') return gantiPinOwner_(b, who, devName);
+  if (b.act === 'menu') return simpanMenu_(b.m || {}, b.foto, who, devName);
+  if (b.act === 'menuhapus') return hapusMenu_(String(b.k || ''), who, devName);
+  if (b.act === 'kasir') return simpanKasir_(b, who, devName);
+  if (b.act === 'kasirhapus') return hapusKasir_(String(b.n || ''), who, devName);
+  if (b.act === 'qris') return simpanQris_(b.foto, who, devName);
+  if (b.act === 'contohhapus') return hapusContoh_(who, devName);
+  return { ok: false, err: 'aksi' };
+}
+function simpanAtur_(vals, who, devName) {
+  var ubah = [], salah = {};
+  Object.keys(vals).forEach(function (k) {
+    var r = aturNilai_(k, vals[k]);
+    if (r.err) { salah[k] = r.err; return; }
+    if (String(setMap_().v[k]) !== String(r.v)) { setSet_(k, r.v); ubah.push(k); }
+  });
+  if (Object.keys(salah).length) return { ok: false, err: 'isian', salah: salah };
+  if (ubah.indexOf('Pesan online') >= 0 && ya_('Pesan online') && !setMap_().v['Link Pesan Online']) {
+    var url = String(setMap_().v['URL web app'] || '');
+    if (url) setSet_('Link Pesan Online', linkDari_('pesan.html', 'p', { u: url, p: kunciLain_('Kunci pesan') }));
+  }
+  if (ubah.length) log_('Setelan diubah', who.n, devName, ubah.join(', ').replace('Kode lisensi', 'Kode lisensi (diisi)'));
+  return { ok: true, ubah: ubah, cfg: ownerCfg_(who), d: aturData_(who) };
+}
+function pinValid_(p) { return /^\d{4,8}$/.test(String(p || '')); }
+function gantiPinOwner_(b, who, devName) {
+  var c = cekPin_(b.lama, 'pinowner', who.n, devName, 'ganti PIN owner');
+  if (!c.ok) return c;
+  if (c.r !== 'owner') return gagalPin_('pinowner', who.n, devName, 'ganti PIN owner');
+  var baru = String(b.baru || '').trim();
+  if (!pinValid_(baru)) return { ok: false, err: 'pinformat' };
+  if (kasirRows_().some(function (k) { return k.pin === baru; })) return { ok: false, err: 'pinsama' };
+  setSet_('PIN owner', baru);
+  log_('PIN owner diganti', who.n, devName, '');
+  notif_('owner', 'keamanan', 'PIN owner diganti', 'Diganti dari ' + (devName || 'aplikasi Owner') + '. Kalau bukan Anda, segera ganti lagi.');
+  return { ok: true };
+}
+function kodeBaru_(nama) {
+  var ada = {}; menuMentah_().forEach(function (r) { ada[String(r[0]).toUpperCase()] = 1; });
+  var dasar = String(nama).toUpperCase().replace(/[^A-Z0-9 ]/g, '').split(/\s+/).filter(String).map(function (w) { return w[0]; }).join('').slice(0, 3);
+  if (dasar.length < 2) dasar = (String(nama).toUpperCase().replace(/[^A-Z0-9]/g, '') + 'MNU').slice(0, 3);
+  if (!ada[dasar]) return dasar;
+  for (var i = 2; i < 1000; i++) if (!ada[dasar + i]) return dasar + i;
+  return 'M' + Date.now().toString(36).toUpperCase();
+}
+function isiPilihan_(s) {   // "Biasa, Spesial +5000" -> dirapikan; tanda + diikuti angka = tambahan harga
+  return parseIsi_(s).map(function (x) { return x[1] ? x[0] + ' +' + x[1] : x[0]; }).join(', ').slice(0, 300);
+}
+function simpanMenu_(m, foto, who, devName) {
+  var n = String(m.n || '').trim().slice(0, 40), h = Math.round(Number(String(m.h).replace(/[^\d]/g, '')));
+  if (!n) return { ok: false, err: 'nama' };
+  if (isNaN(h) || h < 0 || h > 100000000) return { ok: false, err: 'harga' };
+  var rows = menuMentah_(), lama = m.k ? rows.filter(function (r) { return String(r[0]) === String(m.k); })[0] : null;
+  if (m.k && !lama) return { ok: false, err: 'hilang' };
+  if (rows.some(function (r) { return r !== lama && String(r[2]).trim().toLowerCase() === n.toLowerCase(); })) return { ok: false, err: 'namasama' };
+  var bc = String(m.b || '').replace(/\s+/g, '').slice(0, 30);
+  if (bc && rows.some(function (r) { return r !== lama && String(r[14]).replace(/\s+/g, '') === bc; })) return { ok: false, err: 'barcodesama' };
+  var stok = String(m.s === null || m.s === undefined ? '' : m.s).trim(), mn = String(m.mn === null || m.mn === undefined ? '' : m.mn).trim();
+  stok = stok === '' ? '' : Math.round(Number(stok.replace(/[^\d-]/g, '')) || 0);
+  mn = mn === '' ? '' : Math.max(0, Math.round(Number(mn.replace(/[^\d]/g, '')) || 0));
+  var kode = lama ? String(lama[0]) : kodeBaru_(n), f = lama ? String(lama[11] || '') : '';
+  if (foto === '') { hapusGambar_('m:' + kode); f = ''; }
+  else if (foto) { var g = simpanGambar_('m:' + kode, foto); if (g.err) return { ok: false, err: g.err }; f = g.ref; }
+  var p1 = String(m.p1 || '').trim().slice(0, 30), i1 = p1 ? isiPilihan_(m.i1) : '', p2 = String(m.p2 || '').trim().slice(0, 30), i2 = p2 ? isiPilihan_(m.i2) : '';
+  var row = [kode, String(m.c || '').trim().slice(0, 24) || 'Lainnya', n, h, m.aktif === false ? 'Tidak' : 'Ya', i1 ? p1 : '', i1, i2 ? p2 : '', i2, stok, mn, f,
+    m.ol === false ? 'Tidak' : 'Ya', String(m.d || '').trim().slice(0, 200), bc];
+  var sh = menuSh_();
+  if (lama) sh.getRange(lama.row, 1, 1, row.length).setValues([row]);
+  else { tulis_(sh, [row]); }
+  if (stok !== '' && (!lama || String(lama[9]) !== String(stok))) log_('Stok diubah', who.n, devName, n + ': ' + (lama ? lama[9] + ' -> ' : '') + stok);
+  log_(lama ? 'Menu diubah' : 'Menu ditambah', who.n, devName, n + ' ' + rupiah_(h) + (lama && Number(lama[3]) !== h ? ' (sebelumnya ' + rupiah_(lama[3]) + ')' : ''));
+  CTX = {};
+  return { ok: true, k: kode, d: aturData_(who) };
+}
+function hapusMenu_(k, who, devName) {
+  var r = menuMentah_().filter(function (x) { return String(x[0]) === k; })[0];
+  if (!r) return { ok: false, err: 'hilang' };
+  menuSh_().deleteRow(r.row); hapusGambar_('m:' + k);
+  log_('Menu dihapus', who.n, devName, String(r[2]));
+  CTX = {};
+  return { ok: true, d: aturData_(who) };
+}
+function simpanKasir_(b, who, devName) {
+  var n = String(b.n || '').trim().replace(/\s+/g, ' ').slice(0, 20), lamaN = String(b.lama || '').trim(), pin = String(b.pin || '').trim();
+  if (!n) return { ok: false, err: 'nama' };
+  var rows = kasirMentah_(), lama = lamaN ? rows.filter(function (r) { return String(r[0]).trim() === lamaN; })[0] : null;
+  if (lamaN && !lama) return { ok: false, err: 'hilang' };
+  if (rows.some(function (r) { return r !== lama && String(r[0]).trim().toLowerCase() === n.toLowerCase(); })) return { ok: false, err: 'namasama' };
+  if (!lama && !pin) return { ok: false, err: 'pinformat' };
+  if (pin) {
+    if (!pinValid_(pin)) return { ok: false, err: 'pinformat' };
+    if (pin === String(setMap_().v['PIN owner']).trim() || rows.some(function (r) { return r !== lama && String(r[1]).trim() === pin; })) return { ok: false, err: 'pinsama' };
+  }
+  var row = [n, pin || String(lama[1]).trim(), b.aktif === false ? 'Tidak' : 'Ya', b.mgr ? 'Manager' : 'Kasir'], sh = kasirSh_();
+  if (lama) sh.getRange(lama.row, 1, 1, 4).setValues([row]); else tulis_(sh, [row]);
+  sh.getRange(2, 2, Math.max(sh.getLastRow() - 1, 1), 1).setNumberFormat('@');
+  log_(lama ? 'Kasir diubah' : 'Kasir ditambah', who.n, devName, n + (lama && lamaN !== n ? ' (sebelumnya ' + lamaN + ')' : '') + (pin && lama ? ', PIN diganti' : '') + ', ' + row[3] + (row[2] === 'Tidak' ? ', nonaktif' : ''));
+  CTX = {};
+  return { ok: true, d: aturData_(who) };
+}
+function hapusKasir_(n, who, devName) {
+  var r = kasirMentah_().filter(function (x) { return String(x[0]).trim() === n; })[0];
+  if (!r) return { ok: false, err: 'hilang' };
+  kasirSh_().deleteRow(r.row);
+  log_('Kasir dihapus', who.n, devName, n);
+  CTX = {};
+  return { ok: true, d: aturData_(who) };
+}
+function simpanQris_(foto, who, devName) {
+  if (foto === '') { hapusGambar_('qris'); setSet_('Link gambar QRIS', ''); }
+  else { var g = simpanGambar_('qris', foto); if (g.err) return { ok: false, err: g.err }; setSet_('Link gambar QRIS', g.ref); }
+  log_('QRIS ' + (foto === '' ? 'dihapus' : 'diganti'), who.n, devName, '');
+  return { ok: true, d: aturData_(who) };
+}
+function hapusContoh_(who, devName) {
+  var mh = menuMentah_().filter(function (r) { return CONTOH_MENU.some(function (c) { return c[0] === String(r[0]) && c[2] === String(r[2]) && c[3] === Number(r[3]); }); });
+  var kh = kasirMentah_().filter(function (r) { return CONTOH_KASIR.some(function (c) { return c[0] === String(r[0]).trim() && c[1] === String(r[1]).trim() && c[2] === String(r[3]).trim() && String(r[2]).toLowerCase() !== 'tidak'; }); });
+  mh.reverse().forEach(function (r) { menuSh_().deleteRow(r.row); });
+  kh.reverse().forEach(function (r) { kasirSh_().deleteRow(r.row); });
+  log_('Data contoh dihapus', who.n, devName, mh.length + ' menu, ' + kh.length + ' kasir');
+  CTX = {};
+  return { ok: true, d: aturData_(who) };
+}
+// Gambar dari HP (sudah diperkecil di aplikasi) disimpan sebagai teks di sheet Gambar, dipotong per 45.000 karakter.
+function gambarSh_() { var ss = SpreadsheetApp.getActiveSpreadsheet(); return ss.getSheetByName(SH.IMG) || ensureSheet_(ss, SH.IMG, H.IMG); }
+function simpanGambar_(id, data) {
+  data = String(data || '');
+  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(data)) return { err: 'gambar' };
+  if (data.length > 135000) return { err: 'besar' };
+  var potong = [data.slice(0, 45000), data.slice(45000, 90000), data.slice(90000)], versi = hash_(data).slice(0, 8), sh = gambarSh_();
+  var row = [id, versi].concat(potong), ada = barisGambar_(id);
+  if (ada) sh.getRange(ada, 1, 1, 5).setValues([row]); else tulis_(sh, [row]);
+  return { ref: 'img:' + id + ':' + versi };
+}
+function barisGambar_(id) {
+  var sh = gambarSh_(), n = sh.getLastRow() - 1; if (n < 1) return 0;
+  var v = sh.getRange(2, 1, n, 1).getValues();
+  for (var i = 0; i < v.length; i++) if (String(v[i][0]) === id) return i + 2;
+  return 0;
+}
+function hapusGambar_(id) { var r = barisGambar_(id); if (r) gambarSh_().deleteRow(r); }
+// ids: "m:AYG:ab12cd34,qris:..." (ref tanpa awalan img:). Halaman pesan hanya boleh mengambil gambar yang tampil untuknya.
+function gambarBanyak_(ids, owner) {
+  var minta = String(ids || '').split(',').map(function (x) { return x.replace(/^img:/, '').split(':').slice(0, -1).join(':'); }).filter(function (x) { return /^(m:[\w-]{1,24}|qris)$/.test(x); }).slice(0, 12);
+  if (!owner) {
+    var boleh = { qris: !!String(setMap_().v['Link gambar QRIS'] || '') };
+    menuRows_().forEach(function (m) { if (m.aktif && m.ol) boleh['m:' + m.k] = true; });
+    minta = minta.filter(function (x) { return boleh[x]; });
+  }
+  var sh = gambarSh_(), n = sh.getLastRow() - 1, out = {};
+  if (n < 1 || !minta.length) return out;
+  sh.getRange(2, 1, n, 5).getValues().forEach(function (r) {
+    var id = String(r[0]); if (minta.indexOf(id) >= 0) out['img:' + id + ':' + r[1]] = String(r[2]) + String(r[3]) + String(r[4]);
+  });
+  return out;
+}
+
 /* ================= Pesan online (pembeli) ================= */
 function publikGet_(p) {
   var set = setMap_().v;
@@ -1006,6 +1462,7 @@ function publikGet_(p) {
     if (!r || !kunciCek || kunciCek !== String(p.wa4 || '')) { c.put(kc, String(salah + 1), 1800); return { ok: false, err: 'tidak' }; }
     return { ok: true, d: { no: String(r[0]), st: String(r[10]), total: Number(r[8]), pesanan: String(r[7]), ambil: String(r[5]) } };
   }
+  if (p.a === 'img') return { ok: true, d: gambarBanyak_(p.ids, false) };
   return { ok: true, toko: tokoPublik_() };
 }
 function tokoPublik_() {

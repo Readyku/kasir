@@ -1,4 +1,4 @@
-/* Kasir Readyku v1.4 - readyku.id */
+/* Kasir Readyku v1.5 - readyku.id */
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
@@ -158,7 +158,7 @@ function renderMenu() {
     const a = avail(m.k), habis = a !== null && a <= 0;
     const stk = a === null ? '' : `<em class="stk">${habis ? 'Habis' : 'Sisa ' + a}</em>`;
     return `<button class="p${habis ? ' habis' : ''}" data-k="${esc(m.k)}" ${habis ? 'aria-disabled="true"' : ''}><b>${esc(m.n)}</b><small>${m.v.length ? esc(m.v.map(v => v.l).join(', ')) : (q ? esc(m.c) : '&nbsp;')}</small>${stk}<span>${rp(m.h)}</span></button>`;
-  }).join('') || `<p class="empty">${q ? 'Tidak ada menu yang cocok dengan "' + esc(query) + '".' : 'Menu kosong. Owner mengisi menu di Google Sheet.'}</p>`;
+  }).join('') || `<p class="empty">${q ? 'Tidak ada menu yang cocok dengan "' + esc(query) + '".' : 'Menu kosong. Owner menambah menu di aplikasi Owner, tab Atur.'}</p>`;
 }
 function addLine(line) {
   const same = cart.find(c => c.k === line.k && c.lbl.join() === line.lbl.join() && c.note === line.note);
@@ -657,7 +657,7 @@ $('notifBtn').addEventListener('click', notifOn);
 $('licRetry').addEventListener('click', async () => { lic = null; await sync(true); await checkLic(); route(); });
 $('wGo').addEventListener('click', () => {
   const c = parseLink($('wLink').value);
-  if (!c) { $('wWarn').textContent = 'Link tidak dikenali. Salin ulang dari menu Readyku > Siapkan Kasir di Google Sheet.'; return; }
+  if (!c) { $('wWarn').textContent = 'Link tidak dikenali. Minta owner mengirim ulang: aplikasi Owner > Atur > Kasir & PIN > Pasang aplikasi kasir.'; return; }
   S.conn = c; S.demo = false; S.cfg = null; save(); route();
 });
 $('wDemo').addEventListener('click', async () => { S.demo = true; S.conn = null; S.cfg = await demoCfg(); lic = { ok: true }; S.dev = { name: 'Perangkat contoh', code: 'DEMO', seq: 0 }; save(); route(); });

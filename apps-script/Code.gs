@@ -296,12 +296,28 @@ function buatLink_(url) {
 // (Deploy > New deployment > Deploy; setelannya sudah terisi dari appsscript.json) dan klik link /exec.
 // Saat link /exec dibuka pertama kali, alamatnya dicatat dan link aplikasi dibuat; wizard di Sheet mendeteksinya sendiri.
 // Catatan: penerbitan lewat Apps Script API tidak bisa untuk proyek Cloud bawaan, jadi tidak dipakai.
-var POLA_URL = /^https:\/\/script\.google\.com\/(a\/[\w.-]+\/)?macros\/s\/[\w-]+\/exec$/;
+var POLA_URL = /^https:\/\/script\.google\.com\/(?:(?:a\/[\w.-]+\/)?macros\/s|a\/macros\/[\w.-]+\/s)\/[\w-]+\/exec$/;
+// Sheet master Readyku (sumber link salinan pembeli). Panduan pasang tidak boleh dijalankan di sini.
+var MASTER_ID = '178RVm2qtBFZqn8ZHIGp0GqLlP85n_i-s41nlwgetlns';
+function diMaster_() { try { return SpreadsheetApp.getActiveSpreadsheet().getId() === MASTER_ID; } catch (e) { return false; } }
+var PESAN_MASTER = 'Ini file master Readyku, bukan salinan toko. Buat salinan dulu (menu File > Buat salinan), lalu klik MULAI PASANG di salinan itu.';
+// Terima alamat /exec dalam bentuk apa pun (ada /dev, ?..., /u/0/) atau Deployment ID (AKfycb...) yang tersalin dari tombol Copy pertama.
+function rapikanUrl_(t) {
+  t = String(t || '').trim();
+  var m = t.match(/script\.google\.com\/a\/macros\/([\w.-]+)\/s\/([\w-]{5,})/); // Google Workspace
+  if (m) return 'https://script.google.com/a/macros/' + m[1] + '/s/' + m[2] + '/exec';
+  m = t.match(/script\.google\.com\/(?:a\/([\w.-]+)\/)?(?:u\/\d+\/)?macros\/s\/([\w-]{5,})/);
+  if (m) return 'https://script.google.com/' + (m[1] ? 'a/' + m[1] + '/' : '') + 'macros/s/' + m[2] + '/exec';
+  m = t.match(/^(AKfyc[\w-]{5,})$/);
+  return m ? 'https://script.google.com/macros/s/' + m[1] + '/exec' : '';
+}
 function mulai() {
+  if (diMaster_()) { SpreadsheetApp.getUi().alert('Buat salinan dulu', PESAN_MASTER, SpreadsheetApp.getUi().ButtonSet.OK); return; }
   mintaIzin_();
   SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(htmlWizard_()).setWidth(560).setHeight(660), 'Pasang Kasir Readyku');
 }
 function wzSiapkan() {
+  if (diMaster_()) throw new Error(PESAN_MASTER);
   buatStruktur(); CTX = {}; catatHead_();
   var set = setMap_().v;
   return { toko: String(set['Nama toko'] || ''), wa: String(set['WA toko'] || ''), mode: String(set['Mode'] || 'Sendiri'), lic: String(set['Kode lisensi'] || ''),
@@ -313,6 +329,7 @@ function wzSiapkan() {
 function catatHead_() { try { var u = ScriptApp.getService().getUrl() || ''; if (u) props_().setProperty('url_head', u); } catch (e) {} }
 function wzSimpan(f) {
   f = f || {}; CTX = {};
+  if (diMaster_()) return { ok: false, err: PESAN_MASTER };
   var nama = String(f.toko || '').trim().slice(0, 40), wa = String(f.wa || '').replace(/\D/g, '').replace(/^0/, '62'), pin = String(f.pin || '').trim();
   if (!nama) return { ok: false, err: 'Nama toko wajib diisi.' };
   if (wa && (wa.length < 9 || wa.length > 15)) return { ok: false, err: 'Nomor WA belum benar. Contoh: 081234567890.' };
@@ -333,8 +350,11 @@ function wzStatus() {
   return { selesai: linkWizard_() };
 }
 function wzUrl(url) {
-  CTX = {}; url = String(url || '').trim();
-  if (!POLA_URL.test(url)) return { ok: false, err: 'URL harus diawali https://script.google.com/macros/s/ dan berakhiran /exec.' };
+  CTX = {};
+  if (diMaster_()) return { ok: false, err: PESAN_MASTER };
+  url = rapikanUrl_(url);
+  if (!url) return { ok: false, err: 'Ini belum alamat aplikasi. Di kotak New deployment, klik link biru di bawah tulisan Web app (berakhiran /exec), atau klik Copy di bawahnya lalu tempel di sini.' };
+  if (url === props_().getProperty('url_head')) return { ok: false, err: 'Aplikasi belum diterbitkan. Klik Deploy > New deployment > Deploy dulu.' };
   catatTerbit_(url);
   return { ok: true, l: linkWizard_() };
 }
@@ -384,7 +404,9 @@ function selesaiPasang_(L) {
 // kosongkan kunci, link, lisensi, dan Script Properties supaya setiap salinan pembeli membuat kuncinya sendiri.
 function siapkanMasterReadyku() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
+  PropertiesService.getScriptProperties().deleteProperty('contoh_diisi'); // menu & kasir contoh kembali bila sudah dihapus
   buatStruktur(); CTX = {};
+  SET_ROWS.forEach(function (r) { setSet_(r[0], r[1]); }); // nama toko, WA, PIN, mode, rekening, dst. kembali ke bawaan
   ['Kunci toko', 'Kunci owner', 'Kunci pesan', 'URL web app', 'Link Kasir', 'Link Owner', 'Link Pesan Online', 'Kode lisensi'].forEach(function (k) { setSet_(k, ''); });
   var sh = ss.getSheetByName('MULAI') || ss.insertSheet('MULAI', 0);
   sh.clear(); sh.getImages().forEach(function (i) { i.remove(); });
@@ -395,8 +417,8 @@ function siapkanMasterReadyku() {
     ['1. Klik tombol hijau MULAI PASANG di atas (atau menu Readyku > Mulai pasang di bagian atas layar).'],
     ['2. Google meminta izin: klik Lanjutkan > pilih akun Anda > Lanjutan (Advanced) > Buka Kasir Readyku > centang Pilih semua > Lanjutkan.'],
     ['    Tulisan "Google belum memverifikasi aplikasi ini" itu wajar: aplikasinya ada di Sheet milik Anda sendiri, bukan pihak lain.'],
-    ['3. Klik tombol MULAI PASANG sekali lagi. Isi nama toko dan PIN owner.'],
-    ['4. Ikuti layar berikutnya: buka Apps Script, klik Deploy > New deployment > Deploy, lalu klik link yang berakhiran /exec.'],
+    ['3. Panduan pasang terbuka (kalau belum, klik MULAI PASANG sekali lagi). Isi nama toko dan PIN owner.'],
+    ['4. Ikuti layar berikutnya: buka Apps Script, klik Deploy > New deployment > Deploy, lalu klik link biru yang berakhiran /exec.'],
     ['5. Scan QR yang muncul pakai HP. Aplikasi Owner terbuka. Menu, harga, kasir, QRIS: semua diatur dari HP (tab Atur).'],
     [''], ['Sheet lain (Transaksi, Menu, Shift, dan seterusnya) diisi otomatis oleh aplikasi. Tidak perlu diubah manual.'], [''],
     ['STATUS: BELUM TERPASANG'], ['Klik MULAI PASANG.']];
@@ -452,9 +474,10 @@ ol{padding-left:20px;margin:6px 0}li{margin:4px 0}
   <div class="box"><ol><li>Klik tombol hijau <b>Buka Apps Script</b> di bawah. Tab baru terbuka.</li>
   <li>Di kanan atas tab itu, klik tombol biru <b>Deploy</b>, lalu <b>New deployment</b>.</li>
   <li>Setelannya sudah benar, jangan diubah. Langsung klik <b>Deploy</b>. Kalau Google minta izin, izinkan seperti tadi.</li>
-  <li>Di bawah tulisan <b>Web app URL</b>, klik <b>Copy</b>. Kembali ke tab ini, tempel di kotak bawah (Ctrl+V), lalu klik Simpan.</li></ol></div>
+  <li>Muncul tulisan <b>Deployment successfully</b>. Di bawah tulisan <b>Web app</b>, klik <b>link biru</b> yang berakhiran <b>/exec</b>. Muncul halaman <b>Berhasil</b>.</li>
+  <li>Kembali ke tab ini. QR aplikasi muncul sendiri.</li></ol></div>
   <a class="go" id="tEditor" href="#" target="_blank" rel="noopener">Buka Apps Script</a>
-  <label for="mUrl">Web app URL</label><input id="mUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+  <label for="mUrl">QR belum muncul? Klik <b>Copy</b> di bawah link biru tadi, tempel di sini (Ctrl+V), lalu klik Simpan.</label><input id="mUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
   <p class="err" id="mErr"></p><button class="go alt" id="mGo">Simpan</button>
   <p class="c note" id="tWait"></p>
 </div>
@@ -524,13 +547,12 @@ awal();
 
 function urlWebApp_(ui) {
   var url = String(setMap_().v['URL web app'] || '').trim();
-  var pola = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
-  if (!pola.test(url)) {
+  if (!POLA_URL.test(url)) {
     var r = ui.prompt('Tempel URL aplikasi web',
       'Di Apps Script: Terapkan > Kelola deployment > salin URL Aplikasi web (berakhiran /exec), lalu tempel di sini.', ui.ButtonSet.OK_CANCEL);
     if (r.getSelectedButton() !== ui.Button.OK) return '';
-    url = String(r.getResponseText()).trim();
-    if (!pola.test(url)) {
+    url = rapikanUrl_(r.getResponseText());
+    if (!url) {
       ui.alert('URL belum benar', 'URL harus diawali https://script.google.com/macros/s/ dan berakhiran /exec. Kalau belum ada, buat dulu: Terapkan > Deployment baru > Aplikasi web (akses: Siapa saja).', ui.ButtonSet.OK);
       return '';
     }

@@ -84,6 +84,7 @@ function IZINKAN_DAN_TES_NOTIFIKASI() { return tesNotifikasi(); }
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Readyku')
     .addItem('Mulai pasang / tampilkan link aplikasi', 'mulai')
+    .addItem('Tempel alamat aplikasi', 'tempelAlamat')
     .addSeparator()
     .addItem('Siapkan Kasir', 'siapkanKasir')
     .addItem('Link Owner (Pantau & notifikasi)', 'tampilLinkOwner')
@@ -311,18 +312,54 @@ function rapikanUrl_(t) {
   m = t.match(/^(AKfyc[\w-]{5,})$/);
   return m ? 'https://script.google.com/macros/s/' + m[1] + '/exec' : '';
 }
+// Panduan pasang memakai kotak isian bawaan Google (ui.prompt) dan dialog tanpa google.script.run:
+// google.script.run gagal (PERMISSION_DENIED) bila browser masuk ke lebih dari satu akun Google.
 function mulai() {
-  if (diMaster_()) { SpreadsheetApp.getUi().alert('Buat salinan dulu', PESAN_MASTER, SpreadsheetApp.getUi().ButtonSet.OK); return; }
+  var ui = SpreadsheetApp.getUi();
+  if (diMaster_()) { ui.alert('Buat salinan dulu', PESAN_MASTER, ui.ButtonSet.OK); return; }
   mintaIzin_();
-  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(htmlWizard_()).setWidth(560).setHeight(660), 'Pasang Kasir Readyku');
-}
-function wzSiapkan() {
-  if (diMaster_()) throw new Error(PESAN_MASTER);
   buatStruktur(); CTX = {}; catatHead_();
-  var set = setMap_().v;
-  return { toko: String(set['Nama toko'] || ''), wa: String(set['WA toko'] || ''), mode: String(set['Mode'] || 'Sendiri'), lic: String(set['Kode lisensi'] || ''),
-    pinContoh: String(set['PIN owner']) === '1234', contoh: adaContoh_(), email: emailPemilik_(),
-    editor: 'https://script.google.com/d/' + ScriptApp.getScriptId() + '/edit', selesai: wzStatus().selesai };
+  var L = wzStatus().selesai;
+  if (L) return dialogSelesai_(L);
+  var pp = props_();
+  if (!pp.getProperty('data_toko')) { if (!tanyaData_(ui)) return; }
+  else if (pp.getProperty('terbit_dilihat')) {
+    // Kali kedua: mungkin halaman Berhasil tidak muncul. Tawarkan tempel alamat, Cancel = lihat langkahnya lagi.
+    var r = ui.prompt('Sudah klik Deploy?', 'Tempel alamat aplikasi di sini: di kotak New deployment, klik Copy di bawah link biru Web app, lalu tempel (Ctrl+V) dan klik OK.\n\nBelum Deploy? Klik Cancel untuk melihat langkahnya.', ui.ButtonSet.OK_CANCEL);
+    if (r.getSelectedButton() === ui.Button.OK && String(r.getResponseText()).trim()) {
+      var h = wzUrl(r.getResponseText());
+      if (h.ok) return dialogSelesai_(h.l);
+      ui.alert('Alamat belum benar', h.err, ui.ButtonSet.OK);
+    }
+  }
+  pp.setProperty('terbit_dilihat', '1');
+  dialogTerbit_();
+}
+function tanyaData_(ui) {
+  var B = ui.ButtonSet.OK_CANCEL, ok = function (r) { return r.getSelectedButton() === ui.Button.OK; }, r, i, nama = '', wa = '', pin = '';
+  for (i = 0; i < 3 && !nama; i++) {
+    r = ui.prompt('Pasang Kasir Readyku (1/3): nama toko', 'Ketik nama toko Anda. Tampil di struk dan halaman pesan online. Bisa diubah nanti di aplikasi Owner.', B);
+    if (!ok(r)) return false;
+    nama = String(r.getResponseText() || '').trim().slice(0, 40);
+  }
+  if (!nama) return false;
+  for (i = 0; i < 3; i++) {
+    r = ui.prompt('Pasang Kasir Readyku (2/3): nomor WhatsApp toko', 'Contoh: 081234567890. Pembeli mengirim pesanan ke nomor ini.\nBoleh dikosongkan dulu: langsung klik OK.', B);
+    if (!ok(r)) return false;
+    wa = String(r.getResponseText() || '').replace(/\D/g, '');
+    if (!wa || (wa.length >= 9 && wa.length <= 15)) break;
+    ui.alert('Nomor WA belum benar', 'Contoh yang benar: 081234567890.', ui.ButtonSet.OK); wa = '';
+  }
+  for (i = 0; i < 4; i++) {
+    r = ui.prompt('Pasang Kasir Readyku (3/3): PIN owner', 'Buat PIN 4 sampai 8 angka untuk masuk aplikasi Owner di HP.\nCatat PIN ini, jangan sampai lupa.', B);
+    if (!ok(r)) return false;
+    pin = String(r.getResponseText() || '').trim();
+    var h = wzSimpan({ toko: nama, wa: wa, mode: String(setMap_().v['Mode'] || 'Sendiri'), pin: pin, contoh: 'pakai' });
+    if (h.ok) return true;
+    ui.alert('Belum bisa disimpan', h.err, ui.ButtonSet.OK);
+    if (!/PIN/.test(h.err)) return false;
+  }
+  return false;
 }
 // ScriptApp.getService().getUrl() di luar aplikasi web memberi alamat /exec palsu (milik HEAD, belum terbit).
 // Alamat itu dicatat supaya halaman /exec bisa membedakan alamat asli dari yang palsu.
@@ -337,6 +374,8 @@ function wzSimpan(f) {
   if (f.contoh !== 'hapus' && CONTOH_KASIR.some(function (c) { return c[1] === pin; })) return { ok: false, err: 'PIN ini dipakai kasir contoh. Pilih PIN lain.' };
   setSet_('Nama toko', nama); setSet_('Mode', f.mode === 'Karyawan' ? 'Karyawan' : 'Sendiri'); setSet_('PIN owner', pin);
   if (wa) { setSet_('WA toko', wa); setSet_('WA owner', wa); }
+  else ['WA toko', 'WA owner'].forEach(function (k) { if (/^62812000000/.test(String(setMap_().v[k] || ''))) setSet_(k, ''); });
+  props_().setProperty('data_toko', '1');
   if (String(f.lic || '').trim()) setSet_('Kode lisensi', String(f.lic).trim());
   if (f.contoh === 'hapus') hapusContoh_({ r: 'owner', n: 'Owner' }, 'Pasang');
   log_('Pasang: data toko', 'Owner', 'Google Sheet', nama + ', mode ' + (f.mode === 'Karyawan' ? 'Karyawan' : 'Sendiri'));
@@ -379,9 +418,9 @@ function halamanTerbit_() {
       } finally { lock.releaseLock(); }
     }
   } catch (e) { try { log_('Catat alamat gagal', 'Sistem', '', String(e)); } catch (x) {} }
-  var isi = baru
-    ? '<h1>Berhasil, aplikasi sudah terbit</h1><p>Tutup tab ini dan kembali ke tab <b>Google Sheet</b>. QR untuk membuka aplikasi Owner di HP sudah muncul di sana.</p>'
-    : !POLA_URL.test(String(setMap_().v['URL web app'] || '').trim()) ? '<h1>Aplikasi sudah terbit</h1><p>Kembali ke tab <b>Google Sheet</b>, lalu tempel alamat halaman ini (yang berakhiran /exec) di kotak yang tersedia.</p>'
+  // Pertama kali terbit: QR aplikasi Owner langsung tampil di sini (alamat /exec baru saja dibuat dan hanya diketahui owner).
+  if (baru) return HtmlService.createHtmlOutput(htmlSelesai_(linkWizard_(), false)).setTitle('Kasir Readyku').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  var isi = !POLA_URL.test(String(setMap_().v['URL web app'] || '').trim()) ? '<h1>Aplikasi sudah terbit</h1><p>Kembali ke tab <b>Google Sheet</b>, lalu tempel alamat halaman ini (yang berakhiran /exec) di kotak yang tersedia.</p>'
     : '<h1>Kasir Readyku aktif</h1><p>Aplikasi ini tersambung ke Google Sheet toko. Buka aplikasi lewat link atau QR dari owner toko.</p>';
   return HtmlService.createHtmlOutput('<div style="font-family:system-ui,sans-serif;max-width:520px;margin:40px auto;padding:0 18px;color:#12263A">' + isi + '</div>')
     .setTitle('Kasir Readyku').addMetaTag('viewport', 'width=device-width, initial-scale=1');
@@ -417,9 +456,9 @@ function siapkanMasterReadyku() {
     ['1. Klik tombol hijau MULAI PASANG di atas (atau menu Readyku > Mulai pasang di bagian atas layar).'],
     ['2. Google meminta izin: klik Lanjutkan > pilih akun Anda > Lanjutan (Advanced) > Buka Kasir Readyku > centang Pilih semua > Lanjutkan.'],
     ['    Tulisan "Google belum memverifikasi aplikasi ini" itu wajar: aplikasinya ada di Sheet milik Anda sendiri, bukan pihak lain.'],
-    ['3. Panduan pasang terbuka (kalau belum, klik MULAI PASANG sekali lagi). Isi nama toko dan PIN owner.'],
-    ['4. Ikuti layar berikutnya: buka Apps Script, klik Deploy > New deployment > Deploy, lalu klik link biru yang berakhiran /exec.'],
-    ['5. Scan QR yang muncul pakai HP. Aplikasi Owner terbuka. Menu, harga, kasir, QRIS: semua diatur dari HP (tab Atur).'],
+    ['3. Isi nama toko, nomor WA, dan PIN owner di kotak yang muncul (kalau kotaknya belum muncul, klik MULAI PASANG sekali lagi).'],
+    ['4. Ikuti layar berikutnya: Buka Apps Script, klik Deploy > New deployment > Deploy, lalu klik link biru yang berakhiran /exec.'],
+    ['5. Halaman Berhasil menampilkan QR. Scan pakai HP: aplikasi Owner terbuka. Menu, harga, kasir, QRIS: semua diatur dari HP (tab Atur).'],
     [''], ['Sheet lain (Transaksi, Menu, Shift, dan seterusnya) diisi otomatis oleh aplikasi. Tidak perlu diubah manual.'], [''],
     ['STATUS: BELUM TERPASANG'], ['Klik MULAI PASANG.']];
   sh.getRange(2, 2, teks.length, 1).setValues(teks).setFontSize(13).setFontColor('#12263A').setWrap(true).setVerticalAlignment('middle');
@@ -436,113 +475,53 @@ function siapkanMasterReadyku() {
   return 'Master siap';
 }
 
-function htmlWizard_() {
-  return `<!DOCTYPE html><html><head><base target="_top"><meta charset="utf-8">
-<style>
-*{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#12263A;margin:0;padding:4px 6px;font-size:15px;line-height:1.45}
-h2{font-size:20px;margin:6px 0 4px}p{margin:6px 0}.note{color:#5b6b74;font-size:13px}
-.steps{display:flex;gap:6px;margin-bottom:10px}.steps span{flex:1;text-align:center;font-size:12px;font-weight:700;padding:6px 4px;border-radius:99px;background:#eef3f2;color:#5b6b74}.steps span.on{background:#0E7C6E;color:#fff}
-label{display:block;font-weight:700;margin:10px 0 4px}input,textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid #cfdad7;border-radius:10px;font-family:inherit}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg button{min-height:44px;border:1px solid #cfdad7;border-radius:10px;background:#fff;font-size:14px;font-weight:700;cursor:pointer}.seg button.on{background:#0E7C6E;color:#fff;border-color:#0E7C6E}
-.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.go{display:block;width:100%;min-height:50px;margin-top:14px;border:0;border-radius:12px;background:#0E7C6E;color:#fff;font-size:17px;font-weight:800;cursor:pointer}
-.go.alt{background:#fff;color:#12263A;border:1px solid #cfdad7;font-size:15px;min-height:44px;margin-top:8px}
-a.go{text-align:center;text-decoration:none;line-height:50px}
-.err{color:#c0392b;font-weight:700;min-height:20px}.box{background:#f4f7f6;border-radius:12px;padding:10px 14px;margin:8px 0}
-ol{padding-left:20px;margin:6px 0}li{margin:4px 0}
-.spin{width:42px;height:42px;border:4px solid #e3f3f0;border-top-color:#0E7C6E;border-radius:50%;animation:s 1s linear infinite;margin:60px auto 14px}@keyframes s{to{transform:rotate(360deg)}}
-.qr{width:230px;margin:6px auto;background:#fff;padding:8px;border:1px solid #e3ebe9;border-radius:12px}.qr svg{display:block;width:100%;height:auto}
-.hide{display:none}.c{text-align:center}details.alt2{margin-top:14px;border:1px solid #e3ebe9;border-radius:10px;padding:8px 12px}details.alt2 summary{cursor:pointer;font-weight:700;font-size:14px}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#F5A524;margin-right:6px;animation:k 1s ease-in-out infinite alternate}@keyframes k{to{opacity:.2}}.link{font-size:13px;text-align:center;margin-top:10px}.link a{color:#0E7C6E;font-weight:700;cursor:pointer}
-</style></head><body>
-<div class="steps"><span id="s1" class="on">1. Data toko</span><span id="s2">2. Pasang</span><span id="s3">3. Buka di HP</span></div>
-<div id="muat"><div class="spin"></div><p class="c" id="muatTx">Menyiapkan Sheet toko…</p></div>
-<div id="data" class="hide">
-  <h2>Data toko</h2><p class="note">Bisa diubah lagi nanti dari aplikasi Owner di HP.</p>
-  <label for="toko">Nama toko</label><input id="toko" maxlength="40" placeholder="contoh: Warung Bu Sri">
-  <label for="wa">Nomor WA toko <span class="note">(boleh dikosongkan)</span></label><input id="wa" inputmode="numeric" placeholder="contoh: 081234567890">
-  <label>Siapa yang jaga kasir?</label><div class="seg" id="mode"><button data-v="Sendiri" class="on">Saya sendiri</button><button data-v="Karyawan">Ada karyawan</button></div>
-  <div class="duo"><div><label for="pin">PIN owner (4-8 angka)</label><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></div>
-  <div><label for="pin2">Ulangi PIN</label><input id="pin2" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></div></div>
-  <p class="note">PIN untuk masuk aplikasi Owner di HP. Jangan sampai lupa.</p>
-  <label>Menu awal</label><div class="seg" id="contoh"><button data-v="pakai" class="on">Pakai menu contoh dulu</button><button data-v="hapus">Mulai kosong</button></div>
-  <label for="lic">Kode lisensi <span class="note">(boleh diisi nanti di aplikasi Owner)</span></label><textarea id="lic" rows="2" placeholder="Tempel kode dari Readyku"></textarea>
-  <p class="err" id="dErr"></p><button class="go" id="dGo">Lanjut</button>
-</div>
-<div id="terbit" class="hide">
-  <h2>Terbitkan aplikasi</h2>
-  <div class="box"><ol><li>Klik tombol hijau <b>Buka Apps Script</b> di bawah. Tab baru terbuka.</li>
-  <li>Di kanan atas tab itu, klik tombol biru <b>Deploy</b>, lalu <b>New deployment</b>.</li>
-  <li>Setelannya sudah benar, jangan diubah. Langsung klik <b>Deploy</b>. Kalau Google minta izin, izinkan seperti tadi.</li>
-  <li>Muncul tulisan <b>Deployment successfully</b>. Di bawah tulisan <b>Web app</b>, klik <b>link biru</b> yang berakhiran <b>/exec</b>. Muncul halaman <b>Berhasil</b>.</li>
-  <li>Kembali ke tab ini. QR aplikasi muncul sendiri.</li></ol></div>
-  <a class="go" id="tEditor" href="#" target="_blank" rel="noopener">Buka Apps Script</a>
-  <label for="mUrl">QR belum muncul? Klik <b>Copy</b> di bawah link biru tadi, tempel di sini (Ctrl+V), lalu klik Simpan.</label><input id="mUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
-  <p class="err" id="mErr"></p><button class="go alt" id="mGo">Simpan</button>
-  <p class="c note" id="tWait"></p>
-</div>
-<div id="galat" class="hide"><h2>Ada kendala</h2><p id="gTx"></p><button class="go" id="gGo">Coba lagi</button></div>
-<div id="selesai" class="hide">
-  <h2 class="c">Selesai, aplikasi siap</h2>
-  <p class="c">Scan QR ini pakai kamera HP Anda untuk membuka <b>aplikasi Owner</b>, lalu masuk dengan PIN owner.</p>
-  <div class="qr" id="qr"></div>
-  <div class="box"><b>Langkah berikutnya di HP (tab Atur):</b><ol><li>Isi menu & harga (bisa dengan foto).</li><li>Tambah kasir & PIN bila ada karyawan.</li><li>Pasang aplikasi kasir di HP/tablet kasir lewat QR di sana.</li></ol></div>
-  <p class="err" id="sLic"></p>
-  <a class="go" id="sOwner" href="#" target="_blank" rel="noopener">Buka aplikasi Owner di laptop ini</a>
-  <button class="go alt" onclick="google.script.host.close()">Tutup</button>
-  <p class="link"><a id="sUlang">Alamat aplikasi salah? Pasang ulang</a></p>
-</div>
-<script src="https://readyku.github.io/kasir/vendor/qrcode.js"></script>
-<script>
-var $ = function (id) { return document.getElementById(id); }, mode = 'Sendiri', contoh = 'pakai', poll = null, mulaiPoll = 0;
-function tampil(id) { ['muat', 'data', 'terbit', 'galat', 'selesai'].forEach(function (x) { $(x).className = x === id ? '' : 'hide'; });
-  var st = { data: 1, muat: 0, terbit: 2, galat: 0, selesai: 3 }[id]; if (st) for (var i = 1; i <= 3; i++) $('s' + i).className = i === st ? 'on' : ''; }
-function seg(id, fn) { $(id).onclick = function (e) { var b = e.target.closest('button'); if (!b) return; [].forEach.call($(id).children, function (x) { x.className = x === b ? 'on' : ''; }); fn(b.getAttribute('data-v')); }; }
-seg('mode', function (v) { mode = v; }); seg('contoh', function (v) { contoh = v; });
-var ulang = null;
-function gagal(e, fn) { if (poll) { clearInterval(poll); poll = null; } $('gTx').textContent = 'Koneksi ke Google terputus: ' + (e && e.message || e) + '. Periksa internet lalu coba lagi.'; ulang = fn; tampil('galat'); }
-$('gGo').onclick = function () { if (ulang) ulang(); };
-function selesai(l) {
-  if (poll) { clearInterval(poll); poll = null; }
-  tampil('selesai'); $('sOwner').href = l.owner;
-  try { var q = qrcode(0, 'M'); q.addData(l.owner); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) { $('qr').textContent = 'QR gagal dibuat. Pakai tombol di bawah atau kirim link ke HP lewat WhatsApp.'; }
-  $('sLic').textContent = l.lic && !l.lic.ok ? 'Lisensi belum aktif: ' + l.lic.pesan : '';
+var GAYA_PASANG = '<style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#12263A;margin:0 auto;padding:6px 8px;font-size:15px;line-height:1.45;max-width:560px}' +
+  'h2{font-size:21px;margin:6px 0}p{margin:6px 0}.box{background:#f4f7f6;border-radius:12px;padding:10px 14px;margin:8px 0}ol{padding-left:20px;margin:6px 0}li{margin:5px 0}' +
+  '.go{display:block;width:100%;min-height:50px;line-height:50px;margin-top:12px;border:0;border-radius:12px;background:#0E7C6E;color:#fff;font-size:17px;font-weight:800;text-align:center;text-decoration:none;cursor:pointer}' +
+  '.alt{background:#fff;color:#12263A;border:1px solid #cfdad7;font-size:15px;min-height:44px;line-height:44px}.note{color:#5b6b74;font-size:13px}.err{color:#c0392b;font-weight:700}.c{text-align:center}' +
+  '.qr{width:230px;margin:8px auto;background:#fff;padding:8px;border:1px solid #e3ebe9;border-radius:12px}.qr svg{display:block;width:100%;height:auto}</style>';
+function dialogTerbit_() {
+  var editor = 'https://script.google.com/d/' + ScriptApp.getScriptId() + '/edit';
+  var html = '<!DOCTYPE html><html><head><meta charset="utf-8">' + GAYA_PASANG + '</head><body>' +
+    '<h2>Terbitkan aplikasi (sekali saja)</h2><div class="box"><ol>' +
+    '<li>Klik tombol hijau <b>Buka Apps Script</b> di bawah. Tab baru terbuka.</li>' +
+    '<li>Di kanan atas tab itu, klik tombol biru <b>Deploy</b>, lalu <b>New deployment</b>.</li>' +
+    '<li>Setelannya sudah benar, jangan diubah. Langsung klik <b>Deploy</b>. Kalau Google minta izin, izinkan seperti tadi.</li>' +
+    '<li>Muncul tulisan <b>Deployment successfully</b>. Di bawah tulisan <b>Web app</b>, klik <b>link biru</b> yang berakhiran <b>/exec</b>.</li>' +
+    '<li>Halaman <b>Berhasil</b> terbuka dan menampilkan <b>QR</b>. Scan QR itu pakai kamera HP. Selesai.</li></ol></div>' +
+    '<a class="go" href="' + editor + '" target="_blank" rel="noopener">Buka Apps Script</a>' +
+    '<p class="note">Halaman Berhasil tidak muncul? Klik <b>Copy</b> di bawah link biru tadi, lalu klik tombol <b>MULAI PASANG</b> lagi dan tempel alamatnya.</p>' +
+    '<button class="go alt" onclick="google.script.host.close()">Tutup</button></body></html>';
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(560).setHeight(560), 'Pasang Kasir Readyku');
 }
-function cek() {
-  if (Date.now() - mulaiPoll > 20 * 60 * 1000) { clearInterval(poll); poll = null; return; }
-  google.script.run.withSuccessHandler(function (r) { if (r.selesai) selesai(r.selesai); }).withFailureHandler(function () {}).wzStatus();
+function dialogSelesai_(L) {
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(htmlSelesai_(L, true)).setWidth(560).setHeight(640), 'Kasir Readyku siap');
 }
-function terbit(ulang) { tampil('terbit'); $('mUrl').value = ''; $('mErr').textContent = ''; if (ulang) return; mulaiPoll = Date.now(); if (!poll) poll = setInterval(cek, 3000); }
-$('sUlang').onclick = function () { terbit(true); };
-$('mUrl').oninput = function () { if ($('mUrl').value.trim().slice(-5) === '/exec') $('mErr').textContent = ''; };
-$('dGo').onclick = function simpan() {
-  var pin = $('pin').value.trim();
-  if (!$('toko').value.trim()) { $('dErr').textContent = 'Nama toko wajib diisi.'; return; }
-  if (!/^[0-9]{4,8}$/.test(pin)) { $('dErr').textContent = 'PIN owner harus 4 sampai 8 angka.'; return; }
-  if (pin !== $('pin2').value.trim()) { $('dErr').textContent = 'PIN dan ulangannya belum sama.'; return; }
-  $('dErr').textContent = ''; tampil('muat'); $('muatTx').textContent = 'Menyimpan data toko…';
-  google.script.run.withSuccessHandler(function (r) {
-    if (!r.ok) { tampil('data'); $('dErr').textContent = r.err; return; }
-    if (r.selesai) return selesai(r.selesai);
-    terbit();
-  }).withFailureHandler(function (e) { gagal(e, function () { tampil('data'); }); }).wzSimpan({ toko: $('toko').value, wa: $('wa').value, mode: mode, pin: pin, contoh: contoh, lic: $('lic').value });
-};
-$('mGo').onclick = function () {
-  $('mErr').textContent = 'Menyimpan…';
-  google.script.run.withSuccessHandler(function (r) { if (r.ok) selesai(r.l); else $('mErr').textContent = r.err; }).withFailureHandler(function (e) { $('mErr').textContent = 'Gagal: ' + (e && e.message || e); }).wzUrl($('mUrl').value);
-};
-function awal() {
-  tampil('muat');
-  google.script.run.withSuccessHandler(function (d) {
-    $('tEditor').href = d.editor;
-    if (d.selesai) return selesai(d.selesai);
-    $('toko').value = d.toko === 'Warung Makan Contoh' ? '' : d.toko; $('wa').value = /^62812000000/.test(d.wa) ? '' : d.wa; $('lic').value = d.lic;
-    if (d.mode === 'Karyawan') $('mode').children[1].click();
-    tampil('data');
-  }).withFailureHandler(function (e) { gagal(e, awal); }).wzSiapkan();
+// Halaman/dialog "Selesai": QR aplikasi Owner. Dipakai di dialog Sheet dan di halaman /exec saat pertama terbit.
+function htmlSelesai_(L, dialog) {
+  var esc = function (t) { return String(t || '').replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  var lic = L.lic && !L.lic.ok ? '<p class="err">Lisensi belum aktif: ' + esc(L.lic.pesan) + '</p>' : '';
+  return '<!DOCTYPE html><html><head><meta charset="utf-8">' + GAYA_PASANG + '</head><body>' +
+    '<h2 class="c">' + (dialog ? 'Aplikasi siap' : 'Berhasil, aplikasi sudah terbit') + '</h2>' +
+    '<p class="c">Scan QR ini pakai kamera HP untuk membuka <b>aplikasi Owner</b>, lalu masuk dengan PIN owner.</p>' +
+    '<div class="qr" id="qr"></div>' +
+    '<div class="box"><b>Langkah berikutnya di HP (tab Atur):</b><ol><li>Isi menu & harga (bisa dengan foto).</li><li>Tambah kasir & PIN bila ada karyawan.</li><li>Pasang aplikasi kasir di HP/tablet kasir lewat QR di sana.</li></ol></div>' + lic +
+    '<a class="go" href="' + esc(L.owner) + '" target="_blank" rel="noopener">Buka aplikasi Owner di laptop ini</a>' +
+    (dialog ? '<button class="go alt" onclick="google.script.host.close()">Tutup</button><p class="note c">Alamat aplikasi salah? Menu Readyku &gt; Tempel alamat aplikasi.</p>'
+      : '<p class="note c">QR ini juga bisa dibuka lagi kapan saja: di Google Sheet toko, klik tombol MULAI PASANG.</p>') +
+    '<script src="' + APP_URL + 'vendor/qrcode.js"></script><script>try{var q=qrcode(0,"M");q.addData(' + JSON.stringify(L.owner) + ');q.make();' +
+    'document.getElementById("qr").innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});}catch(e){document.getElementById("qr").textContent="QR gagal dibuat. Pakai tombol hijau di bawah.";}</script></body></html>';
 }
-awal();
-</script></body></html>`;
+// Menu cadangan: tempel alamat /exec (atau Deployment ID) secara manual.
+function tempelAlamat() {
+  var ui = SpreadsheetApp.getUi();
+  if (diMaster_()) { ui.alert('Buat salinan dulu', PESAN_MASTER, ui.ButtonSet.OK); return; }
+  buatStruktur(); CTX = {}; catatHead_();
+  var r = ui.prompt('Tempel alamat aplikasi', 'Di Apps Script: Deploy > Manage deployments, klik Copy di bawah Web app URL, lalu tempel di sini.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  var h = wzUrl(r.getResponseText());
+  if (!h.ok) { ui.alert('Alamat belum benar', h.err, ui.ButtonSet.OK); return; }
+  dialogSelesai_(h.l);
 }
 
 function urlWebApp_(ui) {

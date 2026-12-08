@@ -525,7 +525,24 @@ t('pasang dengan wizard: data toko, 3 klik Deploy, link /exec dibuka -> terdetek
   const u2 = C.wzUrl('https://script.google.com/macros/s/AKfycbBARU2/exec'); assert.ok(u2.ok && Sx('URL web app').endsWith('BARU2/exec') && u2.l.owner !== s1.owner);
   // cadangan tempel URL
   const z = load(); z.opts.url = 'https://script.google.com/macros/s/X/dev';
-  assert.ok(/berakhiran \/exec/.test(z.ctx.wzUrl('https://script.google.com/macros/s/ABC/dev').err));
-  const m = z.ctx.wzUrl('https://script.google.com/macros/s/AKfycbMANUAL/exec'); assert.ok(m.ok && m.l.kasir.includes('#s='));
+  z.ctx.wzSiapkan();
+  assert.ok(/link biru/.test(z.ctx.wzUrl('https://script.google.com/d/SCRIPTID/edit').err), 'link editor ditolak');
+  assert.ok(/link biru/.test(z.ctx.wzUrl('halo').err));
+  const zS = n => String(z.sheets.Setelan.d.find(r => r[0] === n)[1]);
+  // pembeli menekan Copy yang pertama (Deployment ID), atau menempel alamat /dev, /u/0/, atau dengan ?...
+  [['AKfycbDEPLOYID', 'https://script.google.com/macros/s/AKfycbDEPLOYID/exec'], ['  https://script.google.com/macros/s/AKfycbDEV/dev ', 'https://script.google.com/macros/s/AKfycbDEV/exec'],
+   ['https://script.google.com/u/0/macros/s/AKfycbU0/exec?x=1', 'https://script.google.com/macros/s/AKfycbU0/exec'],
+   ['https://script.google.com/a/macros/toko.co.id/s/AKfycbWS/exec', 'https://script.google.com/a/macros/toko.co.id/s/AKfycbWS/exec']].forEach(([masuk, jadi]) => {
+    const h = z.ctx.wzUrl(masuk); assert.ok(h.ok, masuk); assert.strictEqual(zS('URL web app'), jadi); assert.ok(h.l.kasir.includes('#s='));
+    assert.strictEqual(z.ctx.wzStatus().selesai.owner, h.l.owner, 'wizard melihat alamat ' + jadi);
+  });
+  // alamat HEAD palsu tidak diterima walau ditempel
+  const y = load(); y.opts.url = 'https://script.google.com/macros/s/AKfycbHEAD2/exec'; y.ctx.wzSiapkan();
+  assert.ok(/belum diterbitkan/.test(y.ctx.wzUrl('https://script.google.com/macros/s/AKfycbHEAD2/exec').err));
+  // Sheet master Readyku: panduan pasang tidak jalan di sana
+  const ms = load({ ssId: '178RVm2qtBFZqn8ZHIGp0GqLlP85n_i-s41nlwgetlns' }); const sebelum = JSON.stringify(ms.sheets.Setelan.d);
+  assert.throws(() => ms.ctx.wzSiapkan(), /Buat salinan/);
+  assert.ok(/Buat salinan/.test(ms.ctx.wzSimpan({ toko: 'Warung Abbah', pin: '2468' }).err));
+  assert.ok(/Buat salinan/.test(ms.ctx.wzUrl('AKfycbXYZ12').err)); assert.strictEqual(JSON.stringify(ms.sheets.Setelan.d), sebelum, 'master tidak berubah');
 });
 console.log(ok + ' uji backend lulus');

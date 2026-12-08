@@ -44,7 +44,7 @@ function makeSheet(name) {
 function load(opts = {}) {
   const sheets = {};
   const ss = {
-    getSheetByName: n => sheets[n] || null,
+    getSheetByName: n => sheets[n] || null, getId: () => opts.ssId || 'SSID',
     insertSheet: n => (sheets[n] = makeSheet(n)), setSpreadsheetTimeZone() {}, getSpreadsheetTimeZone: () => 'Asia/Jakarta'
   };
   let locked = false;

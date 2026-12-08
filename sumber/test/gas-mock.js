@@ -12,19 +12,20 @@ function makeSheet(name) {
       if (typeof r === 'string') return chain;
       if (r < 1) throw new Error('Exception: The coordinates of the range are outside the dimensions of the sheet.');
       if (r + nr - 1 > max) max = r + nr - 1;   // Google menambah baris sendiri, tapi tanpa format kolom
-      const rng = {
+      let prx; const rng = {
         getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => (d[r - 1 + i] || [])[c - 1 + j] ?? '')),
         setValues(v) {
           if (v.length !== nr || v.some(x => x.length !== nc)) throw new Error('setValues ukuran tidak cocok');
           v.forEach((row, i) => { d[r - 1 + i] = d[r - 1 + i] || []; row.forEach((x, j) => d[r - 1 + i][c - 1 + j] = x); });
-          return rng;
+          return prx;
         },
-        setValue(x) { return rng.setValues([[x]]); },
-        setFontWeight: () => rng, setBackground: () => rng, setFontColor: () => rng, activate: () => rng,
-        setNumberFormat(f) { for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) fmt[(r + i) + ',' + (c + j)] = f; return rng; },
+        setValue(x) { return prx.setValues([[x]]); },
+        setFontWeight: () => prx, setBackground: () => prx, setFontColor: () => prx, activate: () => prx,
+        setNumberFormat(f) { for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) fmt[(r + i) + ',' + (c + j)] = f; return prx; },
         getNumberFormat: () => fmt[r + ',' + c] || 'General'
       };
-      return rng;
+      prx = new Proxy(rng, { get: (o, k) => (k in o ? o[k] : typeof k === 'string' && /^set/.test(k) ? () => prx : undefined) });
+      return prx;
     },
     getDataRange() { const n = sh.getLastRow(), m = Math.max(0, ...d.slice(0, n).map(x => x.length)); return sh.getRange(1, 1, Math.max(n, 1), Math.max(m, 1)); },
     setFrozenRows: () => chain, setColumnWidth: () => chain, getMaxRows: () => max, setMaxRowsUji(n) { max = n; },
@@ -38,13 +39,14 @@ function makeSheet(name) {
     deleteRow(r) { d.splice(r - 1, 1); max--; return sh; },
     deleteRows(r, n) { d.splice(r - 1, n); max -= n; return sh; }
   };
-  return sh;
+  return new Proxy(sh, { get: (o, k) => (k in o ? o[k] : typeof k === 'string' && /^(set|get|insert|hide|show|move|protect|getImages)/.test(k) ? (k === 'getImages' ? () => [] : () => chain) : undefined) });
 }
 
 function load(opts = {}) {
   const sheets = {};
   const ss = {
     getSheetByName: n => sheets[n] || null, getId: () => opts.ssId || 'SSID',
+    getSheets: () => Object.values(sheets), setActiveSheet: x => x, moveActiveSheet() {}, deleteSheet(x) { delete sheets[x.getName()]; },
     insertSheet: n => (sheets[n] = makeSheet(n)), setSpreadsheetTimeZone() {}, getSpreadsheetTimeZone: () => 'Asia/Jakarta'
   };
   let locked = false;
@@ -53,9 +55,10 @@ function load(opts = {}) {
   const ctx = {
     console,
     SpreadsheetApp: { flush() {}, getActiveSpreadsheet: () => ss, getActive: () => ss, getUi: () => ({
-      Button: { OK: 'OK' }, ButtonSet: { OK: 1, OK_CANCEL: 2 }, alert(...a) { (opts.alerts = opts.alerts || []).push(a.join(' | ')); }, showModalDialog() {},
+      Button: { OK: 'OK' }, ButtonSet: { OK: 1, OK_CANCEL: 2 }, alert(...a) { (opts.alerts = opts.alerts || []).push(a.join(' | ')); }, showModalDialog(h, judul) { (opts.dialogs = opts.dialogs || []).push({ judul, html: h.html || h.getContent && h.getContent() || '' }); },
       createMenu() { return { addItem() { return this; }, addSeparator() { return this; }, addToUi() {} }; },
-      prompt: (t) => ({ getSelectedButton: () => 'OK', getResponseText: () => (/Periode/.test(t) ? (opts.periode || '') : (opts.url || 'https://script.google.com/macros/s/AKfyTES_123/exec')) })
+      prompt: (t) => { if (opts.jawab) { const j = opts.jawab.shift(); (opts.prompts = opts.prompts || []).push(t); return { getSelectedButton: () => j === null ? 'CANCEL' : 'OK', getResponseText: () => j || '' }; }
+        return { getSelectedButton: () => 'OK', getResponseText: () => (/Periode/.test(t) ? (opts.periode || '') : (opts.url || 'https://script.google.com/macros/s/AKfyTES_123/exec')) }; }
     }) },
     LockService: { getScriptLock: () => ({ tryLock: () => (locked ? false : (locked = true)), releaseLock: () => { locked = false; } }) },
     Utilities: {
@@ -70,7 +73,7 @@ function load(opts = {}) {
     },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ text: s, setMimeType() { return this; } }) },
     HtmlService: { createHtmlOutput: s => ({ html: s, setWidth() { return this; }, setHeight() { return this; }, setTitle() { return this; }, addMetaTag() { return this; } }) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (props.has(k) ? props.get(k) : null), setProperty: (k, v) => props.set(k, String(v)), deleteProperty: k => props.delete(k), getKeys: () => [...props.keys()] }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (props.has(k) ? props.get(k) : null), setProperty: (k, v) => props.set(k, String(v)), deleteProperty: k => props.delete(k), getKeys: () => [...props.keys()], deleteAllProperties: () => props.clear() }) },
     CacheService: { getScriptCache: () => ({ get: k => { const e = cache.get(k); return e && e.t > Date.now() ? e.v : null; }, put: (k, v, s = 600) => cache.set(k, { v: String(v), t: Date.now() + s * 1000 }), remove: k => cache.delete(k) }) },
     Session: { getEffectiveUser: () => ({ getEmail: () => (opts.email === undefined ? 'pemilik@gmail.com' : opts.email) }) },
     UrlFetchApp: { fetch: (url, o = {}) => {   // tiruan Apps Script API (versions, deployments) untuk uji pasang otomatis

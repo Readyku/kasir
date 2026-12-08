@@ -487,62 +487,65 @@ t('Atur dari aplikasi Owner: setelan, PIN owner, menu + foto, kasir, QRIS, data 
   assert.ok(A({ act: 'menuhapus', k: 'BU' }).ok); assert.ok(!L.Menu.d.some(m => m[0] === 'BU')); assert.ok(!L.Gambar.d.some(z => z[0] === 'm:BU'));
   assert.ok(A({ act: 'kasirhapus', n: 'Tono' }).ok); assert.ok(!L.Kasir.d.some(k => k[0] === 'Tono'));
 });
-t('pasang dengan wizard: data toko, 3 klik Deploy, link /exec dibuka -> terdeteksi, QR; cadangan tempel URL; tidak bocor', () => {
-  const x = load(), L = x.sheets, C = x.ctx, Sx = n => String(L.Setelan.d.find(r => r[0] === n)[1]);
-  x.opts.triggers = []; x.opts.url = 'https://script.google.com/macros/s/AKfycbHEAD/exec';   // di luar aplikasi web Google memberi alamat HEAD palsu
+t('pasang tanpa google.script.run: 3 kotak isian, 3 klik Deploy, link /exec menampilkan QR; cadangan tempel alamat; master terlindungi', () => {
+  const x = load(), L = x.sheets, C = x.ctx, O = x.opts, Sx = n => String(L.Setelan.d.find(r => r[0] === n)[1]);
+  O.triggers = []; O.url = 'https://script.google.com/macros/s/AKfycbHEAD/exec';   // di luar aplikasi web Google memberi alamat HEAD palsu
   ['URL web app', 'Link Kasir', 'Link Owner', 'Link Pesan Online'].forEach(k => { L.Setelan.d.find(r => r[0] === k)[1] = ''; });
-  const html = C.htmlWizard_(); ['wzSiapkan', 'wzSimpan', 'wzStatus', 'wzUrl', 'New deployment', 'vendor/qrcode.js'].forEach(k => assert.ok(html.includes(k), k));
-  assert.ok(!/wzTerbit|usersettings/.test(html), 'tidak ada lagi jalur Apps Script API');
-  let d = C.wzSiapkan(); assert.strictEqual(d.selesai, null); assert.strictEqual(d.editor, 'https://script.google.com/d/SCRIPTID/edit'); assert.strictEqual(d.contoh, true);
-  assert.strictEqual(C.wzSimpan({ toko: '', pin: '2468' }).err, 'Nama toko wajib diisi.');
-  assert.ok(/PIN owner/.test(C.wzSimpan({ toko: 'Warung Bu Sri', pin: '12' }).err));
-  assert.ok(/kasir contoh/.test(C.wzSimpan({ toko: 'Warung Bu Sri', pin: '1111', contoh: 'pakai' }).err));
-  let r = C.wzSimpan({ toko: 'Warung Bu Sri', wa: '0812-3456-7890', mode: 'Karyawan', pin: '2468', contoh: 'hapus', lic: 'KODE.TES' });
-  assert.ok(r.ok); assert.strictEqual(r.selesai, null);
-  assert.deepStrictEqual(['Nama toko', 'Mode', 'PIN owner', 'WA toko', 'WA owner', 'Kode lisensi'].map(Sx), ['Warung Bu Sri', 'Karyawan', '2468', '6281234567890', '6281234567890', 'KODE.TES']);
-  assert.strictEqual(L.Menu.d.slice(1).filter(m => m[0]).length, 0, 'mulai kosong');
-  C.wzSiapkan(); C.buatStruktur(); assert.strictEqual(L.Menu.d.slice(1).filter(m => m[0]).length, 0, 'menu contoh tidak muncul lagi saat wizard dibuka ulang');
-  assert.strictEqual(L.Kasir.d.slice(1).filter(k => k[0]).length, 0);
-  assert.strictEqual(C.wzStatus().selesai, null, 'masih menunggu Deploy');
-  assert.strictEqual(x.props.get('url_head'), 'https://script.google.com/macros/s/AKfycbHEAD/exec');
+  const src = require('fs').readFileSync(__dirname + '/../app/apps-script/Code.gs', 'utf8');
+  const dialogSrc = src.slice(src.indexOf('function mulai()'), src.indexOf('function urlWebApp_('));
+  assert.ok(!/google\.script\.run/.test(dialogSrc), 'panduan pasang tidak memakai google.script.run (gagal bila browser masuk >1 akun)');
+  // Batal di kotak pertama: tidak ada yang berubah
+  O.jawab = [null]; C.mulai(); assert.strictEqual(Sx('Nama toko'), 'Warung Makan Contoh'); assert.ok(!(O.dialogs || []).length);
+  // Nama kosong diulang, WA salah diulang, PIN salah / PIN kasir contoh diulang
+  O.jawab = ['', 'Warung Bu Sri', '0812', '0812-3456-7890', '12', '1111', '2468']; O.alerts = []; O.prompts = []; C.mulai();
+  assert.strictEqual(O.prompts.filter(t => /nama toko/.test(t)).length, 2); assert.strictEqual(O.prompts.filter(t => /PIN owner/.test(t)).length, 3);
+  assert.ok(O.alerts.some(a => /WA belum benar/.test(a)) && O.alerts.some(a => /4 sampai 8 angka/.test(a)) && O.alerts.some(a => /kasir contoh/.test(a)));
+  assert.deepStrictEqual(['Nama toko', 'PIN owner', 'WA toko', 'WA owner'].map(Sx), ['Warung Bu Sri', '2468', '6281234567890', '6281234567890']);
+  assert.ok(L.Menu.d.slice(1).filter(m => m[0]).length > 0, 'menu contoh tetap ada (hapus nanti di Atur)');
+  let dl = O.dialogs.pop(); assert.ok(/New deployment/.test(dl.html) && dl.html.includes('https://script.google.com/d/SCRIPTID/edit') && /link biru/.test(dl.html));
+  assert.ok(!/#o=|#s=/.test(dl.html)); assert.strictEqual(x.props.get('url_head'), 'https://script.google.com/macros/s/AKfycbHEAD/exec');
   // alamat HEAD palsu tidak pernah dipakai
   let pg = C.doGet({ parameter: {} }); assert.ok(/tempel alamat/.test(pg.html)); assert.strictEqual(Sx('URL web app'), '');
-  // pembeli klik Deploy lalu membuka link /exec
-  x.opts.url = 'https://script.google.com/macros/s/AKfycbTOKO/exec';
-  pg = C.doGet({ parameter: {} }); assert.ok(/Berhasil, aplikasi sudah terbit/.test(pg.html)); assert.ok(!/#o=|#s=|Kunci/.test(pg.html), 'halaman tidak berisi link berkunci');
+  // klik MULAI PASANG lagi sebelum Deploy: kotak tempel alamat, Cancel -> langkah Deploy lagi; data toko tidak ditanya ulang
+  O.jawab = [null]; O.prompts = []; C.mulai(); assert.ok(/Sudah klik Deploy/.test(O.prompts[0])); assert.ok(/New deployment/.test(O.dialogs.pop().html));
+  // pembeli klik Deploy lalu membuka link /exec: QR langsung tampil di halaman itu
+  O.url = 'https://script.google.com/macros/s/AKfycbTOKO/exec';
+  pg = C.doGet({ parameter: {} }); assert.ok(/Berhasil, aplikasi sudah terbit/.test(pg.html) && /vendor\/qrcode\.js/.test(pg.html));
   assert.strictEqual(Sx('URL web app'), 'https://script.google.com/macros/s/AKfycbTOKO/exec');
-  const s1 = C.wzStatus().selesai; assert.ok(s1 && s1.owner.includes('owner.html#o=') && s1.kasir.includes('#s='));
-  assert.deepStrictEqual(JSON.parse(Buffer.from(s1.owner.split('#o=')[1], 'base64url').toString()), { u: 'https://script.google.com/macros/s/AKfycbTOKO/exec', o: Sx('Kunci owner') });
-  assert.deepStrictEqual(x.opts.triggers, ['jadwalPerJam']); assert.ok(x.props.get('terpasang'));
-  pg = C.doGet({ parameter: {} }); assert.ok(/Kasir Readyku aktif/.test(pg.html), 'dibuka lagi: tidak mengulang');
-  // toko lama yang dipasang manual (alamat sudah ada, tanpa catatan wizard): alamat tidak pernah ditimpa dari halaman /exec
+  assert.ok(pg.html.includes(JSON.stringify(Sx('Link Owner'))) && Sx('Link Owner').includes('owner.html#o='), 'QR berisi Link Owner');
+  assert.deepStrictEqual(JSON.parse(Buffer.from(Sx('Link Owner').split('#o=')[1], 'base64url').toString()), { u: 'https://script.google.com/macros/s/AKfycbTOKO/exec', o: Sx('Kunci owner') });
+  assert.deepStrictEqual(O.triggers, ['jadwalPerJam']); assert.ok(x.props.get('terpasang'));
+  pg = C.doGet({ parameter: {} }); assert.ok(/Kasir Readyku aktif/.test(pg.html) && !/#o=|#s=/.test(pg.html), 'dibuka lagi: tidak menampilkan link berkunci');
+  // MULAI PASANG setelah terpasang: dialog QR, tanpa kotak isian
+  O.jawab = []; O.prompts = []; C.mulai(); dl = O.dialogs.pop(); assert.ok(/Aplikasi siap/.test(dl.html) && dl.html.includes(JSON.stringify(Sx('Link Owner')))); assert.strictEqual(O.prompts.length, 0);
+  // toko lama yang dipasang manual: alamat tidak pernah ditimpa dari halaman /exec
   const lama = load(); lama.opts.url = 'https://script.google.com/macros/s/AKfycbPALSU/exec';
-  lama.sheets.Setelan.d.find(q => q[0] === 'URL web app')[1] = 'https://script.google.com/macros/s/AKfycbASLI/exec';
-  const urlLama = String(lama.sheets.Setelan.d.find(q => q[0] === 'URL web app')[1]); lama.ctx.doGet({ parameter: {} });
-  assert.strictEqual(String(lama.sheets.Setelan.d.find(q => q[0] === 'URL web app')[1]), urlLama);
-  assert.ok(C.wzSiapkan().selesai.owner === s1.owner, 'MULAI PASANG lagi langsung menampilkan QR');
-  // pasang ulang dengan alamat baru yang ditempel menimpa alamat lama
-  const u2 = C.wzUrl('https://script.google.com/macros/s/AKfycbBARU2/exec'); assert.ok(u2.ok && Sx('URL web app').endsWith('BARU2/exec') && u2.l.owner !== s1.owner);
-  // cadangan tempel URL
-  const z = load(); z.opts.url = 'https://script.google.com/macros/s/X/dev';
-  z.ctx.wzSiapkan();
-  assert.ok(/link biru/.test(z.ctx.wzUrl('https://script.google.com/d/SCRIPTID/edit').err), 'link editor ditolak');
-  assert.ok(/link biru/.test(z.ctx.wzUrl('halo').err));
-  const zS = n => String(z.sheets.Setelan.d.find(r => r[0] === n)[1]);
-  // pembeli menekan Copy yang pertama (Deployment ID), atau menempel alamat /dev, /u/0/, atau dengan ?...
-  [['AKfycbDEPLOYID', 'https://script.google.com/macros/s/AKfycbDEPLOYID/exec'], ['  https://script.google.com/macros/s/AKfycbDEV/dev ', 'https://script.google.com/macros/s/AKfycbDEV/exec'],
+  lama.sheets.Setelan.d.find(q => q[0] === 'URL web app')[1] = 'https://script.google.com/macros/s/AKfycbASLI/exec'; lama.ctx.doGet({ parameter: {} });
+  assert.strictEqual(String(lama.sheets.Setelan.d.find(q => q[0] === 'URL web app')[1]), 'https://script.google.com/macros/s/AKfycbASLI/exec');
+  // cadangan: tempel alamat (menu atau MULAI PASANG kali kedua), berbagai bentuk
+  const z = load(), zS = n => String(z.sheets.Setelan.d.find(r => r[0] === n)[1]); z.opts.url = 'https://script.google.com/macros/s/AKfycbZHEAD/exec';
+  z.opts.jawab = ['Toko Z', '', '2468']; z.ctx.mulai(); assert.strictEqual(zS('WA toko'), '', 'WA contoh dikosongkan');
+  z.opts.jawab = ['https://script.google.com/d/SCRIPTID/edit']; z.opts.alerts = []; z.ctx.mulai();
+  assert.ok(z.opts.alerts.some(a => /link biru/.test(a)), 'link editor ditolak'); assert.ok(/New deployment/.test(z.opts.dialogs.pop().html));
+  z.opts.jawab = ['AKfycbDEPLOYID']; z.ctx.mulai(); assert.strictEqual(zS('URL web app'), 'https://script.google.com/macros/s/AKfycbDEPLOYID/exec');
+  assert.ok(/Aplikasi siap/.test(z.opts.dialogs.pop().html), 'Deployment ID dari tombol Copy pertama diterima');
+  [['  https://script.google.com/macros/s/AKfycbDEV/dev ', 'https://script.google.com/macros/s/AKfycbDEV/exec'],
    ['https://script.google.com/u/0/macros/s/AKfycbU0/exec?x=1', 'https://script.google.com/macros/s/AKfycbU0/exec'],
    ['https://script.google.com/a/macros/toko.co.id/s/AKfycbWS/exec', 'https://script.google.com/a/macros/toko.co.id/s/AKfycbWS/exec']].forEach(([masuk, jadi]) => {
-    const h = z.ctx.wzUrl(masuk); assert.ok(h.ok, masuk); assert.strictEqual(zS('URL web app'), jadi); assert.ok(h.l.kasir.includes('#s='));
-    assert.strictEqual(z.ctx.wzStatus().selesai.owner, h.l.owner, 'wizard melihat alamat ' + jadi);
+    z.opts.jawab = [masuk]; z.ctx.tempelAlamat(); assert.strictEqual(zS('URL web app'), jadi, masuk);
+    assert.strictEqual(z.ctx.wzStatus().selesai.owner, zS('Link Owner'));
   });
-  // alamat HEAD palsu tidak diterima walau ditempel
-  const y = load(); y.opts.url = 'https://script.google.com/macros/s/AKfycbHEAD2/exec'; y.ctx.wzSiapkan();
-  assert.ok(/belum diterbitkan/.test(y.ctx.wzUrl('https://script.google.com/macros/s/AKfycbHEAD2/exec').err));
+  assert.ok(/belum diterbitkan/.test(z.ctx.wzUrl('https://script.google.com/macros/s/AKfycbZHEAD/exec').err), 'alamat HEAD palsu ditolak walau ditempel');
   // Sheet master Readyku: panduan pasang tidak jalan di sana
   const ms = load({ ssId: '178RVm2qtBFZqn8ZHIGp0GqLlP85n_i-s41nlwgetlns' }); const sebelum = JSON.stringify(ms.sheets.Setelan.d);
-  assert.throws(() => ms.ctx.wzSiapkan(), /Buat salinan/);
-  assert.ok(/Buat salinan/.test(ms.ctx.wzSimpan({ toko: 'Warung Abbah', pin: '2468' }).err));
-  assert.ok(/Buat salinan/.test(ms.ctx.wzUrl('AKfycbXYZ12').err)); assert.strictEqual(JSON.stringify(ms.sheets.Setelan.d), sebelum, 'master tidak berubah');
+  ms.opts.jawab = ['Warung Abbah', '', '2468']; ms.opts.alerts = []; ms.ctx.mulai(); ms.ctx.tempelAlamat();
+  assert.ok(ms.opts.alerts.length === 2 && ms.opts.alerts.every(a => /Buat salinan/.test(a))); assert.strictEqual(ms.opts.jawab.length, 3, 'tidak ada kotak isian');
+  assert.ok(/Buat salinan/.test(ms.ctx.wzSimpan({ toko: 'Warung Abbah', pin: '2468' }).err) && /Buat salinan/.test(ms.ctx.wzUrl('AKfycbXYZ12').err));
+  assert.strictEqual(JSON.stringify(ms.sheets.Setelan.d), sebelum, 'master tidak berubah');
+  // Readyku menyiapkan ulang master: semua kembali ke bawaan
+  const rm = load(); rm.opts.jawab = ['Warung Abbah', '0812-3456-7890', '2468']; rm.ctx.mulai(); rm.ctx.hapusContoh_({ r: 'owner', n: 'Owner' }, 'Tes');
+  rm.ctx.siapkanMasterReadyku(); const rS = n => String(rm.sheets.Setelan.d.find(r => r[0] === n)[1]);
+  assert.deepStrictEqual(['Nama toko', 'PIN owner', 'WA toko', 'Kunci owner', 'URL web app'].map(rS), ['Warung Makan Contoh', '1234', '6281200000000', '', '']);
+  assert.ok(rm.sheets.Menu.d.slice(1).filter(m => m[0]).length === 10 && rm.sheets.Kasir.d.slice(1).filter(k => k[0]).length === 3, 'data contoh kembali');
 });
 console.log(ok + ' uji backend lulus');

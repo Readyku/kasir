@@ -457,9 +457,9 @@ function siapkanMasterReadyku() {
     ['2. Google meminta izin: klik Lanjutkan > pilih akun Anda > Lanjutan (Advanced) > Buka Kasir Readyku > centang Pilih semua > Lanjutkan.'],
     ['    Tulisan "Google belum memverifikasi aplikasi ini" itu wajar: aplikasinya ada di Sheet milik Anda sendiri, bukan pihak lain.'],
     ['3. Isi nama toko, nomor WA, dan PIN owner di kotak yang muncul (kalau kotaknya belum muncul, klik MULAI PASANG sekali lagi).'],
-    ['4. Ikuti layar berikutnya: Buka Apps Script, klik Deploy > New deployment > Deploy, lalu klik link biru yang berakhiran /exec.'],
+    ['4. Ikuti layar berikutnya: Buka Apps Script, klik Deploy (Terapkan) > New deployment (Deployment baru) > Deploy, lalu klik link biru yang berakhiran /exec.'],
     ['5. Halaman Berhasil menampilkan QR. Scan pakai HP: aplikasi Owner terbuka. Menu, harga, kasir, QRIS: semua diatur dari HP (tab Atur).'],
-    [''], ['Sheet lain (Transaksi, Menu, Shift, dan seterusnya) diisi otomatis oleh aplikasi. Tidak perlu diubah manual.'], [''],
+    ['Panduan bergambar dan video: ' + APP_URL + 'panduan.html'], ['Sheet lain (Transaksi, Menu, Shift, dan seterusnya) diisi otomatis oleh aplikasi. Tidak perlu diubah manual.'], [''],
     ['STATUS: BELUM TERPASANG'], ['Klik MULAI PASANG.']];
   sh.getRange(2, 2, teks.length, 1).setValues(teks).setFontSize(13).setFontColor('#12263A').setWrap(true).setVerticalAlignment('middle');
   sh.getRange('B2').setFontSize(26).setFontWeight('bold').setFontColor('#0E7C6E');
@@ -485,12 +485,13 @@ function dialogTerbit_() {
   var html = '<!DOCTYPE html><html><head><meta charset="utf-8">' + GAYA_PASANG + '</head><body>' +
     '<h2>Terbitkan aplikasi (sekali saja)</h2><div class="box"><ol>' +
     '<li>Klik tombol hijau <b>Buka Apps Script</b> di bawah. Tab baru terbuka.</li>' +
-    '<li>Di kanan atas tab itu, klik tombol biru <b>Deploy</b>, lalu <b>New deployment</b>.</li>' +
-    '<li>Setelannya sudah benar, jangan diubah. Langsung klik <b>Deploy</b>. Kalau Google minta izin, izinkan seperti tadi.</li>' +
-    '<li>Muncul tulisan <b>Deployment successfully</b>. Di bawah tulisan <b>Web app</b>, klik <b>link biru</b> yang berakhiran <b>/exec</b>.</li>' +
+    '<li>Di kanan atas tab itu, klik tombol biru <b>Deploy</b> (Terapkan), lalu <b>New deployment</b> (Deployment baru).</li>' +
+    '<li>Setelannya sudah benar, jangan diubah. Langsung klik <b>Deploy</b> (Terapkan). Kalau Google minta izin, izinkan seperti tadi.</li>' +
+    '<li>Muncul tulisan <b>Deployment successfully</b> (berhasil). Di bawah tulisan <b>Web app</b> (Aplikasi web), klik <b>link biru</b> yang berakhiran <b>/exec</b>.</li>' +
     '<li>Halaman <b>Berhasil</b> terbuka dan menampilkan <b>QR</b>. Scan QR itu pakai kamera HP. Selesai.</li></ol></div>' +
     '<a class="go" href="' + editor + '" target="_blank" rel="noopener">Buka Apps Script</a>' +
     '<p class="note">Halaman Berhasil tidak muncul? Klik <b>Copy</b> di bawah link biru tadi, lalu klik tombol <b>MULAI PASANG</b> lagi dan tempel alamatnya.</p>' +
+    '<p class="note">Bingung? <a href="' + APP_URL + 'panduan.html" target="_blank" rel="noopener">Lihat panduan bergambar dan video</a>.</p>' +
     '<button class="go alt" onclick="google.script.host.close()">Tutup</button></body></html>';
   SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(560).setHeight(560), 'Pasang Kasir Readyku');
 }
@@ -646,7 +647,7 @@ function lisensi_() { return { e: emailPemilik_(), c: String(setMap_().v['Kode l
 // Pemeriksaan sederhana di Sheet (tanda tangan diperiksa oleh aplikasi).
 function statusLisensi_() {
   var l = lisensi_();
-  if (!l.c) return { ok: false, pesan: 'Kode lisensi belum diisi. Kirim email ' + (l.e || 'Google kamu') + ' dan nomor pesanan Lynk ke WA Readyku untuk mendapat kode.' };
+  if (!l.c) return { ok: false, pesan: 'Kode lisensi belum diisi. Kirim email ' + (l.e || 'Google kamu') + ' dan nomor pesanan Lynk ke readyku.id@gmail.com (atau tombol Minta kode lisensi di aplikasi Owner). Kodenya dibalas lewat email.' };
   try {
     var isi = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(l.c.split('.')[0])).getDataAsString());
     if (String(isi.e).toLowerCase() !== l.e) return { ok: false, pesan: 'Kode lisensi ini untuk ' + isi.e + ', bukan untuk ' + l.e + '.' };

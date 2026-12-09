@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan Kasir Readyku: pasang dan pakai</title>
+<meta name="description" content="Panduan bergambar dan video cara memasang dan memakai Kasir Readyku: salin Google Sheet, MULAI PASANG, terbitkan, scan QR, atur menu, pasang kasir, pesan online.">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--tos:#0E7C6E;--nv:#12263A;--or:#F5A524;--bg:#f4f7f6;--line:#dfe8e6;--mut:#56656f}
+*{box-sizing:border-box}html{scroll-behavior:smooth}img{max-width:100%;height:auto}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--nv);background:var(--bg);line-height:1.6;font-size:17px}
+header{background:var(--nv);color:#fff;padding:28px 20px 34px}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+header .lg{display:inline-flex;align-items:center;gap:12px;font-weight:800;font-size:20px}
+header .lg i{width:36px;height:36px;border-radius:10px;background:var(--tos);position:relative;display:inline-block}
+header .lg i:after{content:"";position:absolute;right:-4px;top:-4px;width:12px;height:12px;border-radius:50%;background:var(--or);border:2px solid var(--nv)}
+header h1{font-size:34px;line-height:1.2;margin:18px 0 8px}
+header p{margin:0;color:#cfe0de}
+main{padding:10px 0 60px}
+section{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 24px;margin:20px 0}
+h2{font-size:25px;line-height:1.25;margin:0 0 12px}
+h3{font-size:19px;margin:22px 0 8px}
+.no{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:var(--tos);color:#fff;font-weight:800;margin-right:10px;font-size:17px;vertical-align:2px}
+video{width:100%;border-radius:14px;background:#000;display:block}
+.toc{columns:2;gap:24px;padding-left:20px;margin:6px 0}.toc li{margin:3px 0}
+a{color:var(--tos);font-weight:600}
+.step{display:grid;grid-template-columns:1fr;gap:14px;margin:18px 0;padding-top:18px;border-top:1px solid var(--line)}
+.step:first-of-type{border-top:0;padding-top:0}
+.step img.w{width:100%;border-radius:12px;border:1px solid var(--line)}
+.hp{display:flex;gap:14px;flex-wrap:wrap}
+.hp img{width:200px;border-radius:18px;border:1px solid var(--line)}
+.note{background:#fff7e6;border:1px solid var(--or);border-radius:12px;padding:12px 16px;margin:12px 0;font-size:16px}
+.ok{background:#e9f6f3;border:1px solid #b9e3da;border-radius:12px;padding:12px 16px;margin:12px 0;font-size:16px}
+kbd,.btn{display:inline-block;background:#eef2f1;border:1px solid #cfd9d6;border-radius:6px;padding:0 7px;font-weight:700;font-size:15px;font-family:inherit}
+ol li,ul li{margin:4px 0}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0;background:#fbfcfc}
+details summary{cursor:pointer;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);text-align:left;padding:8px 6px;vertical-align:top}
+footer{text-align:center;color:var(--mut);font-size:14px;padding:30px 0}
+@media(max-width:640px){header h1{font-size:27px}.toc{columns:1}.hp img{width:46%}section{padding:18px}}
+</style></head><body>
+<header><div class="wrap"><span class="lg"><i></i>Kasir Readyku</span>
+<h1>Panduan pasang dan pakai</h1><p>Pasang sekali dari laptop (sekitar 3 menit), setelah itu semua diatur dari HP.</p></div></header>
+<main class="wrap">
+
+<section><h2>Video: cara pasang</h2>
+<video controls preload="metadata" playsinline poster="panduan/img/poster.jpg"><source src="media/tutorial-pasang.mp4" type="video/mp4"></video>
+<p style="margin-bottom:0">Durasi 2,5 menit. Tidak ada suara narasi: ikuti tulisan di sebelah kiri video.</p></section>
+
+<section><h2>Isi panduan</h2><ol class="toc">
+<li><a href="#siap">Yang perlu disiapkan</a></li><li><a href="#pasang">Pasang (sekali, di laptop)</a></li><li><a href="#lisensi">Aktifkan lisensi</a></li>
+<li><a href="#atur">Atur toko dari HP</a></li><li><a href="#kasir">Pasang aplikasi kasir</a></li><li><a href="#jual">Jualan sehari-hari</a></li>
+<li><a href="#online">Pesan online & QR meja</a></li><li><a href="#pantau">Pantau & notifikasi</a></li><li><a href="#sheet">Data di Google Sheet</a></li><li><a href="#faq">Kendala & pertanyaan</a></li></ol></section>
+
+<section id="siap"><h2>Yang perlu disiapkan</h2><ul>
+<li><b>Laptop atau komputer</b> untuk pemasangan pertama (Chrome, Edge, atau Safari). Pemasangan tidak bisa dari aplikasi Google Sheets di HP.</li>
+<li><b>Akun Google</b> (Gmail) yang akan jadi pemilik data toko. Lisensi terikat ke akun ini.</li>
+<li><b>Link salinan</b> Kasir Readyku dari halaman unduhan atau email pembelian Lynk.</li>
+<li>HP owner, dan HP/tablet untuk kasir. Aplikasinya jalan di Android, iPhone, tablet, dan laptop.</li></ul>
+<div class="ok">Semua data (menu, transaksi, kasir) tersimpan di <b>Google Sheet milikmu sendiri</b>. Readyku tidak menyimpan data tokomu.</div></section>
+
+<section id="pasang"><h2>Pasang (sekali, di laptop)</h2>
+<div class="step"><h3><span class="no">1</span>Buat salinan</h3><p>Buka link salinan Kasir Readyku, lalu klik <kbd>Make a copy</kbd> (Buat salinan). Sheet bernama "Copy of Kasir Readyku" masuk ke Google Drive milikmu. Boleh diganti namanya, misalnya "Kasir Warung Bu Sri".</p><img class="w" src="panduan/img/salin.jpg" alt="Halaman Copy document dengan tombol Make a copy" loading="lazy">
+<div class="note">Kalau muncul "Anda perlu akses", berarti Chrome sedang memakai akun Google lain. Klik foto profil di kanan atas, pilih akun yang benar, lalu buka link salinannya lagi.</div></div>
+<div class="step"><h3><span class="no">2</span>Klik MULAI PASANG</h3><p>Di salinan itu, buka tab <b>MULAI</b> lalu klik tombol hijau <b>MULAI PASANG</b>. Bisa juga lewat menu <b>Readyku &gt; Mulai pasang</b> di bagian atas. Muncul kotak <b>Authorization required</b> (Otorisasi diperlukan): klik <kbd>OK</kbd>.</p><img class="w" src="panduan/img/otorisasi.jpg" alt="Kotak Authorization required" loading="lazy"></div>
+<div class="step"><h3><span class="no">3</span>Izinkan Google</h3><ol><li>Pilih akun Google kamu.</li><li>Muncul "Google hasn't verified this app" (Google belum memverifikasi aplikasi ini)? Klik <kbd>Advanced</kbd> (Lanjutan), lalu <kbd>Go to Kasir Readyku (unsafe)</kbd> (Buka Kasir Readyku).</li><li>Centang <kbd>Select all</kbd> (Pilih semua), lalu klik <kbd>Continue</kbd> (Lanjutkan).</li></ol>
+<img class="w" src="panduan/img/lanjutan.jpg" alt="Peringatan Google dengan link Advanced dan Go to Kasir Readyku" loading="lazy"><img class="w" src="panduan/img/izin.jpg" alt="Daftar izin dengan Select all dicentang" loading="lazy">
+<div class="ok">Peringatan itu wajar. Kodenya berjalan di Sheet milikmu sendiri dengan akunmu sendiri, bukan di server pihak lain. Centang semua izin: tanpa izin "berjalan saat Anda tidak ada", ringkasan harian ke HP tidak bisa terkirim.</div></div>
+<div class="step"><h3><span class="no">4</span>Isi data toko</h3><p>Setelah izin selesai, tiga kotak isian muncul satu per satu: <b>nama toko</b>, <b>nomor WhatsApp toko</b> (boleh kosong), dan <b>PIN owner</b> 4 sampai 8 angka. Klik <kbd>OK</kbd> di tiap kotak. Catat PIN owner: PIN ini dipakai untuk masuk aplikasi Owner dan menyetujui diskon atau uang keluar besar.</p><img class="w" src="panduan/img/isian.jpg" alt="Kotak isian nama toko" loading="lazy">
+<div class="note">Kotaknya tidak muncul? Klik tombol <b>MULAI PASANG</b> sekali lagi.</div></div>
+<div class="step"><h3><span class="no">5</span>Terbitkan aplikasi</h3><ol><li>Di jendela "Terbitkan aplikasi", klik <kbd>Buka Apps Script</kbd>. Tab baru terbuka.</li><li>Di kanan atas, klik tombol biru <kbd>Deploy</kbd> (Terapkan), lalu <kbd>New deployment</kbd> (Deployment baru).</li><li>Setelannya sudah terisi (Web app, Me, Anyone). Jangan diubah. Langsung klik <kbd>Deploy</kbd>.</li><li>Muncul "Deployment successfully" (berhasil). Di bawah tulisan <b>Web app</b> (Aplikasi web), klik <b>link biru</b> yang berakhiran <b>/exec</b>.</li></ol>
+<img class="w" src="panduan/img/deploy.jpg" alt="Menu Deploy dengan New deployment" loading="lazy"><img class="w" src="panduan/img/deployment.jpg" alt="Kotak New deployment" loading="lazy"><img class="w" src="panduan/img/link.jpg" alt="Link biru berakhiran exec" loading="lazy">
+<div class="note">Ada dua tombol <b>Copy</b>. Yang paling atas menyalin <b>Deployment ID</b>, bukan alamat aplikasi. Paling mudah: langsung klik link birunya.</div></div>
+<div class="step"><h3><span class="no">6</span>Scan QR di HP owner</h3><p>Halaman <b>Berhasil, aplikasi sudah terbit</b> menampilkan QR. Scan pakai kamera HP owner, ketuk link yang muncul, lalu masuk dengan PIN owner. Di menu browser pilih <b>Tambahkan ke layar utama</b> (Add to Home screen) supaya aplikasi Owner punya ikon sendiri.</p><img class="w" src="panduan/img/berhasil.jpg" alt="Halaman Berhasil dengan QR aplikasi Owner" loading="lazy">
+<div class="hp"><img src="panduan/img/o_login.jpg" alt="Layar masuk aplikasi Owner" loading="lazy"><img src="panduan/img/o_pantau.jpg" alt="Pantau di aplikasi Owner" loading="lazy"></div>
+<div class="ok">QR bisa dimunculkan lagi kapan saja: buka Google Sheet toko dan klik <b>MULAI PASANG</b>. Tab MULAI juga menulis STATUS: SUDAH TERPASANG beserta link aplikasi Owner.</div>
+<div class="note">Halaman Berhasil tidak muncul? Di kotak New deployment klik <b>Copy</b> di bawah link biru, kembali ke Google Sheet, klik <b>MULAI PASANG</b>, lalu tempel alamatnya. Bisa juga lewat menu <b>Readyku &gt; Tempel alamat aplikasi</b>.</div></div></section>
+
+<section id="lisensi"><h2>Aktifkan lisensi</h2><p>Aplikasi meminta kode lisensi saat pertama dibuka. Lisensi terikat ke email Google pemilik Sheet.</p><ol>
+<li>Di layar <b>Lisensi belum aktif</b>, ketuk <kbd>Minta kode lisensi lewat email</kbd>. Email ke readyku.id@gmail.com sudah terisi email Google dan nama tokomu; tambahkan <b>nomor pesanan Lynk</b>, lalu kirim.</li>
+<li>Readyku membalas dengan kode lisensi.</li><li>Tempel kodenya di kotak lalu ketuk <kbd>Simpan kode lisensi</kbd>.</li></ol>
+<div class="hp"><img src="panduan/img/o_lisensi.jpg" alt="Layar lisensi belum aktif" loading="lazy"></div>
+<div class="note">Pesan "Kode lisensi ini untuk email lain" berarti Sheet dipasang dengan akun Google yang berbeda dari yang didaftarkan. Kirim email Google yang benar ke Readyku.</div></section>
+
+<section id="atur"><h2>Atur toko dari HP</h2><p>Semua pengaturan ada di aplikasi Owner, tab <b>Atur</b>. Google Sheet tidak perlu dibuka lagi.</p>
+<div class="hp"><img src="panduan/img/o_atur.jpg" alt="Tab Atur" loading="lazy"><img src="panduan/img/o_edmenu.jpg" alt="Ubah menu dengan foto" loading="lazy"><img src="panduan/img/o_kasirpin.jpg" alt="Kasir dan PIN" loading="lazy"></div>
+<table><tr><th>Bagian</th><th>Isinya</th></tr>
+<tr><td>Data contoh</td><td>Menu contoh (Ayam geprek, Es teh, dan lainnya) dan kasir contoh (Dina, Rudi, Sari). Hapus sekaligus dengan <kbd>Hapus menu & kasir contoh</kbd> setelah mencoba.</td></tr>
+<tr><td>Menu & harga</td><td>Tambah, ubah, hapus menu. Foto langsung dari kamera HP (otomatis dikecilkan), pilihan seperti level pedas atau ukuran beserta tambahan harganya, stok dan batas pengingat stok, barcode, tampil di pesan online atau tidak.</td></tr>
+<tr><td>Kasir & PIN</td><td>Nama kasir, PIN masing-masing, peran <b>Manager</b> (bisa menyetujui diskon dan uang keluar, dan mengatur menu), dan tombol <b>Pasang aplikasi kasir</b>.</td></tr>
+<tr><td>Toko</td><td>Nama toko, nomor WhatsApp, dan siapa yang jaga kasir: <b>Saya sendiri</b> atau <b>Ada karyawan</b> (kasir wajib masuk dengan PIN dan modal laci).</td></tr>
+<tr><td>Pembayaran & pesan online</td><td>Foto QRIS, rekening transfer, bayar di tempat, diantar, dan sakelar pesan online.</td></tr>
+<tr><td>Aturan kasir</td><td>Kasbon boleh atau tidak, batas diskon tanpa persetujuan (bawaan 10%), batas uang keluar dari laci tanpa persetujuan (bawaan Rp50.000), jam ringkasan harian (bawaan jam 21).</td></tr>
+<tr><td>PIN owner</td><td>Ganti PIN owner.</td></tr>
+<tr><td>Lanjutan</td><td>Nama akun dan kategori untuk ekspor ke template Excel Readyku (Buku Kas, Profit Seller).</td></tr></table></section>
+
+<section id="kasir"><h2>Pasang aplikasi kasir di HP/tablet kasir</h2><ol>
+<li>Di aplikasi Owner: <b>Atur &gt; Kasir & PIN &gt; Pasang aplikasi kasir</b>. Muncul QR, tombol kirim lewat WhatsApp, dan salin link.</li>
+<li>Scan QR itu dari HP/tablet kasir (atau buka link yang dikirim lewat WhatsApp).</li>
+<li>Pilih <b>Tambahkan ke layar utama</b>, beri nama perangkat (misalnya "Tablet depan"), lalu mulai.</li>
+<li>Mode <b>Ada karyawan</b>: kasir memilih namanya, mengetik PIN, dan mengisi modal laci.</li></ol>
+<div class="hp"><img src="panduan/img/o_qrkasir.jpg" alt="QR pasang aplikasi kasir" loading="lazy"><img src="panduan/img/k_login.jpg" alt="Masuk kasir" loading="lazy"></div>
+<div class="note">Link kasir berisi kunci toko. Kirim hanya ke perangkat kasir tokomu. Satu kasir hanya bisa masuk di satu perangkat dalam waktu yang sama.</div></section>
+
+<section id="jual"><h2>Jualan sehari-hari</h2>
+<div class="hp"><img src="panduan/img/k_menu.jpg" alt="Menu kasir dan keranjang" loading="lazy"><img src="panduan/img/k_bayar_qris.jpg" alt="Pilih metode bayar" loading="lazy"><img src="panduan/img/k_struk.jpg" alt="Struk" loading="lazy"></div>
+<ul><li><b>Pesanan:</b> ketuk menu, pilih opsi (misalnya level pedas), atur jumlah, pilih Makan di sini atau Bungkus. Cari menu atau scan barcode di kotak cari.</li>
+<li><b>Bayar:</b> Tunai (tombol uang pas dan pecahan, kembalian dihitung), QRIS, Transfer, atau Kasbon (nama pelanggan wajib).</li>
+<li><b>Struk:</b> kirim lewat WhatsApp, cetak biasa, atau printer thermal Bluetooth 58/80 mm (Chrome Android/laptop, atur di tab Perangkat).</li>
+<li><b>Diskon:</b> tombol <kbd>+ Diskon</kbd>, dalam persen atau rupiah. Di atas batas, perlu PIN owner atau manager.</li>
+<li><b>Kasbon:</b> pelunasan dicatat di tab Riwayat, lengkap dengan tombol pengingat lewat WhatsApp.</li>
+<li><b>Tutup shift:</b> catat uang keluar dari laci (beli galon, isi gas), hitung uang di laci, lalu tutup. Selisih laci langsung terlihat dan dikirim ke owner.</li>
+<li><b>Internet putus:</b> kasir tetap bisa jualan. Pesanan menunggu dan terkirim sendiri saat internet kembali.</li></ul></section>
+
+<section id="online"><h2>Pesan online & QR meja</h2><p>Nyalakan di <b>Atur &gt; Pembayaran & pesan online</b>. Link pesan online bisa dibagikan di bio Instagram, status WhatsApp, atau dicetak sebagai QR di meja.</p>
+<div class="hp"><img src="panduan/img/p_menu.jpg" alt="Halaman pesan online" loading="lazy"><img src="panduan/img/p_selesai.jpg" alt="Pesanan terkirim dengan QRIS" loading="lazy"><img src="panduan/img/k_online.jpg" alt="Pesanan online di aplikasi kasir" loading="lazy"></div>
+<ul><li>Pembeli memilih menu bergambar, mengisi nama dan WhatsApp, memilih tanggal ambil (bisa untuk PO), lalu membayar lewat QRIS, transfer, atau di tempat.</li>
+<li>Pesanan masuk ke tab <b>Online</b> di aplikasi kasir dan Owner. Tandai <b>Sudah dibayar</b> setelah uang masuk: pesanan otomatis tercatat sebagai penjualan.</li>
+<li><b>QR meja:</b> aplikasi Owner &gt; Online &gt; QR meja, isi jumlah meja, lalu cetak di kertas A4. Pesanan dari meja langsung bertanda nomor mejanya.</li></ul>
+<img class="w" src="panduan/img/qr_meja.jpg" alt="Lembar QR meja siap cetak" loading="lazy" style="max-width:420px"></section>
+
+<section id="pantau"><h2>Pantau & notifikasi</h2><div class="hp"><img src="panduan/img/o_pantau.jpg" alt="Pantau omzet" loading="lazy"><img src="panduan/img/o_notif.jpg" alt="Pengaturan notifikasi" loading="lazy"><img src="panduan/img/o_kasir.jpg" alt="Kasir yang sedang masuk" loading="lazy"></div>
+<ul><li><b>Pantau:</b> omzet, jumlah pesanan, rata-rata per pesanan, terlaris, kasbon belum lunas, stok tipis. Pilih hari ini, kemarin, 7 hari, atau bulan ini.</li>
+<li><b>Kasir:</b> siapa yang sedang masuk dan di perangkat mana. Tombol <b>Keluarkan</b> menutup shift dari jauh bila perlu.</li>
+<li><b>Notifikasi:</b> ketuk <kbd>Nyalakan notifikasi</kbd> di HP owner/manager, lalu pilih jenisnya: pesanan, pesanan online dan meja, stok, pembatalan, selisih laci, keamanan, kasbon, ringkasan harian.</li></ul>
+<div class="note">iPhone: notifikasi hanya jalan bila aplikasi Owner sudah ditambahkan ke layar utama (iOS 16.4 ke atas).</div></section>
+
+<section id="sheet"><h2>Data di Google Sheet</h2><p>Setiap pesanan tercatat di sheet <b>Transaksi</b> dan <b>Item</b>, shift di <b>Shift</b>, kasbon di <b>Kasbon</b>, uang keluar di <b>Uang Keluar</b>. Sheet ini diisi otomatis; jangan menghapus kolom atau mengganti nama sheet.</p>
+<p>Menu <b>Readyku</b> di Google Sheet juga bisa mengekspor data ke template Excel Readyku: Manajer Stok Barang, Kalkulator HPP, Buku Kas & Laba Rugi, dan Profit Seller.</p></section>
+
+<section id="faq"><h2>Kendala & pertanyaan</h2>
+<details><summary>Kotak isian tidak muncul setelah izin</summary>Klik tombol <b>MULAI PASANG</b> sekali lagi.</details>
+<details><summary>Halaman Berhasil tidak muncul setelah klik link /exec</summary>Di Apps Script klik <b>Deploy &gt; Manage deployments</b> (Kelola deployment), klik <b>Copy</b> di bawah Web app URL. Kembali ke Google Sheet, klik <b>MULAI PASANG</b>, lalu tempel alamatnya.</details>
+<details><summary>Saya hanya punya HP</summary>Pemasangan pertama butuh laptop atau komputer (boleh pinjam, cukup sekali). Setelah itu semua pengaturan dan pemakaian dari HP.</details>
+<details><summary>Lupa PIN owner</summary>Buka Google Sheet toko di laptop, tab <b>Setelan</b>, ganti isi baris <b>PIN owner</b> dengan PIN baru (4 sampai 8 angka).</details>
+<details><summary>Ganti HP kasir</summary>Pasang aplikasi kasir di HP baru lewat <b>Atur &gt; Kasir & PIN &gt; Pasang aplikasi kasir</b>. Kalau kasir masih tercatat masuk di HP lama, keluarkan dulu dari tab <b>Kasir</b> di aplikasi Owner.</details>
+<details><summary>Apakah ada biaya bulanan?</summary>Tidak. Aplikasi berjalan di Google Sheet dan akun Google milikmu sendiri. Batasan pemakaian mengikuti batas gratis Google untuk Apps Script.</details>
+<details><summary>Satu lisensi untuk berapa toko?</summary>Satu lisensi untuk satu Google Sheet toko (satu akun Google pemilik). Kasir dan perangkatnya boleh banyak.</details>
+<details><summary>Data saya aman?</summary>Data ada di Google Drive milikmu. Link kasir, link owner, dan link pesan online memakai kunci yang berbeda; PIN dicek di server dan dikunci sementara setelah 5 kali salah.</details>
+<details><summary>Notifikasi tidak muncul</summary>Pastikan sudah ketuk <b>Nyalakan notifikasi</b> dan mengizinkan notifikasi di browser. Untuk ringkasan harian, buka Google Sheet, menu <b>Readyku &gt; Izinkan & tes notifikasi</b>, lalu centang semua izin.</details>
+<p style="margin-top:16px">Masih ada kendala? Email <a href="mailto:readyku.id@gmail.com?subject=Bantuan%20Kasir%20Readyku">readyku.id@gmail.com</a> dengan nama toko dan foto layar kendalanya.</p></section>
+</main>
+<footer>Kasir Readyku · Readyku – Ready to use templates · readyku.id</footer>
+</body></html>

@@ -117,7 +117,8 @@ function route() {
 function renderTop() {
   $('toko').textContent = S.cfg ? S.cfg.toko : 'Belum tersambung';
   const who = $('who'), sy = $('sync');
-  who.hidden = !S.cfg; who.textContent = S.shift ? 'Kasir: ' + S.shift.kasir : (S.cfg && S.cfg.mode === 'karyawan' ? 'Belum masuk' : (S.dev ? S.dev.name : ''));
+  who.textContent = S.shift ? 'Kasir: ' + S.shift.kasir : (S.cfg && S.cfg.mode === 'karyawan' ? 'Belum masuk' : (S.dev ? S.dev.name : ''));
+  who.hidden = !S.cfg || !who.textContent;   // pil kosong (perangkat belum dinamai) tidak ditampilkan
   sy.hidden = !S.cfg;
   if (S.demo) { sy.className = 'chip'; sy.textContent = 'Mode contoh'; return; }
   const n = S.q.length;
@@ -240,7 +241,9 @@ function saveOrder() {
   S.trx.push(Object.assign({ sync: false, shiftId: S.shift ? S.shift.id : null }, t));
   pruneTrx();
   queue({ kind: 'trx', eid: t.id, t });
-  cart = []; disc = null; $('cash').value = ''; $('cust').value = ''; $('kbWa').value = ''; renderCart(); renderMenu(); renderTop();
+  cart = []; disc = null; $('cash').value = ''; $('cust').value = ''; $('kbWa').value = '';
+  if (kb) { method = 'TUNAI'; document.querySelectorAll('#pay button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === 'TUNAI')); }   // kasbon tidak terbawa ke pesanan berikutnya
+  renderCart(); renderMenu(); renderTop();
   const s = struk(t);
   $('rcpt').textContent = s;
   $('waStruk').href = 'https://wa.me/' + (t.wa ? String(t.wa).replace(/\D/g, '').replace(/^0/, '62') : '') + '?text=' + encodeURIComponent(s);
@@ -690,6 +693,8 @@ function handleHash() {
   return true;
 }
 handleHash();
+// readyku.github.io/kasir/#demo : calon pembeli langsung masuk mode contoh (hanya bila perangkat belum tersambung ke toko).
+if (location.hash === '#demo') { history.replaceState(null, '', location.pathname); if (!S.conn) setTimeout(() => { const b = document.getElementById('wDemo'); if (b && !S.demo) b.click(); }, 0); }
 // Kasir yang masuk sebelum v1.3 belum punya sesi di Sheet: daftarkan sebagai sesi lama supaya terlihat dan bisa dikeluarkan owner.
 if (S.shift && S.shift.kasir && !S.shift.sesi && S.cfg && S.cfg.mode === 'karyawan' && S.dev) {
   Object.assign(S.shift, { sesi: S.dev.code + '-L' + Date.now().toString(36), offline: true, lama: true }); save();

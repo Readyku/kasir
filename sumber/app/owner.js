@@ -35,9 +35,15 @@ function route() {
   $('who').hidden = !main; $('who').textContent = O.cfg ? (O.cfg.r === 'owner' ? 'Owner' : 'Manager: ' + O.cfg.n) : '';
   if (!O.conn) return show('welcome');
   if (!O.t || !O.cfg) return show('login');
-  if (lic && !lic.ok) { $('licMsg').textContent = lic.msg; const own = O.cfg.r === 'owner'; $('licIsi').hidden = !own; $('licMgr').hidden = own; return show('lic'); }
+  if (lic && !lic.ok) { $('licMsg').textContent = lic.msg; const own = O.cfg.r === 'owner'; $('licIsi').hidden = !own; $('licMgr').hidden = own; $('licMinta').href = mintaLisensi(); return show('lic'); }
   $('tabOnl').hidden = !O.cfg.onl;
   show(['pantau', 'online', 'kasir', 'notif', 'atur'].includes(view) ? view : 'pantau');
+}
+// Email ke Readyku berisi email Google pemilik Sheet (lisensi terikat ke email ini) dan nama toko; pembeli tinggal menambah nomor pesanan Lynk.
+function mintaLisensi() {
+  const e = (O.cfg && O.cfg.lic && O.cfg.lic.e) || '', t = (O.cfg && O.cfg.toko) || '';
+  const body = 'Halo Readyku, saya minta kode lisensi Kasir Readyku.\n\nEmail Google pemilik Sheet: ' + e + '\nNama toko: ' + t + '\nNomor pesanan Lynk: \n\nTerima kasih.';
+  return 'mailto:readyku.id@gmail.com?subject=' + encodeURIComponent('Kode lisensi Kasir Readyku') + '&body=' + encodeURIComponent(body);
 }
 async function checkLic() { lic = O.cfg ? await RK.checkLic(O.cfg.lic) : null; route(); }
 async function refreshCfg() {
@@ -288,6 +294,8 @@ function renderAtur() {
   html += sec('lanjut', 'Lanjutan: ekspor ke template Excel Readyku', 'nama akun Buku Kas, Profit Seller',
     ['Akun tunai (Buku Kas)', 'Akun QRIS (Buku Kas)', 'Akun transfer (Buku Kas)', 'Kategori penjualan (Buku Kas)', 'Kanal (Buku Kas)', 'Kategori uang keluar (Buku Kas)', 'Nama toko (Profit Seller)'].map(k => fld(k, k)).join('') +
     '<small class="note">Samakan dengan nama di template Excel Anda. Ekspor dijalankan dari menu Readyku di Google Sheet.</small>' + simpan('lanjut'));
+  html += '<div class="card bantu"><b>Butuh bantuan?</b><p class="note">Panduan bergambar dan video: pasang, atur menu, pasang kasir, pesan online, lisensi.</p>' +
+    '<a class="btnlike" href="panduan.html" target="_blank" rel="noopener">Buka panduan lengkap</a> <a class="btnlike" href="mailto:readyku.id@gmail.com?subject=' + encodeURIComponent('Bantuan Kasir Readyku') + '">Email Readyku</a></div>';
   $('aturBody').innerHTML = html;
 }
 function kumpulkan(box) {

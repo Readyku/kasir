@@ -1,0 +1,169 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:PJ;src:url(../fonts/PlusJakartaSans-ExtraBold.ttf);font-weight:800}
+@font-face{font-family:PJ;src:url(../fonts/PlusJakartaSans-Bold.ttf);font-weight:700}
+@font-face{font-family:PJ;src:url(../fonts/PlusJakartaSans-SemiBold.ttf);font-weight:600}
+@font-face{font-family:PJ;src:url(../fonts/PlusJakartaSans-Medium.ttf);font-weight:500}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#0b1a29}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:PJ,sans-serif;color:#fff;
+ background:radial-gradient(1200px 900px at 50% 30%,#163a52 0%,#12263A 55%,#0b1a29 100%)}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:60px 60px}
+.a{position:absolute;visibility:hidden;will-change:transform,opacity}
+.c{left:0;right:0;text-align:center}
+.h1{font-weight:800;font-size:96px;line-height:1.08;letter-spacing:-1.5px}
+.h2{font-weight:800;font-size:72px;line-height:1.12;letter-spacing:-1px}
+.h3{font-weight:700;font-size:46px;line-height:1.25}
+.pill{display:inline-block;background:#F5A524;color:#12263A;border-radius:22px;padding:0 22px;margin:4px 0}
+.pill.t{background:#0E7C6E;color:#fff}
+.w{display:inline-block}
+.bad{display:flex;align-items:center;gap:26px;width:820px;left:130px;height:120px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.14);border-radius:28px;padding:0 34px;font-size:44px;font-weight:700}
+.bad .x{width:64px;height:64px;border-radius:50%;background:#e5484d;display:flex;align-items:center;justify-content:center;font-size:42px;flex:none}
+.bad .strike{position:absolute;left:120px;top:58px;height:6px;width:640px;background:#e5484d;border-radius:3px;transform-origin:left center}
+.phone{width:640px;height:1338px;border-radius:78px;background:#0a0f14;padding:20px;box-shadow:0 60px 120px rgba(0,0,0,.55),0 0 0 3px #2b3a47 inset}
+.phone .scr{position:relative;width:600px;height:1298px;border-radius:60px;overflow:hidden;background:#f4f6f5}
+.phone .scr img{position:absolute;left:0;top:0;width:600px;height:1298px}
+.notch{position:absolute;left:50%;top:30px;width:150px;height:36px;margin-left:-75px;background:#0a0f14;border-radius:20px;z-index:3}
+.chip{display:inline-flex;align-items:center;gap:14px;background:#fff;color:#12263A;border-radius:999px;padding:18px 32px;font-size:38px;font-weight:700;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+.chip i{width:18px;height:18px;border-radius:50%;background:#F5A524;display:inline-block}
+.logo{width:220px;height:220px;border-radius:56px;background:#0E7C6E;position:relative;box-shadow:0 30px 80px rgba(14,124,110,.55)}
+.logo:after{content:"";position:absolute;right:-16px;top:-16px;width:60px;height:60px;border-radius:50%;background:#F5A524;border:10px solid #12263A}
+.logo svg{position:absolute;inset:0;margin:auto}
+.card{background:#fff;color:#12263A;border-radius:36px;box-shadow:0 40px 90px rgba(0,0,0,.45);overflow:hidden}
+.crop{position:absolute;overflow:hidden;border-radius:30px;box-shadow:0 40px 90px rgba(0,0,0,.5);border:4px solid #fff}
+.crop img{position:absolute}
+.cursor{width:70px;height:70px;z-index:50}
+.ripple{width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:8px solid #F5A524;z-index:49;left:0;top:0}
+.step{display:flex;align-items:center;gap:34px;width:860px;left:110px;height:170px;background:#fff;color:#12263A;border-radius:36px;padding:0 40px;box-shadow:0 30px 70px rgba(0,0,0,.35)}
+.step b{width:100px;height:100px;border-radius:30px;background:#0E7C6E;color:#fff;font-size:56px;display:flex;align-items:center;justify-content:center;flex:none}
+.step span{font-size:46px;font-weight:800;line-height:1.15}
+.step small{display:block;font-size:30px;font-weight:600;color:#5b6b74;margin-top:6px}
+.fchip{display:flex;align-items:center;gap:18px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.18);border-radius:26px;padding:0 28px;height:104px;font-size:34px;font-weight:700;width:440px;white-space:nowrap}
+.fchip i{width:22px;height:22px;border-radius:8px;background:#F5A524;flex:none}
+.pk{display:flex;align-items:center;gap:26px;width:860px;left:110px;height:140px;background:#fff;color:#12263A;border-radius:32px;padding:0 36px;font-size:44px;font-weight:800;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.pk .ic{width:84px;height:84px;border-radius:24px;background:#e3f3f0;display:flex;align-items:center;justify-content:center;flex:none}
+.notifc{width:900px;left:90px;background:rgba(255,255,255,.96);color:#12263A;border-radius:36px;padding:28px 34px;display:flex;gap:26px;align-items:center;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.notifc .ic{width:96px;height:96px;border-radius:26px;background:#12263A;flex:none;position:relative}
+.notifc b{display:block;font-size:38px}.notifc span{font-size:32px;color:#3c4a53;font-weight:600}
+.light{position:absolute;inset:0;background:radial-gradient(700px 500px at 50% 50%,rgba(14,124,110,.35),transparent 70%)}
+</style></head><body><div id="stage"><div class="grid"></div>
+
+<!-- S1 hook -->
+<div class="a c h1" id="s1t" style="top:240px">Kasir pakai aplikasi<br>bayar <b class="pill">tiap bulan?</b></div>
+<div class="a bad" id="b1" style="top:700px"><span class="x">✕</span>Langganan terus tiap bulan<div class="strike a" data-clip style="visibility:visible"></div></div>
+<div class="a bad" id="b2" style="top:860px"><span class="x">✕</span>Rekap manual tiap tutup toko<div class="strike a" data-clip></div></div>
+<div class="a bad" id="b3" style="top:1020px"><span class="x">✕</span>Nggak bisa pantau dari rumah<div class="strike a" data-clip></div></div>
+
+<!-- S2 intro -->
+<div class="light a" id="glow"></div>
+<div class="a" id="logo" style="left:430px;top:380px"><div class="logo"><svg width="120" height="120" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+<div class="a c h1" id="nama" style="top:660px">Kasir <span style="color:#3fd0b8">Readyku</span></div>
+<div class="a c h3" id="sub" style="top:790px;color:#cfe3e0">Aplikasi kasir + pantau toko dari HP</div>
+<div class="a" id="c1" style="left:0;right:0;top:930px;text-align:center"><span class="chip"><i></i>HP · Tablet · Laptop</span></div>
+<div class="a" id="c2" style="left:0;right:0;top:1050px;text-align:center"><span class="chip"><i></i>Data di Google Sheet milikmu</span></div>
+<div class="a" id="c3" style="left:0;right:0;top:1170px;text-align:center"><span class="chip"><i></i>Sekali bayar, tanpa langganan</span></div>
+
+<!-- phone (dipakai S3-S6) -->
+<div class="a" id="ph" style="left:220px;top:470px"><div class="phone"><div class="scr">
+ <img id="i_menu0" src="../cap/k_menu_kosong.png"><img id="i_opsi" src="../cap/k_opsi.png"><img id="i_menu" src="../cap/k_menu.png">
+ <img id="i_qris" src="../cap/k_bayar_qris.png"><img id="i_struk" src="../cap/k_struk.png">
+ <img id="i_pantau" src="../cap/o_pantau.png"><img id="i_pmenu" src="../cap/p_menu.png"><img id="i_pdone" src="../cap/p_selesai.png">
+</div></div></div>
+<svg class="a cursor" id="cur" viewBox="0 0 24 24" style="left:0;top:0"><path d="M4 2l15 9.5-6.6 1.2 3.9 7.6-3 1.5-3.9-7.6L4 18.6z" fill="#fff" stroke="#12263A" stroke-width="1.4" stroke-linejoin="round"/></svg>
+<div class="a c h2" id="t3" style="top:170px">Tap menu, <b class="pill t">beres.</b></div>
+<div class="a c h2" id="t4" style="top:150px">Tunai, QRIS,<br>transfer, <b class="pill">kasbon</b></div>
+<div class="a" id="c4" style="left:0;right:0;top:1420px;text-align:center"><span class="chip"><i></i>Struk WA & printer Bluetooth</span></div>
+<div class="a c h2" id="t5" style="top:150px">Pantau omzet<br><b class="pill">dari mana saja</b></div>
+<div class="a crop" id="cr_omzet" style="left:60px;top:930px;width:960px;height:240px"><img src="../cap/o_pantau.png" style="width:1050px;left:-42px;top:-615px"></div>
+<div class="a notifc" id="nf" style="top:345px"><div class="ic"><svg width="96" height="96" viewBox="0 0 24 24"><rect x="5" y="9" width="3" height="9" rx="1" fill="#fff"/><rect x="10.5" y="6" width="3" height="12" rx="1" fill="#fff"/><rect x="16" y="11" width="3" height="7" rx="1" fill="#F5A524"/></svg></div><div><b>Pesanan baru · Rp57.000</b><span>Warung Bu Sri · Kasir: Dina · QRIS</span></div></div>
+<div class="a c h2" id="t6" style="top:150px">Pembeli pesan<br><b class="pill">sendiri dari HP</b></div>
+<div class="a" id="c6" style="left:0;right:0;top:1420px;text-align:center"><span class="chip"><i></i>QR di tiap meja</span></div>
+
+<!-- S7 cara pakai -->
+<div class="a c h2" id="t7" style="top:250px">Pasang <b class="pill">±3 menit</b></div>
+<div class="a c h3" id="t7b" style="top:370px;color:#cfe3e0">tanpa coding, tanpa server sendiri</div>
+<div class="a step" id="st1" style="top:560px"><b>1</b><span>Salin Google Sheet<small>dari link pembelian</small></span></div>
+<div class="a step" id="st2" style="top:770px"><b>2</b><span>Klik MULAI PASANG<small>isi nama toko & PIN</small></span></div>
+<div class="a step" id="st3" style="top:980px"><b>3</b><span>Scan QR di HP<small>aplikasi siap dipakai</small></span></div>
+
+<!-- S8 fitur -->
+<div class="a c h2" id="t8" style="top:170px">Fitur toko <b class="pill">lengkap</b></div>
+<div id="fz"></div>
+
+<!-- S9 isi paket -->
+<div class="a c h2" id="t9" style="top:200px">Yang kamu <b class="pill t">dapat</b></div>
+<div id="pz"></div>
+
+<!-- S10 CTA -->
+<div class="a" id="logo2" style="left:430px;top:420px"><div class="logo"><svg width="120" height="120" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+<div class="a c h1" id="cta1" style="top:700px">Kasir <span style="color:#3fd0b8">Readyku</span></div>
+<div class="a c h2" id="cta2" style="top:860px"><b class="pill">Klik link di bio</b></div>
+<div class="a c h3" id="cta3" style="top:1010px;color:#cfe3e0">readyku.id · Ready to use templates</div>
+</div>
+<script src="engine.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+// ---------- S1 hook 0 - 5.6 ----------
+words('#s1t', 0.15, 5.6, 0.16);
+[['#b1', 1.6], ['#b2', 2.4], ['#b3', 3.2]].forEach(([id, t]) => {
+  K(id, [[t, { o: 0, x: -120 }], [t + 0.35, { o: 1, x: 0 }, 'out'], [5.3, {}], [5.6, { o: 0, x: 80 }]]); sfx(t, 'swish');
+  const st = document.querySelector(id + ' .strike'); st.dataset.clip = '';
+  K(st, [[t + 0.55, { o: 1, cw: 0 }], [t + 0.85, { cw: 100 }, 'out'], [5.3, {}], [5.6, { o: 0 }]]); sfx(t + 0.6, 'thud');
+});
+// ---------- S2 intro 5.6 - 10.2 ----------
+sfx(5.65, 'whoosh');
+K('#glow', [[5.6, { o: 0 }], [6.2, { o: 1 }], [9.9, {}], [10.2, { o: 0 }]]);
+K('#logo', [[5.7, { o: 0, s: 0.3, r: -20 }], [6.2, { o: 1, s: 1, r: 0 }, 'back'], [9.9, {}], [10.2, { o: 0, s: 0.8 }]]); sfx(5.75, 'pop');
+words('#nama', 6.1, 10.2, 0.14, false); show('#sub', 6.6, 10.2);
+[['#c1', 7.4], ['#c2', 8.0], ['#c3', 8.6]].forEach(([id, t]) => { K(id, [[t, { o: 0, s: 0.6, y: 20 }], [t + 0.35, { o: 1, s: 1, y: 0 }, 'back'], [9.9, {}], [10.2, { o: 0 }]]); sfx(t, 'pop'); });
+// ---------- phone S3-S6 10.2 - 30 ----------
+sfx(10.2, 'whoosh');
+K('#ph', [[10.2, { o: 0, y: 500, ry: -28, s: 0.9 }], [10.9, { o: 1, y: 0, ry: -12, s: 1 }, 'out'], [12, { ry: 0 }], [29.6, {}], [30.1, { o: 0, y: 300 }]]);
+const scr = (id, t0, t1, mode = 'fade') => K(id, mode === 'slide'
+  ? [[t0, { o: 1, x: 600 }], [t0 + 0.35, { x: 0 }, 'out'], [t1, {}], [t1 + 0.01, { o: 0 }]]
+  : [[t0, { o: 0 }], [t0 + 0.25, { o: 1 }], [t1, {}], [t1 + 0.25, { o: 0 }]]);
+scr('#i_menu0', 10.2, 12.4); scr('#i_opsi', 12.4, 13.8); scr('#i_menu', 13.8, 15.4);
+// S3 teks + kursor (koordinat layar: phone kiri 240, atas 490; img 600 lebar = 390 css * 1.538)
+words('#t3', 10.6, 15.3, 0.14);
+const PX = (x, y) => [240 + x * 1.538, 490 + y * 1.538];
+cursor('#cur', [[11.4, ...PX(300, 600)], [12.1, ...PX(80, 300), 1], [13.0, ...PX(200, 560)], [13.5, ...PX(260, 700), 1], [14.3, ...PX(80, 380), 1], [15.0, ...PX(200, 470)]]);
+// S4 bayar 15.4 - 20.2
+scr('#i_qris', 15.4, 17.6, 'slide'); sfx(15.4, 'swish'); scr('#i_struk', 17.6, 20.2, 'slide'); sfx(17.6, 'swish'); sfx(17.75, 'ding');
+words('#t4', 15.5, 20.1, 0.12);
+K('#c4', [[18.2, { o: 0, s: 0.6 }], [18.55, { o: 1, s: 1 }, 'back'], [19.9, {}], [20.2, { o: 0 }]]); sfx(18.2, 'pop');
+// S5 pantau 20.2 - 25.2
+scr('#i_pantau', 20.2, 25.2, 'slide'); sfx(20.2, 'swish');
+words('#t5', 20.3, 25.1, 0.12);
+K('#cr_omzet', [[21.6, { o: 0, s: 0.7, y: 60 }], [22.1, { o: 1, s: 1, y: 0 }, 'back'], [24.9, {}], [25.2, { o: 0 }]]); sfx(21.6, 'pop');
+K('#nf', [[23.0, { o: 0, y: -200 }], [23.4, { o: 1, y: 0 }, 'out'], [24.9, {}], [25.2, { o: 0, y: -200 }]]); sfx(23.05, 'notif');
+// S6 pesan online 25.2 - 30
+scr('#i_pmenu', 25.2, 27.7, 'slide'); sfx(25.2, 'swish'); scr('#i_pdone', 27.7, 30.1, 'slide'); sfx(27.7, 'swish');
+words('#t6', 25.3, 29.9, 0.12);
+K('#c6', [[27.0, { o: 0, s: 0.6 }], [27.35, { o: 1, s: 1 }, 'back'], [29.7, {}], [30, { o: 0 }]]); sfx(27.0, 'pop');
+// ---------- S7 cara pakai 30 - 37 ----------
+sfx(30.1, 'whoosh'); words('#t7', 30.2, 37, 0.14); show('#t7b', 30.8, 37);
+[['#st1', 31.4, 34.3], ['#st2', 32.6, 35.0], ['#st3', 33.8, 35.7]].forEach(([id, t, h]) => { K(id, [[t, { o: 0, x: 160 }], [t + 0.4, { o: 1, x: 0 }, 'out'], [h, { s: 1 }], [h + 0.3, { s: 1.05 }, 'out'], [h + 0.65, { s: 1 }, 'io'], [36.7, {}], [37, { o: 0, x: -120 }]]); sfx(t, 'swish'); sfx(t + 0.3, 'pop'); sfx(h + 0.05, 'tick'); });
+// ---------- S8 fitur 37 - 44 ----------
+const F = ['Stok otomatis', 'Kasbon pelanggan', 'Diskon pakai izin', 'Uang keluar laci', 'Banyak kasir + manager', 'Scan barcode', 'Ringkasan harian', 'Tetap jalan offline', 'Notifikasi ke HP', 'Ekspor ke Excel'];
+F.forEach((f, i) => {
+  const d = document.createElement('div'); d.className = 'a fchip'; d.innerHTML = '<i></i>' + f;
+  d.style.left = (i % 2 ? 560 : 90) + 'px'; d.style.top = (360 + Math.floor(i / 2) * 136) + 'px'; $('#fz').append(d);
+  const t = 37.6 + i * 0.45; K(d, [[t, { o: 0, s: 0.5 }], [t + 0.35, { o: 1, s: 1 }, 'back'], [43.7, {}], [44, { o: 0 }]]); sfx(t, 'pop');
+});
+sfx(37.05, 'whoosh'); words('#t8', 37.1, 44, 0.14, false);
+// ---------- S9 isi paket 44 - 49 ----------
+const P = [['Aplikasi Kasir', 'K'], ['Aplikasi Owner (pantau)', 'O'], ['Halaman pesan online', 'P'], ['Google Sheet milikmu', 'G'], ['Panduan + video pasang', 'V']];
+P.forEach(([f, k], i) => {
+  const d = document.createElement('div'); d.className = 'a pk'; d.innerHTML = '<span class="ic"><svg width="48" height="48" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" stroke="#0E7C6E" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' + f;
+  d.style.top = (400 + i * 168) + 'px'; $('#pz').append(d);
+  const t = 44.6 + i * 0.5; K(d, [[t, { o: 0, y: 60 }], [t + 0.35, { o: 1, y: 0 }, 'out'], [48.7, {}], [49, { o: 0 }]]); sfx(t, 'pop');
+});
+sfx(44.05, 'whoosh'); words('#t9', 44.1, 49, 0.14, false);
+// ---------- S10 CTA 49 - 53.5 ----------
+sfx(49.05, 'whoosh');
+K('#logo2', [[49.1, { o: 0, s: 0.3 }], [49.6, { o: 1, s: 1 }, 'back'], [53.5, {}]]); sfx(49.15, 'pop');
+K('#cta1', [[49.5, { o: 0, y: 40 }], [49.9, { o: 1, y: 0 }, 'out'], [53.5, {}]]);
+K('#cta2', [[50.2, { o: 0, s: 0.6 }], [50.6, { o: 1, s: 1 }, 'back'], [51.6, { s: 1.06 }], [52.1, { s: 1 }], [53.5, {}]]); sfx(50.2, 'ding');
+K('#cta3', [[50.8, { o: 0 }], [51.2, { o: 1 }], [53.5, {}]]);
+E.fns.push(t => { const el = document.querySelector('#ph'); if (el.style.visibility !== 'hidden') el.style.transform += ` translateY(${(Math.sin(t * 0.9) * 8).toFixed(2)}px)`; });
+E.dur = 53.5; E.siap = true; seek(0);
+</script></body></html>

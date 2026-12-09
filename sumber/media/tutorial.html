@@ -1,0 +1,276 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:PJ;src:url(../fonts/PlusJakartaSans-ExtraBold.ttf);font-weight:800}
+@font-face{font-family:PJ;src:url(../fonts/PlusJakartaSans-Bold.ttf);font-weight:700}
+@font-face{font-family:PJ;src:url(../fonts/PlusJakartaSans-SemiBold.ttf);font-weight:600}
+@font-face{font-family:PJ;src:url(../fonts/PlusJakartaSans-Medium.ttf);font-weight:500}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;font-family:PJ,sans-serif;color:#12263A;background:linear-gradient(135deg,#eef5f3 0%,#e3eeeb 100%)}
+.a{position:absolute;visibility:hidden;will-change:transform,opacity}
+.w{display:inline-block}
+.pill{display:inline-block;background:#F5A524;color:#12263A;border-radius:14px;padding:0 14px}
+.pill.t{background:#0E7C6E;color:#fff}
+/* panel kiri */
+.cap{left:80px;top:190px;width:600px}
+.cap .n{display:inline-block;background:#0E7C6E;color:#fff;font-weight:800;font-size:26px;border-radius:99px;padding:8px 22px;margin-bottom:22px}
+.cap h2{font-size:58px;line-height:1.1;font-weight:800;letter-spacing:-1px;margin-bottom:24px}
+.cap p{font-size:31px;line-height:1.45;font-weight:600;color:#2f4250;margin-bottom:14px}
+.cap p b{color:#0E7C6E}
+.note{left:80px;width:600px;background:#fff7e6;border:2px solid #F5A524;border-radius:22px;padding:20px 26px;font-size:26px;font-weight:600;line-height:1.4;color:#5a4410}
+.prog{left:80px;top:60px;display:flex;gap:10px}
+.prog i{display:block;width:64px;height:10px;border-radius:5px;background:#c9d9d5}
+.prog i.on{background:#0E7C6E}
+.brand{right:70px;top:44px;font-weight:800;font-size:30px;display:flex;align-items:center;gap:14px}
+.brand .lg{width:48px;height:48px;border-radius:14px;background:#0E7C6E;position:relative}
+.brand .lg:after{content:"";position:absolute;right:-5px;top:-5px;width:16px;height:16px;border-radius:50%;background:#F5A524;border:3px solid #e9f2ef}
+/* jendela browser */
+.win{left:740px;top:150px;width:1110px;height:820px;background:#fff;border-radius:22px;box-shadow:0 40px 90px rgba(18,38,58,.25);overflow:hidden}
+.bar{height:56px;background:#dfe5e8;display:flex;align-items:center;padding:0 22px;gap:10px}
+.bar i{width:14px;height:14px;border-radius:50%;background:#f26b5e}.bar i:nth-child(2){background:#f5bf4f}.bar i:nth-child(3){background:#5fc454}
+.bar .url{margin-left:18px;flex:1;height:36px;border-radius:18px;background:#fff;font-size:19px;color:#4c5a63;display:flex;align-items:center;padding:0 18px;font-weight:500}
+.pg{position:absolute;left:0;top:56px;width:1110px;height:764px;background:#fff}
+/* sheets */
+.sh-top{height:64px;display:flex;align-items:center;gap:14px;padding:0 18px}
+.sh-ic{width:36px;height:44px;border-radius:6px;background:#1ea362;position:relative}.sh-ic:after{content:"";position:absolute;left:8px;top:14px;width:20px;height:16px;border:3px solid #fff;border-radius:2px}
+.sh-tt{font-size:22px;font-weight:600}.sh-mn{font-size:15px;color:#444;display:flex;gap:16px;margin-top:2px}
+.sh-tb{height:44px;margin:0 14px;background:#edf2fa;border-radius:22px}
+.sh-grid{position:absolute;left:0;top:130px;right:0;bottom:48px;background:#fff;border-top:1px solid #ddd}
+.sh-grid .col{position:absolute;left:0;right:0;top:0;height:28px;background:#f8f9fa;border-bottom:1px solid #ddd}
+.sh-grid .row{position:absolute;left:0;top:28px;bottom:0;width:46px;background:#f8f9fa;border-right:1px solid #ddd}
+.sh-c{position:absolute;left:80px;top:50px;right:30px}
+.sh-c h1{font-size:44px;color:#0E7C6E;font-weight:800}.sh-c .s{font-size:19px;margin:6px 0 14px}
+.sh-c img{width:620px;display:block;border-radius:12px}
+.sh-c .t{font-size:18px;line-height:1.55;margin-top:16px;color:#222}
+.sh-tabs{position:absolute;left:0;right:0;bottom:0;height:48px;background:#f1f3f4;display:flex;align-items:center;gap:6px;padding-left:70px;font-size:16px;font-weight:600;color:#444}
+.sh-tabs span{padding:8px 16px}.sh-tabs span.on{background:#e3eeec;color:#0E7C6E;border-radius:8px 8px 0 0}
+.dim{position:absolute;inset:0;background:rgba(32,33,36,.45)}
+.gdlg{position:absolute;background:#fff;border-radius:26px;box-shadow:0 24px 60px rgba(0,0,0,.3);padding:34px 38px;font-size:20px;color:#202124}
+.gdlg h3{font-size:28px;font-weight:600;margin-bottom:16px}
+.gdlg .btns{display:flex;justify-content:flex-end;gap:34px;margin-top:30px;font-weight:700;color:#1a73e8;font-size:20px}
+.gin{border:2px solid #1a73e8;border-radius:6px;height:54px;margin-top:20px;font-size:22px;display:flex;align-items:center;padding:0 16px;color:#202124}
+.caret:after{content:"";display:inline-block;width:2px;height:26px;background:#1a73e8;margin-left:2px;vertical-align:middle}
+/* google akun */
+.gacc{position:absolute;left:255px;top:70px;width:600px;border:1px solid #dadce0;border-radius:16px;padding:40px 44px;background:#fff;font-size:20px;color:#202124}
+.gacc .G{font-size:34px;font-weight:700;color:#4285f4;margin-bottom:18px;letter-spacing:-1px}
+.gacc h3{font-size:30px;font-weight:500;margin-bottom:10px}
+.gacc .sub{color:#5f6368;margin-bottom:28px}
+.acc{display:flex;align-items:center;gap:18px;padding:16px 8px;border-top:1px solid #e8eaed}
+.av{width:46px;height:46px;border-radius:50%;background:#0E7C6E;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.lnk{color:#1a73e8;font-weight:700}
+.btnb{display:inline-block;background:#1a73e8;color:#fff;border-radius:22px;padding:12px 26px;font-weight:700}
+.chk{display:inline-flex;width:26px;height:26px;border:2px solid #5f6368;border-radius:4px;margin-right:16px;vertical-align:middle;align-items:center;justify-content:center;flex:none}
+.chk.on{background:#1a73e8;border-color:#1a73e8}.chk.on:after{content:"";width:12px;height:6px;border-left:3px solid #fff;border-bottom:3px solid #fff;transform:rotate(-45deg) translate(1px,-2px)}
+.perm{display:flex;align-items:center;padding:13px 0;border-bottom:1px solid #eee;font-size:18px}
+/* dialog pasang */
+.rk{position:absolute;left:225px;top:40px;width:660px;background:#fff;border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.3);padding:30px 34px;font-size:18px;color:#12263A}
+.rk h3{font-size:25px;font-weight:600;margin-bottom:12px}.rk h4{font-size:24px;font-weight:800;margin-bottom:10px}
+.rk ol{background:#f4f7f6;border-radius:14px;padding:14px 18px 14px 40px;line-height:1.45}
+.rk li{margin:5px 0}
+.gbtn{display:block;text-align:center;background:#0E7C6E;color:#fff;border-radius:14px;padding:14px;font-weight:800;font-size:21px;margin-top:16px}
+/* apps script */
+.as-top{height:64px;display:flex;align-items:center;gap:16px;padding:0 24px;border-bottom:1px solid #e0e0e0;font-size:22px}
+.as-ic{width:36px;height:36px;border-radius:8px;background:conic-gradient(#fbbc04 0 25%,#34a853 0 50%,#4285f4 0 75%,#ea4335 0)}
+.dep{margin-left:auto;background:#1a73e8;color:#fff;border-radius:20px;padding:9px 24px;font-weight:700;font-size:19px}
+.as-side{position:absolute;left:0;top:64px;bottom:0;width:250px;border-right:1px solid #e0e0e0;padding:20px;font-size:18px}
+.as-code{position:absolute;left:250px;top:64px;right:0;bottom:0;padding:24px;font-family:monospace;font-size:17px;line-height:1.7;color:#5f6368}
+.menu{position:absolute;right:30px;top:58px;width:280px;background:#fff;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:8px 0;font-size:19px}
+.menu div{padding:14px 22px}
+.nd{position:absolute;left:70px;top:50px;width:970px;height:660px;background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.3);font-size:19px;color:#202124}
+.nd h3{font-size:26px;font-weight:500;padding:26px 30px;border-bottom:1px solid #e0e0e0}
+.fld{border:1px solid #9aa0a6;border-radius:6px;padding:14px 16px;margin:10px 0 18px;position:relative}
+.fld small{position:absolute;top:-11px;left:12px;background:#fff;padding:0 6px;font-size:14px;color:#5f6368}
+.hl{position:absolute;border:5px solid #F5A524;border-radius:14px;box-shadow:0 0 0 9999px rgba(18,38,58,.0)}
+/* telepon */
+.phone{width:430px;height:910px;border-radius:58px;background:#0a0f14;padding:15px;box-shadow:0 40px 90px rgba(18,38,58,.35)}
+.phone .scr{position:relative;width:400px;height:880px;border-radius:44px;overflow:hidden;background:#f4f6f5}
+.phone .scr img{position:absolute;left:0;top:0;width:400px;height:866px}
+.cursor{width:46px;height:46px;z-index:60}
+.ripple{width:90px;height:90px;margin:-45px 0 0 -45px;border-radius:50%;border:6px solid #F5A524;z-index:59;left:0;top:0}
+.tip{left:740px;width:1110px;background:#fff;border-radius:24px;padding:28px 34px;box-shadow:0 20px 50px rgba(18,38,58,.15);display:flex;gap:26px;align-items:flex-start}
+.tip b.i{width:64px;height:64px;border-radius:18px;background:#F5A524;color:#12263A;font-size:36px;display:flex;align-items:center;justify-content:center;flex:none}
+.tip div{font-size:27px;line-height:1.4;font-weight:600}.tip div strong{display:block;font-size:31px;font-weight:800;margin-bottom:4px}
+.big{left:0;right:0;text-align:center}
+.chk2{display:flex;align-items:center;gap:22px;font-size:36px;font-weight:700;background:#fff;border-radius:22px;padding:22px 32px;width:760px;left:580px;box-shadow:0 16px 40px rgba(18,38,58,.12)}
+.chk2 i{width:52px;height:52px;border-radius:16px;background:#0E7C6E;flex:none;position:relative}.chk2 i:after{content:"";position:absolute;left:15px;top:13px;width:20px;height:11px;border-left:5px solid #fff;border-bottom:5px solid #fff;transform:rotate(-45deg)}
+</style></head><body><div id="stage">
+<div class="a brand" id="brand"><span class="lg"></span>Kasir Readyku</div>
+<div class="a prog" id="prog"></div>
+
+<!-- INTRO -->
+<div class="a big" id="in1" style="top:250px;font-size:92px;font-weight:800;letter-spacing:-2px">Cara pasang <span style="color:#0E7C6E">Kasir Readyku</span></div>
+<div class="a big" id="in2" style="top:380px;font-size:38px;font-weight:600;color:#3c4f5c">Sekali saja · sekitar 3 menit · tanpa coding</div>
+<div class="a chk2" id="in3" style="top:500px"><i></i>Laptop atau komputer</div>
+<div class="a chk2" id="in4" style="top:620px"><i></i>Akun Google (Gmail)</div>
+<div class="a chk2" id="in5" style="top:740px"><i></i>Link salinan dari email pembelian</div>
+
+<!-- JENDELA BROWSER -->
+<div class="a win" id="win"><div class="bar"><i></i><i></i><i></i><div class="url" id="url">docs.google.com/spreadsheets/d/…/copy</div></div>
+ <!-- copy page -->
+ <div class="pg" id="pgCopy"><div style="padding:70px 80px;font-family:Arial,sans-serif">
+  <div style="font-size:30px;color:#5f6368;font-weight:600;margin-bottom:46px">Google Sheets</div>
+  <div style="font-size:52px;color:#202124;margin-bottom:34px">Copy document</div>
+  <div style="background:#fbbc04;border-radius:6px;padding:16px 22px;font-size:19px;width:640px;margin-bottom:26px">⚠ The attached Apps Script file and functionality will also be copied</div>
+  <div style="font-size:24px;margin-bottom:34px">Would you like to make a copy of <b>Kasir Readyku</b>?</div>
+  <span id="bCopy" style="display:inline-block;background:#1a73e8;color:#fff;padding:14px 24px;border-radius:4px;font-size:20px;font-weight:700">Make a copy</span>
+  <span style="border:1px solid #ccc;padding:13px 22px;border-radius:4px;font-size:20px;margin-left:16px;font-weight:700;color:#333">View Apps Script file</span></div></div>
+ <!-- sheet -->
+ <div class="pg" id="pgSheet"><div class="sh-top"><div class="sh-ic"></div><div><div class="sh-tt">Copy of Kasir Readyku</div><div class="sh-mn"><span>File</span><span>Edit</span><span>View</span><span>Insert</span><span>Format</span><span>Data</span><span>Tools</span><span>Extensions</span><span>Help</span><span style="color:#0E7C6E;font-weight:700">Readyku</span></div></div></div>
+  <div class="sh-tb"></div>
+  <div class="sh-grid"><div class="col"></div><div class="row"></div>
+   <div class="sh-c"><h1>KASIR READYKU</h1><div class="s">Aplikasi kasir di HP, data tersimpan di Google Sheet milik Anda sendiri.</div><img src="tombol-mulai.png">
+   <div class="t"><b>Cara pasang (sekali saja, pakai laptop/komputer, sekitar 3 menit):</b><br>1. Klik tombol hijau MULAI PASANG di atas.<br>2. Google meminta izin: klik Lanjutkan &gt; pilih akun &gt; Lanjutan &gt; Buka Kasir Readyku &gt; Pilih semua.<br>3. Isi nama toko, nomor WA, dan PIN owner …</div></div></div>
+  <div class="sh-tabs"><span class="on">MULAI</span><span>Setelan</span><span>Menu</span><span>Kasir</span><span>Transaksi</span><span>Item</span></div>
+  <div class="dim a" id="dim1"></div>
+  <div class="gdlg a" id="auth" style="left:290px;top:250px;width:530px"><h3>Authorization required</h3>A script attached to this document needs your permission to run.<div class="btns"><span>Cancel</span><span>OK</span></div></div>
+  <div class="gdlg a" id="pr1" style="left:255px;top:220px;width:600px"><h3>Pasang Kasir Readyku (1/3): nama toko</h3><div style="color:#5f6368;font-size:18px">Ketik nama toko Anda. Tampil di struk dan halaman pesan online.</div><div class="gin"><span id="ty1"></span></div><div class="btns"><span>Cancel</span><span>OK</span></div></div>
+  <div class="gdlg a" id="pr2" style="left:255px;top:220px;width:600px"><h3>Pasang Kasir Readyku (2/3): nomor WhatsApp toko</h3><div style="color:#5f6368;font-size:18px">Contoh: 081234567890. Boleh dikosongkan dulu: langsung klik OK.</div><div class="gin"><span id="ty2"></span></div><div class="btns"><span>Cancel</span><span>OK</span></div></div>
+  <div class="gdlg a" id="pr3" style="left:255px;top:220px;width:600px"><h3>Pasang Kasir Readyku (3/3): PIN owner</h3><div style="color:#5f6368;font-size:18px">Buat PIN 4 sampai 8 angka untuk masuk aplikasi Owner di HP. Catat PIN ini.</div><div class="gin"><span id="ty3"></span></div><div class="btns"><span>Cancel</span><span>OK</span></div></div>
+  <div class="rk a" id="rkT"><h3>Pasang Kasir Readyku</h3><h4>Terbitkan aplikasi (sekali saja)</h4><ol><li>Klik tombol hijau <b>Buka Apps Script</b> di bawah.</li><li>Klik tombol biru <b>Deploy</b> (Terapkan) → <b>New deployment</b>.</li><li>Jangan diubah. Langsung klik <b>Deploy</b>.</li><li>Klik <b>link biru</b> yang berakhiran <b>/exec</b>.</li><li>Halaman <b>Berhasil</b> menampilkan <b>QR</b>. Scan pakai HP.</li></ol><span class="gbtn">Buka Apps Script</span></div>
+ </div>
+ <!-- akun google -->
+ <div class="pg" id="pgAcc" style="background:#f8f9fa"><div class="gacc"><div class="G">Google</div><h3>Choose an account</h3><div class="sub">to continue to <span class="lnk">Kasir Readyku</span></div>
+  <div class="acc"><span class="av">S</span><div><b>Sri Wahyuni</b><div style="color:#5f6368;font-size:17px">bu.sri@gmail.com</div></div></div><div class="acc"><span class="av" style="background:#e8eaed;color:#5f6368">+</span>Use another account</div></div></div>
+ <div class="pg" id="pgWarn" style="background:#f8f9fa"><div class="gacc" style="top:50px"><div class="G">Google</div><h3>Google hasn't verified this app</h3><div class="sub" style="font-size:18px;line-height:1.5">The app is requesting access to sensitive info in your Google Account. Until the developer (bu.sri@gmail.com) verifies this app with Google, you shouldn't use it.</div>
+  <div style="display:flex;justify-content:space-between;align-items:center"><span class="lnk" id="adv">Advanced</span><span class="btnb">BACK TO SAFETY</span></div>
+  <div class="a" id="advx" style="position:relative;margin-top:22px;font-size:18px;color:#5f6368;line-height:1.5">Continue only if you understand the risks and trust the developer (bu.sri@gmail.com).<br><span class="lnk" style="text-decoration:underline">Go to Kasir Readyku (unsafe)</span></div></div></div>
+ <div class="pg" id="pgPerm" style="background:#f8f9fa"><div class="gacc" style="top:26px;width:700px;left:205px;padding:30px 40px"><div class="G" style="font-size:28px;margin-bottom:10px">Google</div><h3 style="font-size:26px">Kasir Readyku wants access to your Google Account</h3><div class="sub" style="margin-bottom:14px">bu.sri@gmail.com</div>
+  <div style="font-weight:700;margin-bottom:8px">Select what Kasir Readyku can access</div>
+  <div class="perm" style="font-weight:700"><span class="chk" id="ck0"></span>Select all</div>
+  <div class="perm"><span class="chk ck"></span>View and manage spreadsheets this app is installed in</div>
+  <div class="perm"><span class="chk ck"></span>Connect to an external service</div>
+  <div class="perm"><span class="chk ck"></span>Allow this application to run when you are not present</div>
+  <div class="perm"><span class="chk ck"></span>Display third-party web content in prompts and sidebars</div>
+  <div class="perm"><span class="chk ck"></span>See your primary Google Account email address</div>
+  <div style="display:flex;justify-content:flex-end;gap:20px;margin-top:20px"><span class="lnk" style="padding:12px 18px">Cancel</span><span class="btnb">Continue</span></div></div></div>
+ <!-- apps script -->
+ <div class="pg" id="pgAS"><div class="as-top"><span class="as-ic"></span><b>Apps Script</b><span style="color:#5f6368">Kasir Readyku</span><span class="dep">Deploy ▾</span></div>
+  <div class="as-side"><div style="font-weight:700;margin-bottom:14px">Files</div><div style="background:#e8f0fe;border-radius:6px;padding:8px 12px">Code.gs</div></div>
+  <div class="as-code">/**<br>&nbsp;* Kasir Readyku - backend Google Sheet<br>&nbsp;*/<br>var APP_URL = 'https://readyku.github.io/kasir/';<br>var VERSI = '1.5';<br>function doGet(e) { … }<br>function doPost(e) { … }<br><br>…</div>
+  <div class="menu a" id="asMenu"><div style="background:#f1f3f4">New deployment</div><div>Manage deployments</div><div>Test deployments</div></div>
+  <div class="dim a" id="dim2"></div>
+  <div class="nd a" id="nd1"><h3>New deployment</h3><div style="display:flex;height:520px"><div style="width:270px;border-right:1px solid #e0e0e0;padding:24px 26px"><div style="font-weight:700;margin-bottom:18px">Select type ⚙</div><div style="background:#e8f0fe;border-radius:6px;padding:10px 12px">Web app</div></div>
+   <div style="flex:1;padding:24px 30px"><div style="font-weight:700;margin-bottom:6px">Configuration</div><div class="fld" style="color:#9aa0a6">New description</div><div style="font-weight:700">Web app</div>
+   <div class="fld"><small>Execute as</small>Me (bu.sri@gmail.com)</div><div class="fld"><small>Who has access</small>Anyone</div></div></div>
+   <div style="position:absolute;right:30px;bottom:22px;display:flex;gap:16px"><span class="lnk" style="padding:12px 18px">Cancel</span><span class="btnb" style="border-radius:6px">Deploy</span></div></div>
+  <div class="nd a" id="nd2"><h3>New deployment</h3><div style="padding:26px 30px;line-height:1.6"><div style="color:#188038;margin-bottom:16px">Deployment successfully updated.</div><b>Version 1</b><br><br>
+   <div style="color:#5f6368">Deployment ID</div><div style="font-family:monospace;font-size:17px">AKfycbx7Q0mJ…Rk2Q_9cL4</div><div class="lnk" style="margin-bottom:20px">⧉ Copy</div>
+   <div style="font-weight:700">Web app</div><div style="color:#5f6368">URL</div><div class="lnk" id="wurl" style="text-decoration:underline;font-size:18px;display:inline-block">https://script.google.com/macros/s/AKfycbx7Q0mJ…Rk2Q_9cL4/exec</div><div class="lnk">⧉ Copy</div></div>
+   <div style="position:absolute;right:30px;bottom:22px"><span class="btnb" style="border-radius:6px">Done</span></div></div>
+  <div class="hl a" id="hl1" style="left:120px;top:448px;width:780px;height:110px"></div>
+ </div>
+ <!-- berhasil -->
+ <div class="pg" id="pgOk" style="background:#fff"><div style="width:600px;margin:26px auto;text-align:center"><div style="font-size:34px;font-weight:800;margin-bottom:8px">Berhasil, aplikasi sudah terbit</div>
+  <div style="font-size:19px;color:#3c4f5c">Scan QR ini pakai kamera HP untuk membuka <b>aplikasi Owner</b>, lalu masuk dengan PIN owner.</div>
+  <div id="qrOk" style="width:330px;height:330px;margin:20px auto;border:1px solid #e3ebe9;border-radius:14px;padding:10px"></div>
+  <div style="background:#f4f7f6;border-radius:14px;padding:14px 20px;text-align:left;font-size:18px;line-height:1.5"><b>Langkah berikutnya di HP (tab Atur):</b><br>1. Isi menu &amp; harga (bisa dengan foto).<br>2. Tambah kasir &amp; PIN bila ada karyawan.<br>3. Pasang aplikasi kasir di HP/tablet kasir.</div>
+  <span class="gbtn">Buka aplikasi Owner di laptop ini</span></div></div>
+</div>
+<svg class="a cursor" id="cur" viewBox="0 0 24 24" style="left:0;top:0"><path d="M4 2l15 9.5-6.6 1.2 3.9 7.6-3 1.5-3.9-7.6L4 18.6z" fill="#fff" stroke="#12263A" stroke-width="1.4" stroke-linejoin="round"/></svg>
+
+<!-- HP -->
+<div class="a" id="ph" style="left:1080px;top:110px"><div class="phone"><div class="scr" id="phs"></div></div></div>
+<div class="a" id="ph2" style="left:1460px;top:150px"><div class="phone" style="transform:scale(.86);transform-origin:top left"><div class="scr"><img src="../cap/o_pantau.png"></div></div></div>
+
+<div id="caps"></div>
+</div>
+<script src="qrcode.js"></script>
+<script src="engine.js"></script>
+<script>
+const $ = s => document.querySelector(s), S = document.getElementById('stage');
+try { const q = qrcode(0, 'M'); q.addData('https://readyku.github.io/kasir/owner.html#o=contoh-video-tutorial'); q.make(); $('#qrOk').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); } catch (e) {}
+// gambar layar HP
+['o_login', 'o_pantau', 'o_lisensi', 'o_atur', 'o_edmenu', 'o_qrkasir', 'k_menu', 'k_struk'].forEach(n => { const i = document.createElement('img'); i.id = 'h_' + n; i.src = '../cap/' + n + '.png'; $('#phs').append(i); });
+// progres langkah
+for (let i = 1; i <= 8; i++) { const x = document.createElement('i'); x.id = 'pg' + i; $('#prog').append(x); }
+let progT = [];
+// panel teks kiri
+function cap(t0, t1, n, judul, baris, catatan) {
+  const d = document.createElement('div'); d.className = 'a cap';
+  d.innerHTML = (n ? `<span class="n">Langkah ${n} dari 8</span>` : '') + `<h2>${judul}</h2>` + baris.map(b => `<p>${b}</p>`).join('');
+  $('#caps').append(d); K(d, [[t0, { o: 0, x: -60 }], [t0 + 0.45, { o: 1, x: 0 }, 'out'], [t1 - 0.3, {}], [t1, { o: 0, x: -40 }]]); sfx(t0, 'swish');
+  d.querySelectorAll('p').forEach((p, i) => K(p, [[t0 + 0.4 + i * 0.5, { o: 0, y: 20 }], [t0 + 0.75 + i * 0.5, { o: 1, y: 0 }, 'out'], [t1 - 0.01, {}], [t1, { o: 0 }]]));
+  if (catatan) { const c = document.createElement('div'); c.className = 'a note'; c.innerHTML = catatan[0]; c.style.top = catatan[1] + 'px'; $('#caps').append(c); K(c, [[catatan[2], { o: 0, s: 0.9 }], [catatan[2] + 0.35, { o: 1, s: 1 }, 'back'], [t1 - 0.3, {}], [t1, { o: 0 }]]); sfx(catatan[2], 'pop'); }
+  if (n) progT.push([t0, n]);
+}
+const lay = (id, t0, t1) => K(id, [[t0, { o: 0 }], [t0 + 0.3, { o: 1 }], [t1 - 0.01, {}], [t1, { o: 0 }]]);
+const pop = (id, t0, t1) => { K(id, [[t0, { o: 0, s: 0.92 }], [t0 + 0.3, { o: 1, s: 1 }, 'back'], [t1 - 0.15, {}], [t1, { o: 0 }]]); sfx(t0, 'pop'); };
+const W0x = 740, W0y = 206; const P = (x, y) => [W0x + x, W0y + y];   // koordinat dalam halaman jendela
+const C = [];   // jalur kursor
+const klik = (t, x, y, k = 1) => C.push([t, ...P(x, y), k]);
+const gerak = (t, x, y) => C.push([t, ...P(x, y), 0]);
+const pos = (sel, fx = 0.5, fy = 0.5) => { const e = typeof sel === 'string' ? document.querySelector(sel) : sel, r = e.getBoundingClientRect(); return [r.left + r.width * fx, r.top + r.height * fy]; };
+const klikEl = (t, sel, fx, fy) => C.push([t, ...pos(sel, fx, fy), 1]);
+
+// ===== INTRO 0 - 7 =====
+words('#in1', 0.3, 7, 0.13, false); show('#in2', 1.3, 7);
+[['#in3', 2.4], ['#in4', 3.2], ['#in5', 4.0]].forEach(([id, t]) => { K(id, [[t, { o: 0, x: -80 }], [t + 0.4, { o: 1, x: 0 }, 'out'], [6.7, {}], [7, { o: 0 }]]); sfx(t, 'pop'); });
+K('#brand', [[0, { o: 0 }], [0.5, { o: 1 }], [160, {}]]);
+K('#prog', [[7, { o: 0 }], [7.4, { o: 1 }], [146, {}], [146.4, { o: 0 }]]);
+// ===== jendela =====
+K('#win', [[7, { o: 0, x: 120, ry: -10 }], [7.6, { o: 1, x: 0, ry: 0 }, 'out'], [96, {}], [96.5, { o: 0, x: 100 }]]); sfx(7.05, 'whoosh');
+// L1 salin 7 - 16
+cap(7, 16, 1, 'Buat salinan', ['Buka <b>link salinan</b> dari email pembelian.', 'Klik <b>Make a copy</b> (Buat salinan).', 'Sheet Kasir Readyku masuk ke Google Drive milikmu.']);
+lay('#pgCopy', 7, 11.6); gerak(9.2, 600, 560); klikEl(10.4, '#bCopy');
+E.fns.push(t => { $('#url').textContent = t < 11.6 ? 'docs.google.com/spreadsheets/d/…/copy' : t < 37.5 ? 'docs.google.com/spreadsheets/d/…/edit' : t < 76 ? (t < 43.5 ? 'accounts.google.com/…' : 'docs.google.com/spreadsheets/d/…/edit') : 'script.google.com/…'; });
+lay('#pgSheet', 11.6, 76);
+// L2 tombol 16 - 24
+cap(16, 24.5, 2, 'Klik MULAI PASANG', ['Di tab <b>MULAI</b>, klik tombol hijau <b>MULAI PASANG</b>.', 'Muncul kotak <b>Authorization required</b>: klik <b>OK</b>.']);
+gerak(17.3, 500, 420); klikEl(18.4, '.sh-c img', 0.3, 0.5);
+K('#dim1', [[19.3, { o: 0 }], [19.6, { o: 1 }], [24.5, {}], [24.6, { o: 0 }], [44.8, { o: 0 }], [45, { o: 1 }], [62.5, {}], [62.6, { o: 0 }], [62.8, { o: 1 }], [75.99, {}], [76, { o: 0 }]]);
+pop('#auth', 19.5, 24.6); klikEl(22.6, '#auth .btns span:last-child');
+// L3 izin 24.5 - 44.5
+cap(24.5, 44.8, 3, 'Izinkan Google', ['Pilih <b>akun Google</b> kamu.', 'Ada peringatan? Klik <b>Advanced</b> (Lanjutan) lalu <b>Go to Kasir Readyku</b> (Buka).', 'Centang <b>Select all</b> (Pilih semua), lalu <b>Continue</b> (Lanjutkan).'],
+  ['Peringatan itu wajar: aplikasinya ada di Sheet milikmu sendiri, bukan pihak lain.', 760, 31.5]);
+lay('#pgAcc', 24.6, 29); klikEl(27.4, '#pgAcc .acc', 0.4, 0.5);
+lay('#pgWarn', 29, 36.2); klikEl(31.6, '#adv'); K('#advx', [[31.8, { o: 0, y: -10 }], [32.2, { o: 1, y: 0 }], [36.19, {}], [36.2, { o: 0 }]]); klikEl(34.4, '#advx .lnk', 0.5, 0.5);
+lay('#pgPerm', 36.2, 44.8); klikEl(38.6, '#ck0');
+E.fns.push(t => { const on = t >= 38.7; $('#ck0').classList.toggle('on', on); document.querySelectorAll('#pgPerm .ck').forEach(c => c.classList.toggle('on', on)); });
+klikEl(41.6, '#pgPerm .btnb');
+// L4 data 44.8 - 61
+cap(44.8, 62.5, 4, 'Isi data toko', ['Ketik <b>nama toko</b>, klik OK.', 'Ketik <b>nomor WhatsApp</b> toko (boleh kosong), klik OK.', 'Buat <b>PIN owner</b> 4–8 angka. Catat, jangan sampai lupa.']);
+pop('#pr1', 45.2, 50.4); typing('#ty1', 'Warung Bu Sri', 46.2, 48.4); klikEl(49.4, '#pr1 .btns span:last-child');
+pop('#pr2', 50.5, 56); typing('#ty2', '081234567890', 51.5, 53.9); klikEl(54.9, '#pr2 .btns span:last-child');
+pop('#pr3', 56.1, 61); typing('#ty3', '2468', 57.1, 58.5, true); klikEl(59.9, '#pr3 .btns span:last-child');
+// L5 terbit 62.5 - 96
+cap(62.5, 96, 5, 'Terbitkan aplikasi', ['Klik <b>Buka Apps Script</b>.', 'Klik <b>Deploy</b> (Terapkan) → <b>New deployment</b>. Setelan sudah benar, langsung klik <b>Deploy</b>.', 'Klik <b>link biru</b> yang berakhiran <b>/exec</b>.'],
+  ['Jangan pakai tombol Copy yang paling atas: itu Deployment ID, bukan alamat aplikasi.', 820, 84]);
+pop('#rkT', 62.8, 76); klikEl(72.8, '#rkT .gbtn');
+lay('#pgAS', 76, 90.5); klikEl(78.2, '.dep'); K('#asMenu', [[78.4, { o: 0, y: -10 }], [78.7, { o: 1, y: 0 }], [80, {}], [80.1, { o: 0 }]]); klikEl(79.6, '#asMenu div');
+K('#dim2', [[80.2, { o: 0 }], [80.5, { o: 1 }], [90.49, {}], [90.5, { o: 0 }]]);
+pop('#nd1', 80.3, 84.2); klikEl(83.2, '#nd1 .btnb');
+{ const r = $('#wurl').getBoundingClientRect(), pr = $('#pgAS').getBoundingClientRect(), h = $('#hl1'); h.style.left = (r.left - pr.left - 16) + 'px'; h.style.top = (r.top - pr.top - 50) + 'px'; h.style.width = (r.width + 32) + 'px'; h.style.height = (r.height + 90) + 'px'; }
+pop('#nd2', 84.2, 90.5); K('#hl1', [[85.3, { o: 0, s: 1.1 }], [85.7, { o: 1, s: 1 }, 'back'], [89.6, {}], [89.8, { o: 0 }]]); sfx(85.3, 'pop'); klikEl(88.8, '#wurl', 0.35, 0.5);
+lay('#pgOk', 90.5, 96.5); sfx(90.6, 'ding');
+// L6 scan 96 - 108
+cap(96.5, 108.5, 6, 'Scan QR di HP', ['Halaman <b>Berhasil</b> menampilkan QR.', 'Scan pakai kamera HP: <b>aplikasi Owner</b> terbuka.', 'Masuk dengan <b>PIN owner</b>, lalu pilih <b>Tambahkan ke layar utama</b>.']);
+K('#ph', [[96.4, { o: 0, y: 200 }], [97, { o: 1, y: 0 }, 'out'], [140.5, {}], [141, { o: 0, y: 200 }]]); sfx(96.5, 'whoosh');
+const hp = (n, t0, t1) => K('#h_' + n, [[t0, { o: 0, x: 120 }], [t0 + 0.35, { o: 1, x: 0 }, 'out'], [t1 - 0.01, {}], [t1, { o: 0 }]]);
+hp('o_login', 96.6, 102.5); hp('o_pantau', 102.5, 108.5); sfx(102.5, 'swish');
+// L7 lisensi 108.5 - 118
+cap(108.5, 118.5, 7, 'Aktifkan lisensi', ['Klik <b>Minta kode lisensi lewat email</b> dan tulis nomor pesanan Lynk.', 'Readyku membalas dengan <b>kode lisensi</b>.', 'Tempel kodenya, klik <b>Simpan kode lisensi</b>.']);
+hp('o_lisensi', 108.5, 118.5); sfx(108.5, 'swish');
+// L8 atur 118.5 - 134
+cap(118.5, 134.5, 8, 'Atur semua dari HP', ['Tab <b>Atur</b>: isi menu, harga, dan foto.', 'Tambah <b>kasir & PIN</b>, isi QRIS dan rekening.', 'Klik <b>Pasang aplikasi kasir</b>, lalu scan QR-nya di HP/tablet kasir.']);
+hp('o_atur', 118.5, 123.5); hp('o_edmenu', 123.5, 128.5); hp('o_qrkasir', 128.5, 134.5); [118.5, 123.5, 128.5].forEach(t => sfx(t, 'swish'));
+// selesai 134.5 - 141
+cap(134.5, 141, 0, 'Siap jualan!', ['Setiap pesanan di aplikasi kasir langsung masuk ke <b>Pantau</b> di HP owner.', 'Semua data tersimpan di Google Sheet milikmu.']);
+hp('k_menu', 134.5, 137.8); hp('k_struk', 137.8, 141); sfx(137.8, 'ding');
+K('#ph2', [[135.2, { o: 0, x: 100 }], [135.7, { o: 1, x: 0 }, 'out'], [140.6, {}], [141, { o: 0 }]]); sfx(135.2, 'swish');
+// kendala 141 - 153
+cap(141, 153.5, 0, 'Kalau ada kendala', ['Ikuti tiga tips ini dulu.', 'Masih bingung? Buka panduan lengkap: <b>readyku.github.io/kasir/panduan.html</b>']);
+const TIP = [['Kotak isian tidak muncul', 'Klik tombol MULAI PASANG sekali lagi.'], ['Halaman Berhasil tidak muncul', 'Klik Copy di bawah link /exec, klik MULAI PASANG, lalu tempel alamatnya.'], ['Pakai HP saja?', 'Pemasangan pertama harus dari laptop/komputer. Setelah itu semua dari HP.']];
+TIP.forEach(([a, b], i) => { const d = document.createElement('div'); d.className = 'a tip'; d.style.top = (190 + i * 250) + 'px'; d.innerHTML = `<b class="i">${i + 1}</b><div><strong>${a}</strong>${b}</div>`; S.append(d); const t = 141.6 + i * 0.8; K(d, [[t, { o: 0, x: 100 }], [t + 0.4, { o: 1, x: 0 }, 'out'], [153.2, {}], [153.5, { o: 0 }]]); sfx(t, 'pop'); });
+// akhir 153.5 - 158
+const end = document.createElement('div'); end.className = 'a big'; end.style.top = '380px'; end.innerHTML = '<div style="font-size:84px;font-weight:800">Selamat jualan!</div><div style="font-size:40px;font-weight:600;margin-top:20px;color:#3c4f5c">Kasir Readyku · readyku.id</div>'; S.append(end);
+K(end, [[153.6, { o: 0, s: 0.9 }], [154.1, { o: 1, s: 1 }, 'back'], [158, {}]]); sfx(153.6, 'ding');
+// progres aktif
+E.fns.push(t => { let n = 0; progT.forEach(([a, k]) => { if (t >= a) n = k; }); for (let i = 1; i <= 8; i++) document.getElementById('pg' + i).className = i <= n ? 'on' : ''; });
+// kursor: urutkan, pecah jadi beberapa elemen bila jeda panjang
+C.sort((a, b) => a[0] - b[0]);
+let seg = [[]]; C.forEach((c, i) => { if (i && c[0] - C[i - 1][0] > 3.2) seg.push([]); seg[seg.length - 1].push(c); });
+seg.forEach((s, i) => { const el = i ? $('#cur').cloneNode(true) : $('#cur'); if (i) { el.id = 'cur' + i; S.append(el); } if (s.length === 1) s.unshift([s[0][0] - 0.9, s[0][1] + 60, s[0][2] + 80, 0]); cursor(el, s); });
+// melayang halus supaya tidak ada gambar diam saat penonton membaca
+E.fns.push(t => { ['#win', '#ph', '#ph2'].forEach((id, i) => { const el = document.querySelector(id); if (el.style.visibility === 'hidden') return; el.style.transform += ` translateY(${(Math.sin(t * 0.8 + i) * 6).toFixed(2)}px) rotate(${(Math.sin(t * 0.5 + i) * 0.25).toFixed(3)}deg)`; });
+  document.querySelectorAll('.tip').forEach((el, i) => { if (el.style.visibility !== 'hidden') el.style.transform += ` translateY(${(Math.sin(t * 0.9 + i * 1.3) * 4).toFixed(2)}px)`; }); });
+E.dur = 158; E.siap = true; seek(0);
+</script></body></html>

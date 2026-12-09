@@ -1,0 +1,37 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:PJ;src:url(../fonts/PlusJakartaSans-ExtraBold.ttf);font-weight:800}
+@font-face{font-family:PJ;src:url(../fonts/PlusJakartaSans-Bold.ttf);font-weight:700}
+@font-face{font-family:PJ;src:url(../fonts/PlusJakartaSans-Medium.ttf);font-weight:500}
+@page{size:A4;margin:16mm 16mm 14mm}
+body{font-family:PJ,sans-serif;color:#12263A;font-size:11pt;line-height:1.5;font-weight:500}
+.top{background:#12263A;color:#fff;border-radius:14px;padding:18px 22px;display:flex;align-items:center;gap:16px}
+.lg{width:44px;height:44px;border-radius:12px;background:#0E7C6E;position:relative;flex:none}.lg:after{content:"";position:absolute;right:-4px;top:-4px;width:13px;height:13px;border-radius:50%;background:#F5A524;border:3px solid #12263A}
+h1{font-size:22pt;margin:0;font-weight:800}.top p{margin:2px 0 0;color:#cfe0de}
+h2{font-size:14pt;margin:18px 0 6px;color:#0E7C6E;font-weight:800}
+.box{border:1.5px solid #0E7C6E;border-radius:12px;padding:12px 16px;margin:8px 0;display:flex;gap:16px;align-items:center}
+.box .t{flex:1}.box b{font-size:12pt}
+.url{font-size:9.5pt;word-break:break-all;color:#0E7C6E;font-weight:700}
+.qr{width:96px;height:96px;flex:none}.qr svg{width:96px;height:96px}
+ol{margin:4px 0;padding-left:20px}li{margin:3px 0}
+.note{background:#fff7e6;border:1px solid #F5A524;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:10pt}
+.foot{margin-top:16px;font-size:9.5pt;color:#56656f;border-top:1px solid #dfe8e6;padding-top:8px}
+</style></head><body>
+<div class="top"><span class="lg"></span><div><h1>Kasir Readyku: mulai di sini</h1><p>Terima kasih sudah membeli. Ikuti tiga bagian di bawah.</p></div></div>
+<h2>1. Buat salinan Google Sheet (buka di laptop)</h2>
+<div class="box"><div class="t"><b>Link salinan Kasir Readyku</b><div class="url"><a href="https://docs.google.com/spreadsheets/d/178RVm2qtBFZqn8ZHIGp0GqLlP85n_i-s41nlwgetlns/copy" style="color:#0E7C6E">https://docs.google.com/spreadsheets/d/178RVm2qtBFZqn8ZHIGp0GqLlP85n_i-s41nlwgetlns/copy</a></div>Klik <b>Make a copy</b> (Buat salinan). Pakai akun Google yang akan jadi pemilik data toko.</div><div class="qr" id="q1"></div></div>
+<h2>2. Pasang (sekali, sekitar 3 menit)</h2>
+<ol><li>Di salinan itu, buka tab <b>MULAI</b> lalu klik tombol hijau <b>MULAI PASANG</b>.</li>
+<li>Izinkan Google: pilih akun, klik <b>Advanced</b> (Lanjutan) lalu <b>Go to Kasir Readyku</b>, centang <b>Select all</b> (Pilih semua), klik <b>Continue</b>.</li>
+<li>Isi tiga kotak: nama toko, nomor WhatsApp toko, PIN owner.</li>
+<li>Klik <b>Buka Apps Script</b>, lalu <b>Deploy</b> (Terapkan) &gt; <b>New deployment</b> (Deployment baru) &gt; <b>Deploy</b>.</li>
+<li>Klik <b>link biru</b> yang berakhiran <b>/exec</b>. Halaman Berhasil menampilkan QR: scan pakai HP, masuk dengan PIN owner.</li></ol>
+<div class="box"><div class="t"><b>Panduan bergambar dan video</b><div class="url"><a href="https://readyku.github.io/kasir/panduan.html" style="color:#0E7C6E">https://readyku.github.io/kasir/panduan.html</a></div>Berisi semua langkah di atas, cara atur menu, pasang aplikasi kasir, pesan online, dan solusi kendala.</div><div class="qr" id="q2"></div></div>
+<h2>3. Aktifkan lisensi</h2>
+<ol><li>Di aplikasi Owner, ketuk <b>Minta kode lisensi lewat email</b>. Email ke <a href="mailto:readyku.id@gmail.com" style="color:#0E7C6E">readyku.id@gmail.com</a> sudah berisi email Google dan nama tokomu.</li>
+<li>Tambahkan <b>nomor pesanan Lynk</b>, lalu kirim.</li>
+<li>Kode lisensi dibalas lewat email. Tempel di aplikasi Owner, lalu ketuk <b>Simpan kode lisensi</b>.</li></ol>
+<div class="note">Lisensi terikat ke email Google pemilik Sheet dan berlaku untuk satu toko. Link salinan dan kode lisensi jangan dibagikan.</div>
+<div class="foot">Butuh bantuan? Email readyku.id@gmail.com dengan nama toko dan foto layar kendalanya. · Readyku – Ready to use templates · readyku.id</div>
+<script src="qrcode.js"></script><script>
+[['q1', 'https://docs.google.com/spreadsheets/d/178RVm2qtBFZqn8ZHIGp0GqLlP85n_i-s41nlwgetlns/copy'], ['q2', 'https://readyku.github.io/kasir/panduan.html']].forEach(([id, u]) => { const q = qrcode(0, 'M'); q.addData(u); q.make(); document.getElementById(id).innerHTML = q.createSvgTag({ cellSize: 3, margin: 0, scalable: true }); });
+window.siap = true;</script></body></html>

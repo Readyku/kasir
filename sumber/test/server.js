@@ -40,6 +40,8 @@ http.createServer((q, r) => {
     if (a.mode) G.sheets.Setelan.d.find(x => x[0] === 'Mode')[1] = a.mode;
     if (a.stokmin) { const [k, n] = a.stokmin.split(':'); G.sheets.Menu.d.find(x => x[0] === k)[10] = n === '' ? '' : +n; }
     if (a.clearfetched) G.opts.fetched.length = 0;
+    if (a.imgfile) { const [k, f] = a.imgfile.split('|'), data = 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'), h = G.ctx.simpanGambar_(k === 'QRIS' ? 'qris' : 'm:' + k, data);
+      if (k === 'QRIS') G.sheets.Setelan.d.find(x => x[0] === 'Link gambar QRIS')[1] = h.ref; else G.sheets.Menu.d.find(x => x[0] === k)[11] = h.ref; }
     if (a.jadwalerr !== undefined) { G.opts.triggerThrow = a.jadwalerr === '1'; if (a.jadwalerr === '1') { G.props.set('jadwal_err', '1'); G.cache.delete('jadwal_coba'); } else { G.props.delete('jadwal_err'); G.cache.delete('jadwal_coba'); } }
     if (a.fetchthrow !== undefined) { if (a.fetchthrow) G.opts.fetchThrow = 'Exception: Anda tidak memiliki izin untuk memanggil UrlFetchApp.fetchAll. Izin yang diperlukan: https://www.googleapis.com/auth/script.external_request'; else delete G.opts.fetchThrow; }
     if (a.run === 'tes') G.ctx.tesNotifikasi();

@@ -1,5 +1,8 @@
 // Tiruan lingkungan Google Apps Script untuk menguji Code.gs di Node.
-const fs = require('fs'), vm = require('vm'), crypto = require('crypto');
+const fs = require('fs'), vm = require('vm'), crypto = require('crypto'), zlib = require('zlib');
+// Blob tiruan: menyimpan byte asli supaya gzip/ungzip/base64 bisa diuji seperti di Apps Script.
+const sb = buf => Array.from(buf).map(b => (b > 127 ? b - 256 : b));
+const blobOf = buf => ({ _buf: buf, getBytes: () => sb(buf), getDataAsString: () => buf.toString('utf8'), setContentType() { return this; } });
 
 function makeSheet(name) {
   const d = []; // baris 2D, indeks 0 = baris 1
@@ -43,14 +46,14 @@ function makeSheet(name) {
 }
 
 function load(opts = {}) {
-  const sheets = {};
+  const sheets = opts.sheets || {};
   const ss = {
     getSheetByName: n => sheets[n] || null, getId: () => opts.ssId || 'SSID',
     getSheets: () => Object.values(sheets), setActiveSheet: x => x, moveActiveSheet() {}, deleteSheet(x) { delete sheets[x.getName()]; },
     insertSheet: n => (sheets[n] = makeSheet(n)), setSpreadsheetTimeZone() {}, getSpreadsheetTimeZone: () => 'Asia/Jakarta'
   };
   let locked = false;
-  const props = new Map(), cache = new Map();
+  const props = opts.props || new Map(), cache = opts.cache || new Map();
   opts.fetched = [];
   const ctx = {
     console,
@@ -65,7 +68,10 @@ function load(opts = {}) {
       getUuid: () => crypto.randomUUID(),
       base64EncodeWebSafe: s => Buffer.from(typeof s === 'string' ? s : s.map(b => b & 255)).toString('base64url') + '==',
       base64DecodeWebSafe: s => Array.from(Buffer.from(s, 'base64url')).map(b => (b > 127 ? b - 256 : b)),
-      newBlob: x => ({ getBytes: () => Array.from(Buffer.from(String(x))).map(b => (b > 127 ? b - 256 : b)), getDataAsString: () => Buffer.from(x.map(b => b & 255)).toString('utf8') }),
+      newBlob: x => blobOf(typeof x === 'string' ? Buffer.from(x, 'utf8') : Buffer.from((x || []).map(b => b & 255))),
+      gzip: b => blobOf(zlib.gzipSync(b._buf)), ungzip: b => blobOf(zlib.gunzipSync(b._buf)),
+      base64Encode: b => Buffer.from(typeof b === 'string' ? Buffer.from(b, 'utf8') : b.map(x => x & 255)).toString('base64'),
+      base64Decode: s => sb(Buffer.from(s, 'base64')),
       computeHmacSha256Signature: (v, k) => Array.from(crypto.createHmac('sha256', k).update(v).digest()).map(b => (b > 127 ? b - 256 : b)),
       DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
       formatDate: (d, tz, f) => { const p = n => String(n).padStart(2, '0'); return f.replace('yyyy', d.getFullYear()).replace('yy', String(d.getFullYear()).slice(2)).replace('MM', p(d.getMonth() + 1)).replace('dd', p(d.getDate())).replace('HH', p(d.getHours())).replace(/H/, d.getHours()).replace('mm', p(d.getMinutes())).replace('ss', p(d.getSeconds())); },
@@ -73,10 +79,16 @@ function load(opts = {}) {
     },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ text: s, setMimeType() { return this; } }) },
     HtmlService: { createHtmlOutput: s => ({ html: s, setWidth() { return this; }, setHeight() { return this; }, setTitle() { return this; }, addMetaTag() { return this; } }) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (props.has(k) ? props.get(k) : null), setProperty: (k, v) => props.set(k, String(v)), deleteProperty: k => props.delete(k), getKeys: () => [...props.keys()], deleteAllProperties: () => props.clear() }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (props.has(k) ? props.get(k) : null), setProperty: (k, v) => props.set(k, String(v)), deleteProperty: k => props.delete(k), getKeys: () => [...props.keys()], deleteAllProperties: () => props.clear(),
+      getProperties: () => Object.fromEntries(props), setProperties: o => { Object.keys(o).forEach(k => props.set(k, String(o[k]))); } }) },
     CacheService: { getScriptCache: () => ({ get: k => { const e = cache.get(k); return e && e.t > Date.now() ? e.v : null; }, put: (k, v, s = 600) => cache.set(k, { v: String(v), t: Date.now() + s * 1000 }), remove: k => cache.delete(k) }) },
     Session: { getEffectiveUser: () => ({ getEmail: () => (opts.email === undefined ? 'pemilik@gmail.com' : opts.email) }) },
     UrlFetchApp: { fetch: (url, o = {}) => {   // tiruan Apps Script API (versions, deployments) untuk uji pasang otomatis
+        if (/\/pembaruan\//.test(url)) {   // daftar rilis & kode pembaruan otomatis
+          (opts.unduhan = opts.unduhan || []).push(url);
+          const w = opts.web ? opts.web(url) : { code: 404, body: '' };
+          return { getResponseCode: () => w.code, getContentText: () => w.body };
+        }
         (opts.apiCalls = opts.apiCalls || []).push([(o.method || 'get').toLowerCase(), url.replace(/^.*\/projects\/[^/]+/, '')]);
         const r = (code, body) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(body) });
         const A = opts.api = opts.api || { on: true, ver: 0, deps: [{ deploymentId: 'HEADID', deploymentConfig: { scriptId: 'SCRIPTID', manifestFileName: 'appsscript' }, entryPoints: [{ entryPointType: 'WEB_APP', webApp: { url: 'https://script.google.com/macros/s/HEADID/dev' } }] }] };
@@ -98,8 +110,8 @@ function load(opts = {}) {
     Date
   };
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(__dirname + '/../app/apps-script/Code.gs', 'utf8'), ctx);
-  ctx.buatStruktur();
+  vm.runInContext(opts.kode || fs.readFileSync(__dirname + '/../app/apps-script/Code.gs', 'utf8'), ctx);
+  if (!opts.tanpaStruktur) ctx.buatStruktur();
   return { ctx, sheets, opts, props, cache };
 }
 module.exports = { load };

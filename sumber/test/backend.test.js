@@ -397,7 +397,7 @@ t('kode baru ditempel ke toko lama: permintaan pertama melengkapi sheet, kolom, 
   ['Kasbon', 'Uang Keluar', 'Pelunasan Kasbon'].forEach(n => assert(L[n], n + ' dibuat'));
   assert.strictEqual(L.Transaksi.d[0][12], 'Diskon'); assert.strictEqual(L.Menu.d[0][14], 'Barcode');
   assert.ok(L.Setelan.d.some(r => r[0] === 'Kasbon') && L.Setelan.d.some(r => r[0] === 'Jam ringkasan harian'));
-  assert.strictEqual(c.kasbon, 1); assert.strictEqual(lama.props.get('struktur'), '1.5');
+  assert.strictEqual(c.kasbon, 1); assert.strictEqual(lama.props.get('struktur'), lama.ctx.VERSI + '.' + lama.ctx.REV);
   assert.deepStrictEqual(lama.opts.triggers, ['jadwalPerJam']);
   assert.strictEqual(String(L.Setelan.d.find(r => r[0] === 'Kunci toko')[1]), k, 'kunci toko tidak berubah');
   const n = L.Setelan.d.length; lama.ctx.doGet({ parameter: { k } }); assert.strictEqual(L.Setelan.d.length, n, 'tidak diulang');
@@ -406,7 +406,7 @@ t('izin "berjalan saat Anda tidak ada" belum dicentang: owner diberi tahu, dicob
   const x = load(), L = x.sheets; x.props.set('struktur', '1.3'); x.opts.triggers = []; x.opts.triggerThrow = true;
   const k = String(L.Setelan.d.find(r => r[0] === 'Kunci toko')[1]), ok_ = String(L.Setelan.d.find(r => r[0] === 'Kunci owner')[1]);
   x.ctx.doGet({ parameter: { k } });
-  assert.strictEqual(x.props.get('struktur'), '1.5', 'struktur tetap diperbarui');
+  assert.strictEqual(x.props.get('struktur'), x.ctx.VERSI + '.' + x.ctx.REV, 'struktur tetap diperbarui');
   assert.strictEqual(x.props.get('jadwal_err'), '1');
   assert.strictEqual(L.Log.d.filter(r => r[1] === 'Jadwal ringkasan gagal dipasang').length, 1);
   assert.ok(/berjalan saat Anda tidak ada/.test(L.Log.d.find(r => r[1] === 'Jadwal ringkasan gagal dipasang')[4]));

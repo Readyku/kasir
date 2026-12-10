@@ -101,6 +101,8 @@ details.keluar{margin:12px 0;border:1px solid var(--line);border-radius:12px;pad
 .warn.good{color:var(--ok)}
 /* Atur toko (aplikasi Owner) */
 .toasto{display:none}.toasto.on{display:block}
+.rkbaru{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#12263A;color:#fff;padding:8px 8px 8px 14px;border-radius:12px;z-index:70;display:flex;gap:10px;align-items:center;font-size:14px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:94vw}
+.rkbaru button{background:#F5A524;color:#12263A;border:0;border-radius:9px;padding:8px 12px;font-weight:800;font:inherit;cursor:pointer}
 details.ac{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px}
 details.ac>summary{list-style:none;cursor:pointer;padding:14px 44px 14px 14px;position:relative;min-height:56px;display:flex;align-items:center}
 details.ac>summary::-webkit-details-marker{display:none}

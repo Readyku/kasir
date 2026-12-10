@@ -70,7 +70,8 @@ var SET_ROWS = [
   ['Kasbon', 'Ya', 'Ya = kasir boleh mencatat penjualan kasbon (pelanggan bayar nanti)'],
   ['Notif kasbon', 'Ya', 'Kasbon baru dan pelunasan kasbon'],
   ['Notif ringkasan harian', 'Ya', 'Ringkasan hari ini dikirim ke HP owner setiap hari'],
-  ['Jam ringkasan harian', '21', 'Jam (0-23) ringkasan harian dikirim. Aktif setelah menu Readyku > Siapkan Kasir atau Izinkan & tes notifikasi']
+  ['Jam ringkasan harian', '21', 'Jam (0-23) ringkasan harian dikirim. Aktif setelah menu Readyku > Siapkan Kasir atau Izinkan & tes notifikasi'],
+  ['Pembaruan otomatis', 'Ya', 'Ya = perbaikan dari Readyku terpasang sendiri, tanpa pasang ulang. Tidak = jangan ambil pembaruan']
 ];
 var NOTIF_SET = { pesanan: 'Notif pesanan masuk', online: 'Notif pesanan online', stok: 'Notif stok menipis', batal: 'Notif pembatalan', selisih: 'Notif selisih laci', keamanan: 'Notif keamanan',
   kasbon: 'Notif kasbon', ringkasan: 'Notif ringkasan harian' };
@@ -98,6 +99,7 @@ function onOpen() {
     .addItem('Ekspor ke Profit Seller', 'eksporProfit')
     .addSeparator()
     .addItem('Cek lisensi', 'cekLisensi')
+    .addItem('Periksa pembaruan', 'periksaPembaruan')
     .addItem('Buat struktur sheet', 'buatStruktur')
     .addToUi();
 }
@@ -204,7 +206,7 @@ var CONTOH_MENU = [
 function perbarui_() {
   try {
     var p = props_();
-    if (p.getProperty('struktur') === VERSI) {
+    if (p.getProperty('struktur') === VERSI + '.' + REV) {
       // jadwal ringkasan gagal karena izin: coba lagi paling sering sejam sekali (siapa tahu owner sudah memberi izin)
       if (p.getProperty('jadwal_err')) { var c = CacheService.getScriptCache(); if (!c.get('jadwal_coba')) { c.put('jadwal_coba', '1', 3600); pasangJadwal_(); } }
       return;
@@ -212,10 +214,12 @@ function perbarui_() {
     var lock = LockService.getScriptLock();
     if (!lock.tryLock(25000)) return;
     try {
-      if (p.getProperty('struktur') !== VERSI) {
+      if (p.getProperty('struktur') !== VERSI + '.' + REV) {
+        var c = CacheService.getScriptCache();
+        if (c.get('migrasi_tunda')) return;
         buatStruktur(); CTX = {};
-        pasangJadwal_(); CacheService.getScriptCache().put('jadwal_coba', '1', 3600);
-        p.setProperty('struktur', VERSI);
+        pasangJadwal_(); c.put('jadwal_coba', '1', 3600);
+        if (migrasi_()) p.setProperty('struktur', VERSI + '.' + REV); else c.put('migrasi_tunda', '1', 600);
       }
     } finally { lock.releaseLock(); }
   } catch (x) { try { log_('Perbarui struktur gagal', 'Sistem', '', String(x)); } catch (y) {} }
@@ -608,6 +612,7 @@ function pasangJadwal_() {
 function izinErr_() { var p = props_(); return p.getProperty('push_err') || (p.getProperty('jadwal_err') ? 'jadwal' : ''); }
 function jadwalPerJam() {
   CTX = {}; NOTIF_Q = {};
+  try { cekPembaruan_(); } catch (x) {}
   var now = new Date(), hari = ymd_(now);
   if (Number(Utilities.formatDate(now, tz_(), 'H')) !== jamRingkas_() || props_().getProperty('ringkas_terakhir') === hari) return 'lewat';
   var lock = LockService.getScriptLock(); if (!lock.tryLock(30000)) return 'sibuk';
@@ -715,7 +720,7 @@ function config_() {
   var cfg = {
     toko: String(set['Nama toko'] || 'Toko'), mode: String(set['Mode']).toLowerCase().indexOf('karyawan') === 0 ? 'karyawan' : 'sendiri',
     wa: String(set['WA owner'] || '').replace(/\D/g, ''), menu: menu.map(function (m) { var x = JSON.parse(JSON.stringify(m)); delete x.s; return x; }), kasir: kasir,
-    onl: ya_('Pesan online') ? 1 : 0, vp: vapidPub_(), lic: lisensi_(), be: VERSI,
+    onl: ya_('Pesan online') ? 1 : 0, vp: vapidPub_(), lic: lisensi_(), be: VERSI, rev: REV,
     dmax: batasDiskon_(), kmax: batasKeluar_(), kasbon: ya_('Kasbon') ? 1 : 0
   };
   cfg.ver = hash_(JSON.stringify(cfg)).slice(0, 12);
@@ -943,6 +948,7 @@ function doGet(e) {
   CTX = {}; NOTIF_Q = {}; perbarui_();
   var p = (e && e.parameter) || {};
   try {
+    if (p.v) return out_({ ok: true, be: VERSI, rev: REV });
     if (p.p) return out_(publikGet_(p));
     if (p.o) return out_(ownerGet_(p));
     if (!p.k) return halamanTerbit_();
@@ -951,7 +957,10 @@ function doGet(e) {
     if (p.a === 'onl') return out_({ ok: true, d: daftarOnline_(false) });
     if (p.a === 'kasbon') return out_({ ok: true, d: kasbonTerbuka_() });
     return out_({ ok: true, cfg: config_() });
-  } finally { try { kirimPush_(); } catch (x) {} }
+  } finally {
+    try { kirimPush_(); } catch (x) {}
+    if (p.k || p.o) try { cekPembaruan_(); } catch (x) {}   // paling sering tiap 3 jam, hanya saat aplikasi dipakai
+  }
 }
 
 function doPost(e) {
@@ -1197,7 +1206,7 @@ function ownerCfg_(who) {
   var set = setMap_().v, nset = {};
   Object.keys(NOTIF_SET).forEach(function (k) { nset[k] = ya_(NOTIF_SET[k]); });
   return { toko: String(set['Nama toko'] || 'Toko'), r: who.r, n: who.n, vp: vapidPub_(), notif: nset, onl: ya_('Pesan online') ? 1 : 0,
-    linkPesan: String(set['Link Pesan Online'] || ''), lic: lisensi_(), be: VERSI, pushErr: izinErr_(),
+    linkPesan: String(set['Link Pesan Online'] || ''), lic: lisensi_(), be: VERSI, rev: REV, pushErr: izinErr_(),
     jamRingkas: jamRingkas_(), kasbon: ya_('Kasbon') ? 1 : 0, mode: String(set['Mode']).toLowerCase().indexOf('karyawan') === 0 ? 'karyawan' : 'sendiri' };
 }
 function ownerPost_(b) {
@@ -1228,6 +1237,7 @@ function ownerPost_(b) {
   }
   if (b.act === 'onl') return ubahOnline_(b, who.n, dev.name || 'Aplikasi Owner');
   if (b.act === 'lunas') return lunasKasbon_(b, who.n, dev.name || 'Aplikasi Owner');
+  if (b.act === 'pemb') { if (who.r !== 'owner') return { ok: false, err: 'hak' }; return { ok: true, pemb: cekPembaruan_(true) }; }
   if (/^(atur|pinowner|menu|menuhapus|kasir|kasirhapus|qris|contohhapus)$/.test(b.act)) return aturPost_(b, who, dev.name || 'Aplikasi Owner');
   return { ok: false, err: 'aksi' };
 }
@@ -1253,12 +1263,13 @@ var ATUR = {
   'Jam ringkasan harian': { t: 'angka', min: 0, max: 23 }, 'Kode lisensi': { t: 'teks', max: 3000, kosong: 1 },
   'Akun tunai (Buku Kas)': { t: 'teks', max: 40 }, 'Akun QRIS (Buku Kas)': { t: 'teks', max: 40 }, 'Akun transfer (Buku Kas)': { t: 'teks', max: 40 },
   'Kategori penjualan (Buku Kas)': { t: 'teks', max: 40 }, 'Kanal (Buku Kas)': { t: 'teks', max: 40 }, 'Kategori uang keluar (Buku Kas)': { t: 'teks', max: 40 },
-  'Nama toko (Profit Seller)': { t: 'teks', max: 40 }
+  'Nama toko (Profit Seller)': { t: 'teks', max: 40 }, 'Pembaruan otomatis': { t: 'pemb' }
 };
 var CONTOH_KASIR = [['Dina', '1111', 'Kasir'], ['Rudi', '2222', 'Kasir'], ['Sari', '5555', 'Manager']];
 function aturNilai_(nama, v) {
   var a = ATUR[nama]; if (!a) return { err: 'format' };
   if (a.t === 'ya') return { v: v === true || /^(ya|1|true)$/i.test(String(v)) ? 'Ya' : 'Tidak' };
+  if (a.t === 'pemb') return { v: v === true || /^(ya|1|true)$/i.test(String(v)) ? (/^uji$/i.test(String(setMap_().v[nama] || '').trim()) ? 'Uji' : 'Ya') : 'Tidak' };
   if (a.t === 'pilih') return a.o.indexOf(String(v)) < 0 ? { err: 'format' } : { v: String(v) };
   if (a.t === 'angka') { var n = Number(String(v).replace(/[^\d]/g, '')); return String(v).trim() === '' || isNaN(n) || n < a.min || n > a.max ? { err: 'angka' } : { v: n }; }
   if (a.t === 'wa') { var w = String(v || '').replace(/\D/g, '').replace(/^0/, '62'); return w && (w.length < 9 || w.length > 15) ? { err: 'wa' } : { v: w }; }
@@ -1295,6 +1306,7 @@ function aturData_(who) {
   if (owner) {
     d.set = vals; d.qris = foto_(set['Link gambar QRIS']);
     d.kasir = kasirMentah_().map(function (r) { return { n: String(r[0]).trim(), aktif: String(r[2]).toLowerCase() !== 'tidak', mgr: /manager|manajer/i.test(String(r[3])) }; });
+    d.pemb = statusPembaruan_();
     d.contoh = adaContoh_(); d.linkKasir = String(set['Link Kasir'] || ''); d.linkPesan = String(set['Link Pesan Online'] || '');
   }
   return d;
@@ -1848,3 +1860,150 @@ function dashboard_(from, to) {
     diperbarui: Utilities.formatDate(new Date(), tz_(), 'HH:mm:ss')
   };
 }
+
+/* ================= Pembaruan otomatis =================
+ * Perbaikan dari Readyku sampai ke Sheet pembeli tanpa pasang ulang dan tanpa Deploy ulang.
+ * Readyku menerbitkan kode baru di APP_URL + 'pembaruan/kasir.json' (nomor rilis, SHA-256, tanda tangan ECDSA P-256 dari
+ * Sheet Lisensi Readyku; kunci rahasianya tidak pernah keluar dari sana). Sheet pembeli memeriksa paling sering tiap 3 jam
+ * (saat aplikasi Kasir/Owner dipakai dan lewat pemicu jam-an), mengunduh, mencocokkan SHA-256 + tanda tangan, menguji
+ * kodenya bisa jalan, lalu menyimpannya di Script Properties. Baris paling bawah file ini menjalankan kode tersimpan yang
+ * lebih baru setiap kali skrip berjalan, sehingga fungsi di atas tergantikan tanpa Deploy ulang.
+ * Yang TIDAK bisa diperbarui otomatis: izin Google baru (appsscript.json). Rilis yang butuh izin baru perlu langkah owner.
+ * Bagian ini harus tetap paling bawah, dan perintah muatPembaruan_() harus tetap baris terakhir.
+ */
+var REV = 1;                                   // nomor rilis kode ini, naik setiap rilis
+var PEMB_URL = APP_URL + 'pembaruan/kasir.json';
+var PEMB_PUB = 'BFnvN8yoSukg7n1yAkTb6B3GESs19hOsfSpxmS9YYeDaSInT4OybdHsWDAtFVsThYQeDgUsuznHMQwjt0Qtqktk';   // kunci publik Readyku
+var PEMB_JEDA = 3 * 3600;                      // detik antar pemeriksaan otomatis
+var PEMB_POTONG = 8000;                        // panjang potongan di Script Properties (batas 9 KB per nilai)
+// Pekerjaan sekali jalan saat sebuah rilis pertama kali dipakai di Sheet pembeli (sheet/kolom/Setelan baru sudah otomatis
+// lewat buatStruktur). Contoh: MIGRASI[3] = function () { ... }; dijalankan berurutan, sekali, dengan kunci skrip.
+var MIGRASI = {};
+
+function revBawaan_() { return (typeof globalThis !== 'undefined' && globalThis.__rkMuat) || REV; }
+function modePemb_() {
+  var v = 'ya'; try { v = String(setMap_().v['Pembaruan otomatis'] || 'Ya').trim().toLowerCase(); } catch (x) {}
+  return v === 'tidak' ? 'mati' : v === 'uji' ? 'uji' : 'ya';
+}
+// Dijalankan di baris terakhir file: pakai kode tersimpan bila nomornya lebih baru dari kode bawaan.
+function muatPembaruan_() {
+  var g = globalThis;
+  if (g.__rkMuat) return;
+  g.__rkMuat = REV;
+  var p, rev, kode;
+  try {
+    p = PropertiesService.getScriptProperties();
+    rev = Number(p.getProperty('pb_rev')) || 0;
+    if (rev <= REV || p.getProperty('pb_buruk') === String(rev)) return;
+    kode = kodeTersimpan_(p, rev);
+  } catch (e) { return; }   // mis. pemicu sederhana tanpa izin: tetap pakai kode bawaan
+  if (!kode) return;
+  try { (0, eval)(kode); }
+  catch (e) {
+    try { p.setProperty('pb_buruk', String(rev)); p.setProperty('pb_err', 'Rilis ' + rev + ' gagal dijalankan: ' + String(e && e.message || e).slice(0, 150)); } catch (x) {}
+  }
+}
+function kodeTersimpan_(p, rev) {
+  var c = CacheService.getScriptCache(), z = null;
+  try { z = c.get('pb_kode_' + rev); } catch (x) {}
+  if (!z) {
+    var semua = p.getProperties(), n = Number(semua.pb_n) || 0, a = [];
+    for (var i = 0; i < n; i++) a.push(semua['pb_' + i] || '');
+    z = a.join('');
+    if (!z || hash_(z) !== semua.pb_zsha) return null;
+    try { c.put('pb_kode_' + rev, z, 21600); } catch (x) {}
+  }
+  return bukaKode_(z);
+}
+function bukaKode_(z) { return Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(z), 'application/x-gzip')).getDataAsString('UTF-8'); }
+function hapusPembaruan_(p) {
+  var n = Number(p.getProperty('pb_n')) || 0;
+  ['pb_rev', 'pb_n', 'pb_zsha', 'pb_sig', 'pb_catatan'].forEach(function (k) { p.deleteProperty(k); });
+  for (var i = 0; i < n + 2; i++) p.deleteProperty('pb_' + i);
+}
+function simpanPembaruan_(p, rev, kode, t) {
+  var z = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(kode, 'text/plain')).getBytes());
+  if (hash_(bukaKode_(z)) !== hash_(kode)) throw new Error('kode tidak bisa disimpan utuh');
+  var lama = Number(p.getProperty('pb_n')) || 0, n = Math.ceil(z.length / PEMB_POTONG), o = {};
+  p.deleteProperty('pb_rev');   // tanda "belum lengkap" selama menulis
+  for (var i = 0; i < n; i++) o['pb_' + i] = z.substr(i * PEMB_POTONG, PEMB_POTONG);
+  o.pb_n = String(n); o.pb_zsha = hash_(z); o.pb_sig = String(t.sig); o.pb_catatan = String(t.catatan || '').slice(0, 300);
+  p.setProperties(o);
+  for (var j = n; j < lama; j++) p.deleteProperty('pb_' + j);
+  try { CacheService.getScriptCache().put('pb_kode_' + rev, z, 21600); } catch (x) {}
+  p.setProperty('pb_rev', String(rev));
+}
+// Tanda tangan rilis dibuat di Sheet Lisensi Readyku atas pesan "RILIS-KASIR|<rev>|<sha256>" (ECDSA P-256, SHA-256).
+function verifRilis_(rev, sha, sig) { return verifEs256_('RILIS-KASIR|' + rev + '|' + sha, sig, PEMB_PUB); }
+function verifEs256_(msg, sigB64, pubB64) {
+  try {
+    var c = ec_(), pad = function (s) { s = String(s).replace(/=+$/, ''); while (s.length % 4) s += '='; return s; };
+    var sh = hexB_(Utilities.base64DecodeWebSafe(pad(sigB64))), qh = hexB_(Utilities.base64DecodeWebSafe(pad(pubB64)));
+    if (sh.length !== 128 || qh.length !== 130 || qh.slice(0, 2) !== '04') return false;
+    var r = BigInt('0x' + sh.slice(0, 64)), s = BigInt('0x' + sh.slice(64)), Q = [BigInt('0x' + qh.slice(2, 66)), BigInt('0x' + qh.slice(66))];
+    if (r <= c.Z || r >= c.n || s <= c.Z || s >= c.n) return false;
+    var z = BigInt('0x' + hash_(msg)), w = einv_(s, c.n);
+    var P = eadd_(emul_(emod_(z * w, c.n), c.G), emul_(emod_(r * w, c.n), Q));
+    return !!P && emod_(P[0], c.n) === r;
+  } catch (e) { return false; }
+}
+// Periksa & unduh rilis baru. paksa = abaikan jeda 3 jam dan setelan mati (dipanggil owner).
+function cekPembaruan_(paksa) {
+  var p = props_(), c = CacheService.getScriptCache();
+  if (!paksa && c.get('pb_cek')) return null;
+  c.put('pb_cek', '1', PEMB_JEDA);
+  var mode = modePemb_();
+  if (!paksa && mode === 'mati') return null;
+  p.setProperty('pb_cek_wkt', Utilities.formatDate(new Date(), tz_(), 'dd/MM/yyyy HH:mm'));
+  try {
+    var r = UrlFetchApp.fetch(PEMB_URL + '?t=' + Date.now(), { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) throw new Error('daftar rilis tidak terbaca (kode ' + r.getResponseCode() + ')');
+    var m = JSON.parse(r.getContentText('UTF-8')), st = m.stabil, t = mode === 'uji' && m.uji && st && Number(m.uji.rev) >= Number(st.rev) ? m.uji : st;
+    if (!t || !(Number(t.rev) > 0) || !/^kasir-\d+\.js$/.test(String(t.file))) throw new Error('daftar rilis tidak dikenali');
+    var rev = Number(t.rev), punya = Number(p.getProperty('pb_rev')) || 0;
+    p.setProperty('pb_terbaru', String(rev));
+    if (rev <= revBawaan_()) { if (punya) hapusPembaruan_(p); p.deleteProperty('pb_err'); return statusPembaruan_(); }
+    if (rev === punya) { if (p.getProperty('pb_buruk') !== String(rev)) p.deleteProperty('pb_err'); return statusPembaruan_(); }
+    if (p.getProperty('pb_buruk') === String(rev)) throw new Error('rilis ' + rev + ' gagal dijalankan di Sheet ini, menunggu perbaikan dari Readyku');
+    var f = UrlFetchApp.fetch(APP_URL + 'pembaruan/' + t.file + '?t=' + Date.now(), { muteHttpExceptions: true });
+    if (f.getResponseCode() !== 200) throw new Error('kode rilis ' + rev + ' tidak terbaca (kode ' + f.getResponseCode() + ')');
+    var kode = f.getContentText('UTF-8'), sha = hash_(kode);
+    if (sha !== String(t.sha)) throw new Error('isi kode rilis ' + rev + ' tidak cocok dengan daftar rilis');
+    if (!verifRilis_(rev, sha, t.sig)) throw new Error('tanda tangan rilis ' + rev + ' tidak sah, tidak dipasang');
+    var u = new Function(kode + '\n;return { rev: REV, ok: typeof doGet === "function" && typeof doPost === "function" && typeof jadwalPerJam === "function" && typeof muatPembaruan_ === "function" };')();
+    if (!u || u.rev !== rev || !u.ok) throw new Error('uji jalan rilis ' + rev + ' gagal');
+    simpanPembaruan_(p, rev, kode, t);
+    p.deleteProperty('pb_err');
+    log_('Pembaruan diunduh', 'Readyku', '', 'Rilis ' + rev + (t.catatan ? ': ' + String(t.catatan).slice(0, 200) : ''));
+  } catch (e) { p.setProperty('pb_err', String(e && e.message || e).slice(0, 200)); }
+  return statusPembaruan_();
+}
+function statusPembaruan_() {
+  var p = props_(), unduh = Number(p.getProperty('pb_rev')) || 0;
+  return { versi: VERSI, rev: REV, bawaan: revBawaan_(), unduh: unduh, terbaru: Number(p.getProperty('pb_terbaru')) || 0, cek: p.getProperty('pb_cek_wkt') || '',
+    err: p.getProperty('pb_err') || '', mode: modePemb_(), catatan: unduh ? p.getProperty('pb_catatan') || '' : '' };
+}
+function teksPembaruan_(s) {
+  var t = 'Kasir Readyku versi ' + s.versi + ', rilis ' + s.rev + '.';
+  if (s.unduh > s.rev) t += ' Rilis ' + s.unduh + ' sudah diunduh dan dipakai mulai sekarang, tanpa pasang ulang.' + (s.catatan ? ' Isi: ' + s.catatan : '');
+  else if (!s.err) t += ' Sudah versi terbaru.';
+  if (s.err) t += ' Kendala: ' + s.err + '.';
+  if (s.mode === 'mati') t += ' Pembaruan otomatis sedang dimatikan (Setelan "Pembaruan otomatis").';
+  return t;
+}
+function periksaPembaruan() { CTX = {}; return kabar_('Pembaruan Kasir Readyku', teksPembaruan_(cekPembaruan_(true))); }
+// Pekerjaan sekali jalan per rilis (lihat MIGRASI). Mengembalikan false bila ada yang gagal (dicoba lagi nanti).
+function migrasi_() {
+  var p = props_(), akhir = Number(p.getProperty('migrasi_rev'));
+  if (!akhir) { p.setProperty('migrasi_rev', String(REV)); return true; }   // pasang baru: struktur sudah terbaru
+  for (var r = akhir + 1; r <= REV; r++) {
+    if (typeof MIGRASI[r] === 'function') {
+      try { MIGRASI[r](); log_('Pembaruan rilis ' + r + ' dijalankan', 'Readyku', '', ''); }
+      catch (e) { log_('Pembaruan rilis ' + r + ' gagal', 'Readyku', '', String(e).slice(0, 200)); return false; }
+    }
+    p.setProperty('migrasi_rev', String(r));
+  }
+  return true;
+}
+
+muatPembaruan_();

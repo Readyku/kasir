@@ -8,6 +8,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Lisensi Readyku')
     .addItem('Buat lisensi baru', 'buatLisensi')
     .addItem('Periksa kode lisensi', 'periksaLisensi')
+    .addItem('Tanda tangani pembaruan Kasir', 'tandaTanganiPembaruan')
     .addSeparator()
     .addItem('Lihat kunci publik (untuk aplikasi)', 'lihatPublik')
     .addItem('Cadangkan kunci rahasia', 'cadangkanKunci')
@@ -124,4 +125,28 @@ function cadangkanKunci() {
   var ui = SpreadsheetApp.getUi();
   if (ui.alert('Kunci rahasia', 'Kunci ini bisa membuat lisensi. Simpan di tempat aman (mis. pengelola kata sandi) dan jangan dibagikan. Tampilkan sekarang?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
   ui.showModalDialog(HtmlService.createHtmlOutput('<textarea style="width:100%;height:100px" readonly>' + PropertiesService.getScriptProperties().getProperty('kunci_lisensi') + '</textarea>').setWidth(460).setHeight(180), 'Cadangan kunci rahasia');
+}
+
+/* ---- Pembaruan otomatis Kasir Readyku ----
+ * Setiap rilis kode Kasir (pembaruan/kasir-<rev>.js) harus ditandatangani di sini sebelum Sheet pembeli mau memasangnya.
+ * Isi kotak dengan baris dari Claude/alat rilis: "<nomor rilis>|<SHA-256 kode>". Pesan yang ditandatangani
+ * diawali "RILIS-KASIR|" sehingga tidak bisa dipakai sebagai kode lisensi. Kunci yang dipakai = kunci lisensi.
+ */
+var H_RILIS = ['Tanggal', 'Rilis', 'SHA-256 kode', 'Tanda tangan'];
+function sahkanRilis_(baris) {
+  var m = String(baris || '').trim().match(/^(\d{1,5})\|([0-9a-f]{64})$/);
+  if (!m) throw new Error('Isi belum sesuai format: nomor|sha256 (contoh 2|3fa9...)');
+  var sig = es256_('RILIS-KASIR|' + Number(m[1]) + '|' + m[2], kunci_().d);
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName('Rilis Kasir') || ss.insertSheet('Rilis Kasir');
+  if (sh.getLastRow() < 1) sh.getRange(1, 1, 1, H_RILIS.length).setValues([H_RILIS]).setFontWeight('bold');
+  sh.appendRow([new Date(), Number(m[1]), m[2], sig]);
+  return { rev: Number(m[1]), sha: m[2], sig: sig };
+}
+function tandaTanganiPembaruan() {
+  var ui = SpreadsheetApp.getUi(), r = ui.prompt('Tanda tangani pembaruan Kasir', 'Tempel baris rilis (nomor|sha256):', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  try {
+    var h = sahkanRilis_(r.getResponseText());
+    ui.showModalDialog(HtmlService.createHtmlOutput('<p style="font-family:sans-serif">Tanda tangan rilis ' + h.rev + ' (juga tercatat di sheet Rilis Kasir):</p><textarea id="sig" style="width:100%;height:70px" readonly>' + h.sig + '</textarea>').setWidth(460).setHeight(190), 'Rilis ' + h.rev + ' ditandatangani');
+  } catch (e) { ui.alert(e.message); }
 }

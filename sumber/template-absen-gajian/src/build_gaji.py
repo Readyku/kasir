@@ -619,7 +619,7 @@ def build(variant, out_path):
     ws.merge_cells("G5:V5")
     ws["G5"] = f'="◀ "&{lab("gj_now")}&" "&INDEX(PER_LABEL,CUR_P)'
     ws["G5"].font = F(9, True, TEAL); ws["G5"].alignment = LEFTC
-    ws["Z5"] = '=IF($C$5="",CUR_P,IFERROR(MATCH($C$5,PER_LABEL,0),CUR_P))'; name("SELP", f"{q(SGJ)}!$Z$5")
+    ws["Z5"] = '=IF($C$5="",CUR_P,IFERROR(MATCH($C$5,PER_LABEL,0),IFERROR(MATCH(VALUE(SUBSTITUTE(UPPER(LEFT($C$5,FIND(" ",$C$5&" ")-1)),"P","")),PER_P,0),CUR_P)))'; name("SELP", f"{q(SGJ)}!$Z$5")
     ws.merge_cells("B6:V6"); ws.row_dimensions[6].height = 22
     ws["B6"] = (f'=BIZ&"  ·  "&INDEX(PER_LABEL,SELP)&"  ·  "&{lab("gj_payday")}&" "&{DTXT("INDEX(PER_END,SELP)")}'
                 f'&IF(SUM(Z14:Z{13 + N_EMP})>0,"   ·   ⚠ "&SUM(Z14:Z{13 + N_EMP})&" "&{lab("gj_blank")},"")')
@@ -744,7 +744,7 @@ def build(variant, out_path):
         add_dv(ws, f"C{r}", rng_, *dvp)
         ws.row_dimensions[r].height = 24
     if sample: ws["C6"] = SD.EMPS[1][1]; ws["C5"] = P50LBL
-    ws["Z5"] = '=IF($C$5="",SELP,IFERROR(MATCH($C$5,PER_LABEL,0),SELP))'; ws["Z6"] = '=IF($C$6="",1,IFERROR(MATCH($C$6,EMP_NAMA,0),1))'
+    ws["Z5"] = '=IF($C$5="",SELP,IFERROR(MATCH($C$5,PER_LABEL,0),IFERROR(MATCH(VALUE(SUBSTITUTE(UPPER(LEFT($C$5,FIND(" ",$C$5&" ")-1)),"P","")),PER_P,0),SELP)))'; ws["Z6"] = '=IF($C$6="",1,IFERROR(MATCH($C$6,EMP_NAMA,0),1))'
     ws["Z7"] = f"=(Z5-1)*{N_EMP}+Z6"
     name("SLP", f"{q(SSL)}!$Z$5"); name("SLE", f"{q(SSL)}!$Z$6"); name("SLI", f"{q(SSL)}!$Z$7")
     for c_ in ("Z",): ws.column_dimensions[c_].hidden = True

@@ -1871,7 +1871,7 @@ function dashboard_(from, to) {
  * Yang TIDAK bisa diperbarui otomatis: izin Google baru (appsscript.json). Rilis yang butuh izin baru perlu langkah owner.
  * Bagian ini harus tetap paling bawah, dan perintah muatPembaruan_() harus tetap baris terakhir.
  */
-var REV = 1;                                   // nomor rilis kode ini, naik setiap rilis
+var REV = 2;                                   // nomor rilis kode ini, naik setiap rilis
 var PEMB_URL = APP_URL + 'pembaruan/kasir.json';
 var PEMB_PUB = 'BFnvN8yoSukg7n1yAkTb6B3GESs19hOsfSpxmS9YYeDaSInT4OybdHsWDAtFVsThYQeDgUsuznHMQwjt0Qtqktk';   // kunci publik Readyku
 var PEMB_JEDA = 3 * 3600;                      // detik antar pemeriksaan otomatis

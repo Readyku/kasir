@@ -12,7 +12,7 @@ Pembeli tidak perlu pasang ulang. Ada dua bagian yang diperbarui:
 3. `node alat/rilis.js siapkan`. Perintah ini menyalin Code.gs ke `deploy/pembaruan/kasir-N.js` dan mencetak baris `N|sha256`.
 4. Buka Sheet **"Lisensi Readyku (khusus owner Readyku)"** (akun readyku.id), pilih menu **Lisensi Readyku > Tanda tangani pembaruan Kasir**, tempel baris tadi, lalu salin tanda tangannya. Tanda tangan juga tercatat di sheet "Rilis Kasir". Kunci rahasia tidak pernah keluar dari Sheet itu.
 5. `node alat/rilis.js terbit <tanda-tangan> uji "<catatan singkat untuk owner toko>"`. Alat ini menolak tanda tangan yang tidak sah. Commit dan push `deploy` (main).
-6. Toko pilot memakai Setelan `Pembaruan otomatis = Uji`, jadi pilot mendapat rilis lebih dulu. Cek `URL_WEB_APP?v=1`. Hasilnya harus `{"rev":N}` setelah menekan Periksa pembaruan atau setelah paling lama 3 jam.
+6. Toko yang Setelan `Pembaruan otomatis`-nya diisi `Uji` (misalnya toko pilot) mendapat rilis saluran uji lebih dulu. Pilot saat ini masih `Ya`: ubah selnya di sheet Setelan pilot kalau mau dipakai sebagai toko uji. Cek `URL_WEB_APP?v=1`. Hasilnya harus `{"rev":N}` setelah menekan Periksa pembaruan atau setelah paling lama 3 jam.
 7. Kalau aman: `node alat/rilis.js terbit <tanda-tangan yang sama> stabil "<catatan>"`, lalu push. Semua pembeli mendapat rilis itu dalam beberapa jam.
 8. Sesekali perbarui juga kode di Sheet master, lalu jalankan `siapkanMasterReadyku`, supaya pembeli baru mulai dari rilis terbaru. Ini tidak wajib karena Sheet baru akan memperbarui diri sendiri.
 

@@ -552,6 +552,7 @@ async function login() {
 async function renderDev() {
   const rows = [['Toko', S.cfg.toko], ['Perangkat', S.dev.name + ' (' + S.dev.code + ')'], ['Mode', S.cfg.mode === 'karyawan' ? 'Karyawan' : 'Sendiri'],
     ['Menunggu dikirim', S.demo ? '-' : S.q.length], ['Terakhir tersambung', S.lastOk ? new Date(S.lastOk).toLocaleString('id-ID') : 'Belum pernah'], ['Menu', menu().length + ' item']];
+  if (S.cfg.rev) rows.push(['Versi', (S.cfg.be || '') + ' · rilis ' + S.cfg.rev]);
   $('devInfo').innerHTML = rows.map(([a, b]) => `<div class="kv"><span>${a}</span><b>${esc(b)}</b></div>`).join('') + (S.lastErr ? `<p class="warn">${esc(S.lastErr)}</p>` : '');
   $('syncNow').hidden = S.demo;
   $('installBtn').hidden = !installEv;
@@ -701,7 +702,7 @@ if (S.shift && S.shift.kasir && !S.shift.sesi && S.cfg && S.cfg.mode === 'karyaw
 }
 window.addEventListener('hashchange', () => { if (handleHash()) { view = 'kasir'; route(); } });
 function alertLater() { setTimeout(() => { const w = $('nWarn'); if (w) w.textContent = 'Perangkat ini sebelumnya tersambung ke toko lain. Pesanan lama yang belum terkirim tidak dipindahkan.'; }, 0); }
-RK.sw();
+RK.sw(() => !cart.length && !busy && !document.querySelector('dialog[open]') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)));
 // Minta browser tidak menghapus data kasir saat memori HP penuh.
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 if (S.demo) lic = { ok: true };

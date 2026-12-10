@@ -294,6 +294,12 @@ function renderAtur() {
   html += sec('lanjut', 'Lanjutan: ekspor ke template Excel Readyku', 'nama akun Buku Kas, Profit Seller',
     ['Akun tunai (Buku Kas)', 'Akun QRIS (Buku Kas)', 'Akun transfer (Buku Kas)', 'Kategori penjualan (Buku Kas)', 'Kanal (Buku Kas)', 'Kategori uang keluar (Buku Kas)', 'Nama toko (Profit Seller)'].map(k => fld(k, k)).join('') +
     '<small class="note">Samakan dengan nama di template Excel Anda. Ekspor dijalankan dari menu Readyku di Google Sheet.</small>' + simpan('lanjut'));
+  const pb = A.pemb || {}, pbOn = String(S['Pembaruan otomatis'] || 'Ya') !== 'Tidak', pbRev = Math.max(pb.rev || 0, pb.unduh || 0);
+  if (A.pemb) html += sec('pemb', 'Versi & pembaruan', 'versi ' + esc(pb.versi || '') + ' · rilis ' + pbRev + (pbOn ? ' · otomatis' : ' · otomatis mati'),
+    `<p class="note">${pb.unduh > pb.rev ? 'Rilis ' + pb.unduh + ' sudah diunduh dan dipakai.' + (pb.catatan ? ' Isi: ' + esc(pb.catatan) : '') : pb.err ? '' : 'Sudah versi terbaru.'} Perbaikan dari Readyku dipasang sendiri ke Google Sheet toko Anda: tidak perlu pasang ulang, Deploy, atau membuka Apps Script.</p>` +
+    (pb.err ? `<p class="warn">Kendala: ${esc(pb.err)}</p>` : '') + (pb.cek ? `<small class="note">Terakhir diperiksa ${esc(pb.cek)}</small>` : '') +
+    `<div class="toggle"><span>Pembaruan otomatis<br><small class="note">Disarankan tetap Ya. Kalau Tidak, perbaikan hanya terpasang saat Anda menekan Periksa pembaruan.</small></span><button data-tog="Pembaruan otomatis" aria-pressed="${pbOn}">${pbOn ? 'Ya' : 'Tidak'}</button></div>` +
+    simpan('pemb') + '<button class="wide" id="pbCek" style="margin-top:8px">Periksa pembaruan sekarang</button><p class="warn" data-msg="pbcek"></p>');
   html += '<div class="card bantu"><b>Butuh bantuan?</b><p class="note">Panduan bergambar dan video: pasang, atur menu, pasang kasir, pesan online, lisensi.</p>' +
     '<a class="btnlike" href="panduan.html" target="_blank" rel="noopener">Buka panduan lengkap</a> <a class="btnlike" href="mailto:readyku.id@gmail.com?subject=' + encodeURIComponent('Bantuan Kasir Readyku') + '">Email Readyku</a></div>';
   $('aturBody').innerHTML = html;
@@ -466,6 +472,14 @@ function aturClick(b, d) {
   if (id === 'salinKasir') { navigator.clipboard && navigator.clipboard.writeText(window.__linkKasir).then(() => { b.textContent = 'Tersalin'; }, () => { b.textContent = 'Gagal menyalin'; }); return true; }
   if (id === 'poGo') { gantiPinOwner(); return true; }
   if (id === 'qrisHapus') { unggahQris(null); return true; }
+  if (id === 'pbCek') {
+    b.disabled = true; b.textContent = 'Memeriksa…';
+    post({ act: 'pemb' }).then(j => {
+      A.pemb = j.pemb; openSec.add('pemb'); renderAtur();
+      const m = document.querySelector('[data-msg="pbcek"]'); if (m && !j.pemb.err) { m.className = 'warn good'; m.textContent = j.pemb.unduh > j.pemb.rev ? 'Rilis ' + j.pemb.unduh + ' terpasang. Tidak perlu melakukan apa pun.' : 'Sudah versi terbaru.'; }
+    }).catch(e => { if (!gagal(e)) { b.disabled = false; b.textContent = 'Periksa pembaruan sekarang'; document.querySelector('[data-msg="pbcek"]').textContent = salah(e); } });
+    return true;
+  }
   if (id === 'contohHapus') {
     if (!contohArm) { contohArm = true; b.textContent = 'Ketuk sekali lagi untuk menghapus'; return true; }
     b.disabled = true; post({ act: 'contohhapus' }).then(j => { A = j.d; contohArm = false; renderAtur(); toastO('Data contoh dihapus.'); }).catch(e => { if (!gagal(e)) { b.disabled = false; document.querySelector('[data-msg="contoh"]').textContent = salah(e); } });
@@ -560,7 +574,7 @@ function handleHash() {
 }
 handleHash();
 window.addEventListener('hashchange', () => { handleHash(); route(); });
-RK.sw();
+RK.sw(() => !document.querySelector('dialog[open]') && !$('edOv').classList.contains('on') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)));
 route();
 if (O.t) { refreshCfg(); }
 setInterval(() => { if (O.t && (view === 'pantau' || view === 'kasir')) loadDash(); if (O.t && view === 'online' && !document.hidden) loadOnl(); }, 20000);

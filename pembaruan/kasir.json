@@ -1,0 +1,12 @@
+{
+ "produk": "Kasir Readyku",
+ "stabil": {
+  "rev": 2,
+  "versi": "1.5",
+  "file": "kasir-2.js",
+  "sha": "86535164fa03456d281a4f3c08c9e88f89e08a283f7b9fdf15d443d8e0117936",
+  "sig": "29h7qiqA5prumlfyv5ITIT3gV_H_P2greAQ1szrLZ-rIPwAQ70ha-dFc1c35d4d49uwg-V-2NJOO94VUlqL5vg",
+  "catatan": "Pembaruan otomatis: perbaikan dari Readyku kini terpasang sendiri tanpa pasang ulang. Kartu Versi & pembaruan di tab Atur.",
+  "tanggal": "2026-12-10"
+ }
+}

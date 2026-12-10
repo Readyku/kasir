@@ -84,6 +84,21 @@ async function pushConn(kind, data) {
 const pushErr = e => ({ 'ios-pasang': 'Di iPhone, pasang dulu aplikasi ke Layar Utama (Bagikan > Tambah ke Layar Utama), buka dari ikon, lalu nyalakan notifikasi.',
   'tidak-didukung': 'Browser ini belum mendukung notifikasi. Pakai Chrome di Android atau Safari iOS 16.4+ dari Layar Utama.',
   'ditolak': 'Izin notifikasi ditolak. Buka pengaturan situs di browser, izinkan Notifikasi, lalu coba lagi.' }[e] || 'Gagal menyalakan notifikasi.');
-const sw = () => { if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {}); };
+// Versi baru aplikasi dari Readyku: service worker baru langsung aktif, lalu halaman dimuat ulang saat aman
+// (aman() = tidak sedang mengisi pesanan/form). Kalau belum aman, muncul bilah kecil "Versi baru siap".
+const sw = aman => {
+  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+  navigator.serviceWorker.register('sw.js').then(reg => { setInterval(() => { reg.update().catch(() => {}); }, 30 * 60 * 1000); }).catch(() => {});
+  let punya = !!navigator.serviceWorker.controller, baru = false;
+  const siap = () => !aman || aman(), coba = () => { if (baru && document.visibilityState === 'visible' && siap()) location.reload(); };
+  const bilah = () => {
+    if (document.getElementById('rkBaru')) return;
+    const el = document.createElement('div'); el.id = 'rkBaru'; el.className = 'rkbaru'; el.setAttribute('role', 'status');
+    el.innerHTML = '<span>Versi baru aplikasi siap.</span><button type="button">Muat ulang</button>';
+    el.querySelector('button').onclick = () => location.reload(); document.body.appendChild(el);
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!punya) { punya = true; return; } baru = true; coba(); bilah(); });
+  document.addEventListener('visibilitychange', coba); setInterval(coba, 60000);
+};
 return { rp, esc, num, pad, ymd, today, hhmm, tglID, readLink, get, post, sha, devCode, checkLic, pushOk, isIOS, standalone, subscribe, currentSub, pushConn, pushErr, sw };
 })();

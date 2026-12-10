@@ -144,8 +144,8 @@ K = {
     "sl_wa_hint": ("Blok sel I11:I24, salin (Ctrl+C), lalu tempel di chat WhatsApp karyawan.", "Select cells I11:I24, copy (Ctrl+C), then paste into the staff's WhatsApp chat."),
     "wa_tb": ("Tunjangan + bonus", "Allowance + bonus"), "wa_pot": ("Potongan", "Deductions"), "wa_thx2": ("Terima kasih atas kerja kerasnya.", "Thank you for your hard work."),
     "sl_nowa": ("No. WA karyawan belum diisi", "Staff WhatsApp number missing"), "sl_wa_btn": ("Kirim ringkasan lewat WA", "Send summary via WA"),
-    "sl_wa_note": ("Tombol hijau membuka WhatsApp dengan ringkasan gaji. Di Excel Mac, tombol hanya membuka chat; salin teks di atas.",
-                   "The green button opens WhatsApp with a pay summary. In Excel for Mac it only opens the chat; copy the text above."),
+    "sl_wa_note": ("Tombol hijau membuka WhatsApp dengan ringkasan gaji. Untuk rincian lengkap, salin teks di atas.",
+                   "The green button opens WhatsApp with a pay summary. For full details, copy the text above."),
     # ---------- tanda terima ----------
     "tt_title": ("Tanda Terima Gaji", "Pay Receipt List"),
     "tt_desc": ("Daftar siap cetak untuk ditandatangani saat gaji diserahkan. Periode mengikuti pilihan di sheet Gajian.", "Print-ready list to sign when pay is handed over. Period follows the Payday sheet."),

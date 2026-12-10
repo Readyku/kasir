@@ -48,6 +48,13 @@ def MON(x): return f'VLOOKUP("m"&MONTH({x}),KAMUS,LANG_COL,FALSE)'
 def DTXT(x): return f'DAY({x})&" "&{MON(x)}&" "&YEAR({x})'
 def RP(x): return f'CUR&FIXED({x},0)'
 
+
+def ENC(x):
+    """URL-encode tanpa ENCODEURL (tidak ada di Excel Mac & Excel untuk web): SUBSTITUTE berantai untuk karakter yang muncul di pesan."""
+    for a, b in [(" · ", " "), ("–", "-"), ("%", "%25"), ("&", "%26"), ("#", "%23"), ("+", "%2B"), ("?", "%3F"), (" ", "%20"), ("·", "%C2%B7"), ("–", "%E2%80%93"), ("—", "%E2%80%94"), ('""', "%22")]:
+        x = f'SUBSTITUTE({x},"{a}","{b}")'
+    return f'SUBSTITUTE({x},CHAR(10),"%0A")'
+
 def fill(c): return PatternFill("solid", start_color=c, end_color=c)
 thin = Side(style="thin", color=LINE)
 BOX = Border(left=thin, right=thin, top=thin, bottom=thin)
@@ -670,7 +677,7 @@ def build(variant, out_path):
         msg = (f'{lab("wa_hi")}&" "&INDEX(EMP_NAMA,{k})&", "&{lab("wa_gaji")}&" "&INDEX(PER_LABEL,SELP)&": "&{RP(f"$R{r}")}'
                f'&IF(N($T{r})>0,". "&{lab("wa_sisa")}&" "&{RP(f"$T{r}")},"")&". "&{lab("wa_thx")}&" - "&BIZ')
         wa = f"INDEX(EMP_WA62,{k})"
-        ws[f"U{r}"] = (f'=IF(OR({sh},{wa}=""),"",IFERROR(HYPERLINK("https://wa.me/"&{wa}&"?text="&_xlfn.ENCODEURL({msg}),{lab("c_wa_btn")}),'
+        ws[f"U{r}"] = (f'=IF(OR({sh},{wa}=""),"",IFERROR(HYPERLINK("https://wa.me/"&{wa}&"?text="&{ENC(msg)},{lab("c_wa_btn")}),'
                        f'HYPERLINK("https://wa.me/"&{wa},{lab("c_wa_btn")})))')
         ws[f"U{r}"].font = F(9, True, GRN)
         ws[f"V{r}"] = (f'=IF({sh},"",' + chk([
@@ -841,7 +848,7 @@ def build(variant, out_path):
            f'&IF({V("sisa")}>0,". "&{lab("wa_sisa")}&" "&{RP(V("sisa"))},"")&". "&{lab("wa_thx")}&" - "&BIZ')
     wa = "INDEX(EMP_WA62,SLE)"
     ws.merge_cells("I26:K27")
-    ws["I26"] = (f'=IF({wa}="",{lab("sl_nowa")},IFERROR(HYPERLINK("https://wa.me/"&{wa}&"?text="&_xlfn.ENCODEURL({msg}),"➜ "&{lab("sl_wa_btn")}),'
+    ws["I26"] = (f'=IF({wa}="",{lab("sl_nowa")},IFERROR(HYPERLINK("https://wa.me/"&{wa}&"?text="&{ENC(msg)},"➜ "&{lab("sl_wa_btn")}),'
                  f'HYPERLINK("https://wa.me/"&{wa},"➜ "&{lab("sl_wa_btn")})))')
     ws["I26"].font = F(12, True, "FFFFFF"); ws["I26"].fill = fill("25A244"); ws["I26"].alignment = CENTER
     ws.merge_cells("I28:K30"); ws["I28"] = L("sl_wa_note"); ws["I28"].font = F(8, False, MUTED, True); ws["I28"].alignment = TOPW

@@ -37,9 +37,8 @@ def BADGE(label, value, at, top, frm=None):
 
 CTA = 'Cek link di bio'
 SLOGAN = 'Gajian beres, karyawan tenang'
-WA_DINA = ('<div style="font-weight:800;color:#0E7C6E;font-size:28px;margin-bottom:10px">WhatsApp · Dina Marlina</div>'
-           '<b>SLIP GAJI - Warung Makan Bu Sri</b>\nPeriode: P50 · 13 Des – 19 Des 2026\nUpah pokok: Rp660.000\nUang makan: Rp90.000\nLembur: Rp60.000\n'
-           'Potongan: Rp10.000\nCicilan kasbon: Rp100.000\n<b>DIBAYAR: Rp700.000</b>\nSisa kasbon: Rp200.000')
+WA_DINA = ('<div style="font-weight:800;color:#0E7C6E;font-size:30px;margin-bottom:12px">WhatsApp · Dina Marlina</div>'
+           'Halo Dina Marlina, gaji periode P50 13 Des - 19 Des 2026: <b>Rp700.000</b>. Sisa kasbon Rp200.000. Terima kasih - Warung Makan Bu Sri')
 
 # Koordinat sumber (piksel tangkapan layar 300 dpi), diukur dari crop
 GJ_ROWS = {'Sari': (258, 339), 'Dina': (339, 421), 'Rudi': (421, 502), 'Tini': (502, 583), 'Agus': (583, 664), 'Wawan': (664, 745), 'Darto': (745, 826), 'Yuni': (826, 907)}
@@ -109,7 +108,7 @@ videos['promo'] = dict(
         dict(t=[30.0, 35.0], cap='Uang amplop<br><b>pecahannya pas</b>', win=win('gj_cash', 0, 0, 1176, 785, dw=960, top=430, hl=[H(31.3, 52, 158, 1168, 220)]),
              badge=BADGE('TOTAL TUNAI', 2779000, 32.0, 1150, 0)),
         dict(t=[35.0, 41.2], cap='Slip gaji<br><b>kirim lewat WA</b>', win=dict(win('slip_wa', 0, 220, 1309, 1119, dw=820, top=420, taps=[[36.6, 650, 1268]]), end=37.6),
-             wa=dict(text=WA_DINA, at=37.4, css='left:140px;width:800px;top:430px')),
+             wa=dict(text=WA_DINA, at=37.4, css='left:140px;width:800px;top:520px;font-size:40px'), chips=[['Ringkasan gaji langsung terisi', 38.3, 930]]),
         dict(t=[41.2, 46.2], cap='THR Lebaran<br><b>sudah dihitung</b>', win=grid([(*THR['Nama'], 'thr'), (*THR['Masa'], 'thr'), (THR['Porsi'][0], THR['THR'][1], 'thr')], THR_RS, top=420,
              hl=[Hs(42.6, *THR['THR'][:1], 500, THR['THR'][1], 1225)]),
              badge=BADGE('TOTAL THR LEBARAN', 20649000, 43.2, 1110, 0)),
@@ -153,7 +152,7 @@ videos['s04'] = short(
     [dict(t=[3.8, 11.0], cap='Slip gaji<br><b>rinci per orang</b>', win=grid([(0, 1150, 'slip'), (1690, 2024, 'slip')], [(330, 560), (819, 1960)], top=400,
           hl=[rowhl(6.6, SL_ROW['telat']), rowhl(7.3, SL_ROW['cicilan']), rowhl(8.0, SL_ROW['bayar'], t=True)])),
      dict(t=[11.0, 18.4], cap='Klik, <b>kirim WA</b>', win=dict(win('slip_wa', 0, 220, 1309, 1119, dw=820, top=420, taps=[[12.9, 650, 1268]]), end=13.9),
-          wa=dict(text=WA_DINA, at=13.7, css='left:140px;width:800px;top:430px'))],
+          wa=dict(text=WA_DINA, at=13.7, css='left:140px;width:800px;top:520px;font-size:40px'), chips=[['Ringkasan gaji langsung terisi', 14.6, 930]])],
     dict(t=[18.4, 22.0], judul='Rincian jelas,<br><b>tidak ada salah paham</b>', chips=['Pendapatan &amp; potongan', 'Sisa kasbon ikut tampil', 'Slip siap cetak']), 22.0)
 
 videos['s05'] = short(

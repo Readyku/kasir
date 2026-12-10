@@ -125,7 +125,7 @@ T = {
 {IMG}
 <ul><li><b>Kartu atas:</b> total dibayar, berapa yang tunai (amplop) dan transfer/e-wallet, kasbon yang dipotong, dan sisa kasbon.</li>
 <li><b>Siapkan uang tunai:</b> tabel pecahan menghitung berapa lembar Rp100.000, Rp50.000, dan seterusnya yang perlu diambil dari bank agar setiap amplop pas.</li>
-<li><b>Kirim WA:</b> klik untuk membuka WhatsApp karyawan dengan ringkasan gajinya (di Excel Mac tombol hanya membuka chat).</li>
+<li><b>Kirim WA:</b> klik untuk membuka WhatsApp karyawan dengan ringkasan gajinya.</li>
 <li><b>Cek:</b> ⚠ bila ada hari absen kosong, potongan lebih besar dari gaji, upah belum diisi, atau kasbon hanya terpotong sebagian.</li></ul>"""),
      ("Slip gaji & tanda terima", """
 <div class="two"><div>{IMG}</div><div>
@@ -152,7 +152,7 @@ T = {
 <h3>Ganti tahun?</h3><p>Satu file mencatat 371 hari dari tanggal mulai. Tahun berikutnya pakai file Kosong baru: salin daftar karyawan, lalu catat sisa kasbon sebagai baris Kasbon (keterangan "saldo kasbon tahun lalu").</p>
 <h3>Salah isi absen atau kasbon?</h3><p>Perbaiki saja selnya. Semua gaji, kasbon, dan rekap ikut terhitung ulang.</p>
 <h3>Gaji karyawan Tetap terpotong karena libur?</h3><p>Pastikan hari libur memakai kode yang <b>Hari kerja = Tidak</b> (bawaan: L).</p>
-<h3>Tombol Kirim WA tidak membawa teks?</h3><p>Di Excel untuk Mac tombol hanya membuka chat. Salin teks dari sheet Slip.</p>
+<h3>Tombol Kirim WA hanya membuka chat?</h3><p>Biasanya karena nama usaha atau nama karyawan sangat panjang (link WhatsApp di Excel dibatasi 255 karakter). Salin teks dari sheet Slip.</p>
 <h3>PPh 21 dan BPJS?</h3><p>Template ini untuk usaha kecil yang membayar harian, mingguan, atau borongan. Untuk perusahaan yang memotong PPh 21 dan BPJS, pakai template <b>Payroll & Slip Gaji</b> Readyku.</p>
 <h3>Lisensi</h3><p>Lisensi untuk 1 usaha. Boleh dipakai dan diubah untuk usaha sendiri; tidak boleh dijual ulang, dibagikan, atau diunggah ulang. Pertanyaan: <b>readyku.id@gmail.com</b> · Instagram <b>@readyku.id</b> · template lain di <b>readykuid.lynk.id</b>.</p>"""),
     ],
@@ -235,7 +235,7 @@ T = {
 {IMG}
 <ul><li><b>Top cards:</b> total pay out, cash (envelopes) vs transfer/e-wallet, advances deducted and balance left.</li>
 <li><b>Cash to prepare:</b> how many Rp100,000, Rp50,000… notes to withdraw so every envelope is exact.</li>
-<li><b>Send WA:</b> opens the person's WhatsApp with a pay summary (Excel for Mac only opens the chat).</li>
+<li><b>Send WA:</b> opens the person's WhatsApp with a pay summary.</li>
 <li><b>Check:</b> ⚠ for empty attendance days, deductions larger than pay, missing rates, or advances only partly deducted.</li></ul>"""),
      ("Payslip & receipt list", """
 <div class="two"><div>{IMG}</div><div>

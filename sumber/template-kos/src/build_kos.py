@@ -1262,7 +1262,7 @@ def build(variant, out_path):
             for rr in range(14 + 12, 14 + N_MON): wsKP.row_dimensions[rr].hidden = True
     if os.environ.get("RENDER"):
         areas = {wsH: "A1:M41", wsD: "A1:Q44", wsB: f"A1:Q{B1 + 4}", wsK: "A1:I45", wsKP: f"A1:L{14 + N_MON + 3}", wsR: f"A1:O{U1 + 3}",
-                 wsN: f"A1:V{E1 + 4}", wsM: f"A1:{CL(6 + N_MON)}{U1 + 3}", wsP: "A1:K30", wsT: "A1:I20", wsE: "A1:I30", wsL: f"A1:O{LP_RK0 + N_UNIT - 1}", wsS: "A1:N34"}
+                 wsN: f"A1:V{E1 + 4}", wsM: f"A1:Q{U1 + 3}", wsP: "A1:K30", wsT: "A1:I20", wsE: "A1:I30", wsL: f"A1:O{LP_RK0 + N_UNIT - 1}", wsS: "A1:N34"}
         for w, a in areas.items():
             w.print_area = a; w.print_title_rows = None; w.page_setup.fitToHeight = 1
             w.oddFooter.center.text = ""

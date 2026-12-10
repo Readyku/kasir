@@ -1202,11 +1202,35 @@ def build(variant, out_path):
             w.page_margins.top = w.page_margins.bottom = 0.2; w.page_margins.left = w.page_margins.right = 0.2
             w.page_setup.orientation = "landscape"
         if sample:
+            ne = len(SD.EMPS)
+            for rr in range(T0 + ne, T1 + 1): wsG.row_dimensions[rr].hidden = True
+            wsG.print_area = f"A1:V{rc + 11}"
+            for rr in range(9 + ne, 9 + N_EMP): wsT.row_dimensions[rr].hidden = True
+            wsT.print_area = f"A1:I{rt2 + 5}"
+            for rr in range(10 + ne, 10 + N_EMP): wsTh.row_dimensions[rr].hidden = True
+            wsTh.print_area = f"A1:L{rt3}"
             for w in (wsA, wsL):
                 w.row_dimensions.group(A0, A0 + (SD.REF - SD.D0).days - 13, hidden=True)
                 w.print_area = f"A1:{CL(G1COL + 2)}{A0 + (SD.REF - SD.D0).days + 2}"
     wb.active = 0
     for w in wb.worksheets: w.sheet_view.tabSelected = (w is wsH)
+    if os.environ.get("CROPS"):
+        import json
+        cm = json.loads(os.environ["CROPS"])
+        first = None
+        for w in wb.worksheets:
+            if w.title in cm:
+                w.print_area = cm[w.title]; w.print_title_rows = None
+                w.page_setup.fitToHeight = 1; w.page_setup.fitToWidth = 1
+                w.oddFooter.center.text = ""; w.print_options.horizontalCentered = False
+                w.page_margins.top = w.page_margins.bottom = w.page_margins.left = w.page_margins.right = 0.1
+                w.page_setup.orientation = "portrait" if w in (wsSl,) else "landscape"
+                first = first or w
+            else:
+                w.sheet_state = "hidden"
+                w.print_area = None
+        wb.active = wb.worksheets.index(first)
+        for w in wb.worksheets: w.sheet_view.tabSelected = (w is first)
     from openpyxl.workbook.properties import CalcProperties
     wb.calculation = CalcProperties(fullCalcOnLoad=True)
     wb.properties.creator = "Readyku (readyku.id)"

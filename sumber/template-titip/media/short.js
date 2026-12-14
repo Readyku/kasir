@@ -8,7 +8,7 @@
     K(el('light'), [[a, { o: 0 }], [a + 0.6, { o: 1 }], [b - 0.3, {}], [b, { o: 0 }]]);
     const lg = el('', LOGO, 'left:430px;top:330px'); K(lg, [[a + 0.1, { o: 0, s: 0.3, r: -20 }], [a + 0.6, { o: 1, s: 1, r: 0 }, 'back'], [b - 0.3, {}], [b, { o: 0, s: 0.8 }]]); sfx(a + 0.15, 'pop');
     words(el('c h1', C.intro.nama, 'top:610px'), a + 0.5, b, 0.14, false);
-    show(el('c h3', C.intro.sub, 'top:850px;color:#d4eaf2'), a + 1.0, b);
+    show(el('c h3', C.intro.sub, 'top:850px;color:#f3dcc6'), a + 1.0, b);
     C.intro.chips.forEach((t, i) => chipAt(t, a + 1.6 + i * 0.5, b, 990 + i * 120));
   }
   (C.scenes || []).forEach(sc => {

@@ -29,7 +29,7 @@ def WRt(src, c0, c1, r0, r1, dw=1100, hl=None, taps=None, pan=None, a=0):
     return fit(shift(M.WR(src, c0, c1, r0, r1, dw=dw, hl=hl or [], taps=taps, pan=pan), a))
 
 C, ry, HC, HR, H, cx = M.C, M.ry, M.HC, M.HR, M.H, M.cx
-BL, BLR, TN, MT = M.BL, M.BLR, M.TN, M.MT
+V = M.V
 steps = []
 T = 5.5
 
@@ -46,63 +46,57 @@ def step(judul, poin, panels, dur=13.0):
 
 def build():
     a = T
-    step('Pilih file yang tepat', ['<b>Contoh</b>: data latihan Kos Putri Melati', '<b>Kosong</b>: file kerja untuk kosmu', 'Excel 2016 ke atas: klik dua kali file',
+    step('Pilih file yang tepat', ['<b>Contoh</b>: data latihan Dapur Mbak Lia', '<b>Kosong</b>: file kerja untuk usahamu', 'Excel 2016 ke atas: klik dua kali file',
                                    'Google Sheets: unggah ke Drive, Buka dengan Google Spreadsheet'],
-         [dict(t=[0.4, 7.0], cards=[dict(judul='Readyku_Kelola-Kos-Kontrakan_Contoh_ID.xlsx', isi='Data contoh 14 unit, 17 penghuni. Pakai untuk latihan.', w='#D9683A'),
-                                    dict(judul='Readyku_Kelola-Kos-Kontrakan_Kosong_ID.xlsx', isi='Sudah bersih. Tinggal isi kamar dan penghuni.', w='#0E7C6E'),
-                                    dict(judul='Versi EN: Sample & Blank', isi='Untuk pemakai bahasa Inggris. Rumus dan isinya sama.', w='#1F5E78'),
-                                    dict(judul='Panduan PDF + Mulai di Sini', isi='Langkah lengkap bergambar, ID dan EN.', w='#56656E')], top=150, step=205),
+         [dict(t=[0.4, 7.0], cards=[dict(judul='Readyku_Titip-Jual_Contoh_ID.xlsx', isi='Data contoh 10 mitra, 6 produk. Pakai untuk latihan.', w='#D9822B'),
+                                    dict(judul='Readyku_Titip-Jual_Kosong_ID.xlsx', isi='Sudah bersih. Tinggal isi produk dan mitra.', w='#0E7C6E'),
+                                    dict(judul='Versi EN: Sample & Blank', isi='Untuk pemakai bahasa Inggris. Rumus dan isinya sama.', w='#7B3F1E'),
+                                    dict(judul='Panduan PDF + Mulai di Sini', isi='Langkah lengkap bergambar, ID dan EN.', w='#6B5E55')], top=150, step=205),
           dict(t=[7.0, 13.0], win=WRt('home', 'B', 'L', 10, 29, dw=1000, a=a))])
     a = T
-    step('Isi Pengaturan', ['Bulan mulai pembukuan (file menampung 36 bulan)', 'Jatuh tempo: <b>tanggal masuk</b> atau tanggal tetap + prorata',
-                            'Toleransi telat & denda per tagihan sewa', 'Tarif listrik per kWh, rekening untuk bayar'],
-         [dict(t=[0.4, 13.0], win=WRt('set_rules', 'B', 'D', 6, 17, dw=900, hl=[HC(3.0, 'set_rules', 'B', 10, 'D'), HC(4.2, 'set_rules', 'B', 12, 'D'),
-                                                                               HC(5.4, 'set_rules', 'B', 14, 'D', 15, t=True), HC(6.8, 'set_rules', 'B', 16, 'D')], a=a))], dur=13.0)
+    step('Pengaturan & produk', ['Isi WA usaha dan rekening (tampil di nota)', 'Produk: <b>HPP</b>, harga titip, harga jual', '<b>Umur simpan</b> (hari) menentukan jadwal', 'Tanggal hari ini: kosongkan saja (otomatis)'],
+         [dict(t=[0.4, 6.4], win=WRt('set_top', 'B', 'D', 6, 12, dw=900, hl=[HC(2.6, 'set_top', 'B', 7, 'D', 8), HC(4.0, 'set_top', 'B', 10, 'D', t=True)], a=a)),
+          dict(t=[6.4, 13.0], win=G([C('pr', 'B'), C('pr', 'D', 'G')], [ry('pr', 5), ry('pr', 6, 11)], hl=[HC(8.0, 'pr', 'D', 6, 'F', 11), HC(9.6, 'pr', 'G', 6, None, 11, t=True)], a=a))])
     a = T
-    step('Daftarkan kamar', ['Satu baris per kamar / unit, maks 60', 'Harga sewa per bulan; naik harga? isi harga baru + tanggal mulai',
-                             'Listrik: <b>Meteran</b>, Termasuk, atau Token', 'Status & penghuni sekarang terisi sendiri'],
-         [dict(t=[0.4, 13.0], win=G([C('km', 'B'), C('km', 'D', 'H'), C('km', 'J', 'K')], [ry('km', 5), ry('km', 6, 19)],
-                                    hl=[HC(3.2, 'km', 'E', 6, 'G', 11), HC(4.6, 'km', 'H', 12, None, 15, t=True), HR(6.4, 'km', 9)], a=a))])
+    step('Daftarkan mitra', ['Warung, kantin, toko oleh-oleh, kafe, minimarket', 'Skema: <b>Harga titip</b> atau <b>Komisi %</b>', 'Kunjungi tiap berapa hari', 'Harga beda untuk satu toko: Harga Khusus'],
+         [dict(t=[0.4, 8.6], win=G([C('mi_left', 'B'), C('mi_left', 'C'), C('mi_left', 'G', 'I')], [ry('mi_left', 5), ry('mi_left', 6, 15)],
+                                   hl=[HC(3.2, 'mi_left', 'G', 6, 'H', 15), HR(4.6, 'mi_left', 12, t=True), HC(6.2, 'mi_left', 'I', 6, None, 15)], a=a)),
+          dict(t=[8.6, 13.5], win=WRt('hk', 'B', 'D', 5, 7, dw=1000, hl=[HR(9.8, 'hk', 6, t=True)], a=a))], dur=13.5)
     a = T
-    step('Daftarkan penghuni', ['Nama, WA, kamar, tanggal masuk', 'Siklus: Bulanan, 3, 6, atau Tahunan', 'Harga khusus, tambahan per bulan, deposit',
-                                'Penghuni keluar: isi tanggal keluar, jangan dihapus'],
-         [dict(t=[0.4, 13.0], win=G([C('tn_full', 'B'), C('tn_full', 'D', 'H'), C('tn_full', 'J')], [ry('tn_full', 5), ry('tn_full', 6, 22)],
-                                    hl=[HC(3.4, 'tn_full', 'E', 6, None, 22), HC(4.6, 'tn_full', 'F', 15, 'G', 18, t=True), HR(6.6, 'tn_full', TN['Novi'])], a=a))], dur=13.5)
+    step('Catat tiap kunjungan', ['Satu baris per produk, urut tanggal', '<b>Sisa</b> = yang masih ada di rak (0 kalau habis)', 'Tarik basi / rusak, tarik bagus, <b>kirim baru</b>', 'Pertama kali titip: sisa dikosongkan'],
+         [dict(t=[0.4, 7.4], win=G([C('v_vis', 'B'), C('v_vis', 'C'), C('v_vis', 'D'), C('v_vis', 'E', 'H')], [ry('v_vis', 5), ry('v_vis', 2457, 2472)],
+                                   hl=[HC(3.0, 'v_vis', 'E', V['ani_roti'], None, V['ani_molen']), HC(4.2, 'v_vis', 'F', V['darmo_donat'], None, V['darmo_molen']), HC(5.4, 'v_vis', 'H', V['ani_roti'], None, V['ani_molen'], t=True)], a=a)),
+          dict(t=[7.4, 14.0], win=G([C('v_vis', 'D'), C('v_vis', 'J', 'N')], [ry('v_vis', 5), ry('v_vis', 2470, 2476)],
+                                    hl=[HC(8.6, 'v_vis', 'K', V['ani_roti'], None, V['mm_kacang'], t=True), HC(10.0, 'v_vis', 'L', V['mm_keripik'], None, V['mm_kacang'])], a=a),
+               badge=dict(M.BADGE('LAKU = STOK SEBELUM − SISA', '13 − 1 = 12', 11.0, 900, None), css='left:1080px;top:860px'))], dur=14.0)
     a = T
-    step('Catat setiap pembayaran', ['Tanggal, nama, jumlah, cara bayar', 'Boleh <b>nyicil</b>: menutup tagihan terlama dulu', 'Nomor kuitansi & sisa setelah bayar otomatis',
-                                     'Galon, laundry, kerusakan: sheet Tagihan Lain'],
-         [dict(t=[0.4, 7.6], win=G([C('py', 'B'), C('py', 'C'), C('py', 'D', 'E'), C('py', 'G'), C('py', 'J')], [ry('py', 5), ry('py', 6, 16)],
-                                   hl=[HC(3.0, 'py', 'D', 8, None, 16), HC(4.4, 'py', 'J', 6, None, 16, t=True)], a=a)),
-          dict(t=[7.6, 13.0], win=G([C('tl', 'B'), C('tl', 'C'), C('tl', 'D'), C('tl', 'E')], [ry('tl', 5), ry('tl', 6, 13)], hl=[HR(8.8, 'tl', 10, t=True)], a=a))])
+    step('Catat setoran', ['Tanggal, mitra, jumlah, cara bayar', 'Boleh <b>sebagian</b>', 'Belum disetor setelah ini: otomatis', 'Toko bayar bulanan? Tetap terpantau'],
+         [dict(t=[0.4, 13.0], win=G([C('v_set', 'B'), C('v_set', 'C'), C('v_set', 'D', 'E'), C('v_set', 'G')], [ry('v_set', 5), ry('v_set', 837, 849)],
+                                    hl=[HR(3.0, 'v_set', 837), HC(4.0, 'v_set', 'G', 837, t=True), HR(6.0, 'v_set', 849), HC(7.0, 'v_set', 'G', 849, t=True)], a=a))])
     a = T
-    step('Isi meteran listrik', ['Akhir bulan: catat angka meteran tiap kamar', 'Pemakaian = angka bulan ini − bulan lalu', 'Ditagih bersama sewa bulan berikutnya',
-                                 'Kotak merah = angka turun / salah ketik'],
-         [dict(t=[0.4, 13.0], win=G([C('mt', 'B'), C('mt', 'C'), C('mt', 'M', 'P')], [ry('mt', 5), ry('mt', 12, 15)],
-                                    hl=[HC(3.6, 'mt', 'O', MT['A07'], 'P'), HC(5.0, 'mt', 'P', MT['A08'], None, MT['A10'], t=True)], a=a),
-               badge=dict(M.BADGE('A07 · 108 KWH × RP1.500', 162000, 6.0, 840, 0), css='left:1050px;top:820px'))])
+    step('Jadwal keliling', ['Urut dari yang paling mendesak', 'Lewat jadwal, hari ini, besok', 'Jadwal maju kalau kue cepat basi', 'Klik <b>Kirim WA</b> untuk mengabari'],
+         [dict(t=[0.4, 5.8], win=WRt('jd_tiles', 'B', 'G', 7, 9, dw=1100, hl=[HC(2.4, 'jd_tiles', 'B', 7, 'C', 9, t=True), HC(3.4, 'jd_tiles', 'D', 7, 'E', 9)], a=a)),
+          dict(t=[5.8, 13.0], win=G([C('jd_table', 'C'), C('jd_table', 'F', 'H'), C('jd_table', 'M')], [ry('jd_table', 12), ry('jd_table', 13, 21)],
+                                    hl=[HR(7.0, 'jd_table', 13), HR(7.6, 'jd_table', 14), HC(9.0, 'jd_table', 'H', 13, None, 21), HC(10.4, 'jd_table', 'M', 13, t=True)], a=a))])
     a = T
-    step('Tagihan bulan ini', ['Pilih bulan di kotak kuning', 'Status: LUNAS, jatuh tempo, telat, nunggak', 'Denda otomatis setelah toleransi', 'Klik <b>WA tagih</b>: pesan siap kirim'],
-         [dict(t=[0.4, 8.0], win=G(M.bl('C', 'D', 'G', 'I', 'K', 'O', 'P'), BLR, hl=[HC(3.0, 'bl_table', 'P', 14, None, 26), HR(4.6, 'bl_table', BL['Dewi'], t=True)], a=a)),
-          dict(t=[8.0, 14.0], win=G(M.bl('D', 'O', 'P', 'Q'), [ry('bl_table', 13), ry('bl_table', 14, 17)], hl=[HC(9.4, 'bl_table', 'Q', BL['Dewi'], t=True)], a=a),
-               chip=['Halo Dewi Lestari, tagihan kamar A02 Des 2026: Rp850.000', 10.4, 840, 760])], dur=14.0)
+    step('Nota & WhatsApp', ['Pilih mitra; tanggal kosong = kunjungan terakhir', 'Laku per produk + subtotal', 'Belum disetor sebelumnya & dibayar hari ini', 'Teks WA siap salin + tombol kirim'],
+         [dict(t=[0.4, 7.6], win=WRt('nt_doc', 'B', 'J', 8, 34, dw=1120, hl=[HC(3.0, 'nt_doc', 'E', 13, None, 15), HC(4.4, 'nt_doc', 'G', 28, t=True)], a=a)),
+          dict(t=[7.6, 13.0], win=WRt('nt_wa', 'B', 'J', 39, 51, dw=900, a=a))])
     a = T
-    step('Kuitansi & WhatsApp', ['Pilih penghuni dan bulan', 'TAGIHAN atau KUITANSI LUNAS otomatis', 'Cetak A4 atau simpan PDF', 'Teks WA rapi + tombol kirim ringkasan'],
-         [dict(t=[0.4, 7.6], win=fit(shift(M.win('kw_doc', 0, 0, M.DIM['kw_doc'][0], 1750, dw=700, pan=[[0.4, 0, 0, 1], [3.0, 0, 0, 1], [4.8, 0, 950, 1]]), a))),
-          dict(t=[7.6, 13.0], win=WRt('kw_wa', 'I', 'I', 8, 25, dw=720, taps=[[9.4, 400, ry('kw_wa', 25)[0] + 30]], a=a))])
+    step('Kartu mitra', ['Rapor satu toko per tahun', 'Laku, basi, <b>tingkat laku</b>, laba', 'Per bulan dan per produk', 'Ramai belum tentu untung'],
+         [dict(t=[0.4, 6.6], win=WRt('kp_head', 'B', 'K', 7, 17, dw=1140, hl=[HC(2.8, 'kp_head', 'F', 10, 'G', 12), HC(4.0, 'kp_head', 'J', 10, 'K', 12, t=True)], a=a)),
+          dict(t=[6.6, 13.0], win=G([C('kp_table', 'B'), C('kp_table', 'D', 'E'), C('kp_table', 'G', 'H'), C('kp_table', 'L')], [ry('kp_table', 18), ry('kp_table', 26, 31)],
+                                    hl=[HC(8.0, 'kp_table', 'E', 26, None, 30), HR(9.6, 'kp_table', 31, t=True)], a=a))])
     a = T
-    step('Kartu penghuni & deposit', ['Riwayat tagihan & bayar per bulan', 'Saldo berjalan: bukti saat selisih paham', 'Deposit kembali = deposit − dipotong − tunggakan'],
-         [dict(t=[0.4, 7.4], win=G([C('kp_full', 'B'), C('kp_full', 'D'), C('kp_full', 'H', 'L')], [ry('kp_full', 13, 25)], hl=[HC(3.0, 'kp_full', 'H', 14, None, 25), HR(4.6, 'kp_full', 25, t=True)], a=a)),
-          dict(t=[7.4, 13.0], win=G([C('tn_full', 'B'), C('tn_full', 'J'), C('tn_full', 'M', 'N'), C('tn_full', 'U')], [ry('tn_full', 5), ry('tn_full', 6, 16)],
-                                    hl=[HR(8.6, 'tn_full', TN['Novi'], t=True)], a=a))])
-    a = T
-    step('Dashboard & laporan', ['Okupansi, uang masuk, tunggakan hari ini', 'Pengeluaran & laba bersih per bulan', 'Jatuh tempo 7 hari & kontrak habis', 'Laporan tahunan per bulan dan per kamar'],
-         [dict(t=[0.4, 7.4], win=WRt('dash_tiles', 'B', 'P', 8, 16, dw=1100, hl=[HC(3.0, 'dash_tiles', 'F', 13, 'H', 16, t=True)], a=a)),
-          dict(t=[7.4, 13.0], win=G([C('lp_month', 'B'), C('lp_month', 'K', 'O')], [ry('lp_month', 8, 11), ry('lp_month', 25, 29)], hl=[HR(8.8, 'lp_month', 26, t=True)], a=a))])
+    step('Dashboard & laporan', ['Laku, setoran, uang masuk bulan ini', 'Belum disetor & stok di toko hari ini', 'Basi, rugi, laba bersih, tingkat laku', 'Laporan tahunan per bulan, mitra, produk'],
+         [dict(t=[0.4, 7.0], win=WRt('dash_tiles', 'J', 'P', 8, 16, dw=1100, hl=[HC(3.0, 'dash_tiles', 'N', 8, 'P', 11), HC(4.4, 'dash_tiles', 'J', 13, 'L', 16, t=True)], a=a)),
+          dict(t=[7.0, 13.0], win=G([C('lp_mitra', 'B'), C('lp_mitra', 'D', 'F'), C('lp_mitra', 'L', 'M')], [ry('lp_mitra', 25), ry('lp_mitra', 26, 35)],
+                                    hl=[HR(8.6, 'lp_mitra', 30), HR(9.4, 'lp_mitra', 32, t=True)], a=a))])
 
 build()
-cfg = dict(intro=dict(t=[0, 5.5], judul='Cara pakai:<br><b>Kelola Kos &amp; Kontrakan</b>', sub='Template Excel &amp; Google Sheets dari Readyku',
+cfg = dict(intro=dict(t=[0, 5.5], judul='Cara pakai:<br><b>Titip Jual ke Warung &amp; Toko</b>', sub='Template Excel &amp; Google Sheets dari Readyku',
                       chips=['Excel 2016+', 'Google Sheets', 'Tanpa makro']),
-           steps=steps, outro=dict(t=[T, T + 5.5], judul='Selamat mencoba!', sub='Simpan salinan file tiap bulan sebagai cadangan', cta='readykuid.lynk.id'), dur=round(T + 5.5, 2))
+           steps=steps, outro=dict(t=[T, T + 5.5], judul='Selamat mencoba!', sub='Catat tiap kunjungan, setoran jadi jelas', cta='readykuid.lynk.id'), dur=round(T + 5.5, 2))
 cfg = M.pill(cfg)
 TPL = """<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"></head>
 <body><div id="stage" style="width:1920px;height:1080px"><div class="grid"></div></div>

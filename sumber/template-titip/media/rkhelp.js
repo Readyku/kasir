@@ -1,5 +1,5 @@
 // Bantuan untuk video template Readyku: jendela tangkapan layar (geser/zoom + sorotan), kartu angka, hook, manfaat, penutup.
-const CROPS = '/home/claude/kos/assets/crops/' + (window.LANG || 'ID') + '/';
+const CROPS = '/home/claude/titip/assets/crops/' + (window.LANG || 'ID') + '/';
 const S_ = () => document.getElementById('stage');
 function el(cls, html, css, parent) {
   const d = document.createElement('div'); d.className = 'a ' + (cls || ''); if (html != null) d.innerHTML = html; if (css) d.style.cssText = css;
@@ -80,7 +80,7 @@ function hook(H, h1) {
     const n = el('c big', '0', 'top:640px'); words(el('c h2', H.judul, 'top:230px'), 0.1, h1, 0.12);
     K(n, [[0.4, { o: 0, s: 0.6 }], [0.8, { o: 1, s: 1 }, 'back'], [h1 - 0.3, {}], [h1, { o: 0, s: 1.2 }]]); count(n, 0, H.angka, 0.6, 2.2, H.fmt === 'rp' ? fmtRp : (v => String(v)));
     for (let i = 0; i < 6; i++) sfx(0.7 + i * 0.25, 'tick');
-    if (H.ket) show(el('c h3', H.ket, 'top:880px;color:#d4eaf2'), 1.2, h1);
+    if (H.ket) show(el('c h3', H.ket, 'top:880px;color:#f3dcc6'), 1.2, h1);
   } else if (H.type === 'vs') {
     words(el('c h2', H.judul, 'top:200px'), 0.1, h1, 0.12);
     const Lc = el('vsc bad2', `<b>${H.kiri[0]}</b>${H.kiri.slice(1).map(x => `<span>${x}</span>`).join('')}`, 'left:70px;top:600px');
@@ -104,9 +104,9 @@ function ending(e0, e1, nama, slogan, cta) {
   const lg = el('', LOGO, 'left:430px;top:380px');
   K(lg, [[e0 + 0.05, { o: 0, s: 0.3, r: -15 }], [e0 + 0.5, { o: 1, s: 1, r: 0 }, 'back'], [e1, {}]]); sfx(e0 + 0.1, 'pop');
   K(el('c h1', nama, 'top:660px'), [[e0 + 0.4, { o: 0, y: 40 }], [e0 + 0.8, { o: 1, y: 0 }, 'out'], [e1, {}]]);
-  K(el('c h3', slogan, 'top:900px;color:#d4eaf2'), [[e0 + 0.7, { o: 0 }], [e0 + 1.0, { o: 1 }], [e1, {}]]);
+  K(el('c h3', slogan, 'top:900px;color:#f3dcc6'), [[e0 + 0.7, { o: 0 }], [e0 + 1.0, { o: 1 }], [e1, {}]]);
   const c = el('c h2', `<b class="pill">${cta}</b>`, 'top:1030px'); K(c, [[e0 + 1.0, { o: 0, s: 0.6 }], [e0 + 1.4, { o: 1, s: 1 }, 'back'], [e0 + 2.2, { s: 1.06 }], [e0 + 2.6, { s: 1 }], [e1, {}]]); sfx(e0 + 1.05, 'ding');
-  K(el('c h3', 'readyku.id · Ready to use templates', 'top:1190px;color:#bfdde8;font-size:34px'), [[e0 + 1.4, { o: 0 }], [e0 + 1.8, { o: 1 }], [e1, {}]]);
+  K(el('c h3', 'readyku.id · Ready to use templates', 'top:1190px;color:#ecd2bb;font-size:34px'), [[e0 + 1.4, { o: 0 }], [e0 + 1.8, { o: 1 }], [e1, {}]]);
   E.fns.push(t => { if (t > e0 + 0.6) lg.style.transform += ` translateY(${(Math.sin(t * 2) * 6).toFixed(2)}px)`; });
 }
 // Jendela "beku panel": gabungan potongan kolom/baris (bisa dari beberapa crop) supaya nama + angka penting tampil besar berdampingan.

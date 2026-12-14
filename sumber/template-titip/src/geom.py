@@ -6,7 +6,7 @@ from openpyxl.utils import column_index_from_string as CI, get_column_letter as 
 from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "src"))
-import build_kos as B
+import build_titip as B
 _WB = {}
 CROPMAP = {}
 src = open(os.path.join(ROOT, "src", "crops.py")).read()
@@ -14,18 +14,22 @@ for m in re.finditer(r'(B\.\w+|"Home"): \("(\w+)", "([A-Z]+\d+:[A-Z]+\d+)"\)', s
     sh = "Home" if m.group(1) == '"Home"' else getattr(B, m.group(1)[2:])
     CROPMAP[m.group(2)] = (sh, m.group(3))
 
-def wb(lang):
-    if lang not in _WB:
-        p = os.path.join(ROOT, "tmp", f"geom_{lang}.xlsx")
+def wb(lang, vid=False):
+    k = (lang, vid)
+    if k not in _WB:
+        p = os.path.join(ROOT, "tmp", f"geom_{lang}{'_v' if vid else ''}.xlsx")
         if not os.path.exists(p):
             os.environ["RENDER"] = "1"; os.environ.pop("CROPS", None)
+            if vid: os.environ["VIDCROP"] = "1"
+            else: os.environ.pop("VIDCROP", None)
             B.build("contoh_id" if lang == "ID" else "sample_en", p)
-        _WB[lang] = load_workbook(p)
-    return _WB[lang]
+            os.environ.pop("VIDCROP", None)
+        _WB[k] = load_workbook(p)
+    return _WB[k]
 
 def G(name, lang="ID"):
     sh, rng = CROPMAP[name]
-    ws = wb(lang)[sh]
+    ws = wb(lang, name.startswith("v_"))[sh]
     a, b = rng.split(":")
     c0, r0 = re.match(r"([A-Z]+)(\d+)", a).groups(); c1, r1 = re.match(r"([A-Z]+)(\d+)", b).groups()
     cols = [CL(i) for i in range(CI(c0), CI(c1) + 1)]

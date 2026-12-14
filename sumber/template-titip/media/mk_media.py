@@ -1,17 +1,18 @@
 """mk_media.py -> html/promo.html + html/s01..s10.html (video vertikal 1080x1920, SFX saja, tanpa harga).
-Semua angka di video diambil dari file Contoh ID (Kos Putri Melati, hari ini 15 Des 2026) dan tangkapan layar asli template."""
+Semua angka di video diambil dari file Contoh ID (Dapur Mbak Lia, hari ini Kam 17 Des 2026) dan tangkapan layar asli template."""
 import json, os, sys, re
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "src"))
 import geom
-CROPS = '/home/claude/kos/assets/crops/ID/'
+CROPS = '/home/claude/titip/assets/crops/ID/'
 DIM = {f[:-4]: Image.open(CROPS + f).size for f in os.listdir(CROPS) if f.endswith('.png')}
-APP = 'Kelola Kos & Kontrakan'
-SHEET = {'bl_table': 'Tagihan', 'bl_full': 'Tagihan', 'bl_tiles': 'Tagihan', 'kw_doc': 'Kuitansi', 'kw_wa': 'Kuitansi', 'kw_top': 'Kuitansi', 'kw_pay': 'Kuitansi',
-         'kp_full': 'Kartu Penghuni', 'kp_head': 'Kartu Penghuni', 'kp_table': 'Kartu Penghuni', 'km': 'Kamar', 'tn_full': 'Penghuni', 'tn_full': 'Penghuni', 'tn_full': 'Penghuni',
-         'mt': 'Meteran', 'py': 'Pembayaran', 'tl': 'Tagihan Lain', 'ex': 'Pengeluaran', 'lp_month': 'Laporan', 'lp_room': 'Laporan', 'set_top': 'Pengaturan',
-         'set_lists': 'Pengaturan', 'set_rules': 'Pengaturan', 'dash_tiles': 'Dashboard', 'dash_chart': 'Dashboard', 'dash_lists': 'Dashboard', 'dash_full': 'Dashboard', 'dash_empty': 'Dashboard', 'home': 'Home'}
+APP = 'Titip Jual ke Warung & Toko'
+SHEET = {'v_vis': 'Kunjungan', 'vi': 'Kunjungan', 'vi_one': 'Kunjungan', 'v_set': 'Setoran', 'st': 'Setoran', 'jd_table': 'Jadwal Keliling', 'jd_tiles': 'Jadwal Keliling',
+         'jd_full': 'Jadwal Keliling', 'nt_doc': 'Nota', 'nt_wa': 'Nota', 'nt_table': 'Nota', 'nt_sum': 'Nota', 'kp_head': 'Kartu Mitra', 'kp_table': 'Kartu Mitra',
+         'kp_full': 'Kartu Mitra', 'kp_prd': 'Kartu Mitra', 'mi': 'Mitra', 'mi_left': 'Mitra', 'mi_auto': 'Mitra', 'pr': 'Produk', 'hk': 'Harga Khusus', 'ex': 'Biaya Lain',
+         'lp_month': 'Laporan', 'lp_mitra': 'Laporan', 'lp_prd': 'Laporan', 'set_top': 'Pengaturan', 'set_lists': 'Pengaturan', 'dash_tiles': 'Dashboard',
+         'dash_chart': 'Dashboard', 'dash_lists': 'Dashboard', 'dash_full': 'Dashboard', 'home': 'Home'}
 _G = {}
 def g(name):
     if name not in _G: _G[name] = geom.G(name)
@@ -62,156 +63,158 @@ def BADGE(label, value, at, top, frm=None):
     return d
 
 CTA = 'Cek link di bio'
-SLOGAN = 'Kamar terisi, tagihan beres'
-NAMA = 'Kelola Kos &amp;<br>Kontrakan'
-BIZ = 'Kos Putri Melati'
+SLOGAN = 'Titip di banyak toko, setoran tetap beres'
+NAMA = 'Titip Jual ke<br>Warung &amp; Toko'
+BIZ = 'Dapur Mbak Lia'
 def WA(nama, text): return f'<div style="font-weight:800;color:#0E7C6E;font-size:30px;margin-bottom:12px">WhatsApp · {nama}</div>{text}'
-WA_DEWI = WA('Dewi Lestari', f'Halo Dewi Lestari, tagihan kamar A02 Des 2026: <b>Rp850.000</b>. Jatuh tempo 10 Des 2026. Terima kasih - {BIZ}')
-WA_ANISA = WA('Anisa Rahmawati', f'Halo Anisa Rahmawati, pembayaran kamar A07 Des 2026 <b>sudah LUNAS</b>. Terima kasih - {BIZ}')
+WA_ANI = WA('Bu Ani', f'Halo Bu Ani, nota titip {BIZ} 17 Des 2026: laku 26 pcs = <b>Rp95.000</b>. Dibayar Rp95.000, belum disetor Rp0. Stok di toko 27 pcs. Terima kasih')
+WA_KAFE = WA('Mas Dimas · Kafe Kopi Senja', f'Halo Mas Dimas, saya dari {BIZ}. Saya mampir <b>hari ini</b> untuk cek titipan. Belum disetor <b>Rp97.500</b>. Terima kasih')
 
-# baris contoh di Tagihan Des 2026 (bl_table)
-BL = dict(Rina=14, Dewi=15, Siti=16, Putri=17, Maya=18, Anisa=19, Fitri=20, Laras=21, Intan=22, Bambang=23, Eko=24, Wartini=25, Rudi=26)
-BLR = [ry('bl_table', 13, 26)]
-def bl(*cs): return [C('bl_table', c) for c in cs]
-MT = dict(A07=12, A08=13, A09=14, A10=15)
-TN = dict(Rina=6, Dewi=7, Siti=8, Novi=9, Putri=10, Yuli=11, Maya=12, Anisa=13, Fitri=14, Laras=15, Wulan=16, Intan=17, Bambang=18, Eko=19, Yoga=20, Wartini=21, Rudi=22)
+# baris Kunjungan terakhir di crop v_vis
+V = dict(ani_molen15=2457, darmo_donat=2458, darmo_molen=2459, darmo_keripik=2460, sdn_donat=2461, kampus_donat=2465, ujang_molen=2469,
+         ani_roti=2470, ani_donat=2471, ani_molen=2472, kop_keripik=2473, kop_kacang=2474, mm_keripik=2475, mm_kacang=2476)
+VR = [ry('v_vis', 5), ry('v_vis', 2457, 2476)]
+def vv(*cs): return [C('v_vis', c) for c in cs]
+JR = [ry('jd_table', 12), ry('jd_table', 13, 21)]
+def jd(*cs): return [C('jd_table', c) for c in cs]
+LM = dict(ani=26, sdn=27, sari=28, kafe=29, darmo=30, kop=31, mm=32, kampus=33, sum=34, ujang=35)
 
 videos = {}
 
 # ---------------- PROMO 9:16, 55 dtk ----------------
 videos['promo'] = dict(
-    hook=dict(type='tanya', judul='Tanggal muda,<br>nagih kos<br><b>satu-satu?</b>', items=['Bayaran dicatat di buku', 'Lupa siapa yang belum bayar', 'Listrik dihitung manual']),
+    hook=dict(type='tanya', judul='Titip kue di<br>10 warung,<br><b>yang laku berapa?</b>', items=['Catatan di buku tulis', 'Setoran sering kurang', 'Kue basi tidak tercatat']),
     hookEnd=5.2,
-    intro=dict(t=[5.2, 9.6], nama=NAMA, sub='Template Excel &amp; Google Sheets untuk pemilik kos', chips=['Tagihan per penghuni otomatis', 'Denda &amp; listrik dihitung sendiri', 'Kuitansi + pesan WhatsApp']),
+    intro=dict(t=[5.2, 9.6], nama=NAMA, sub='Template Excel &amp; Google Sheets untuk yang titip jualan', chips=['Laku &amp; setoran otomatis', 'Basi jadi rugi yang kelihatan', 'Nota + pesan WhatsApp']),
     scenes=[
-        dict(t=[9.6, 16.0], cap='Siapa yang<br><b>belum bayar?</b>', win=grid(bl('C', 'D', 'P'), BLR, top=430,
-             hl=[HR(11.6, 'bl_table', BL['Dewi']), HR(12.0, 'bl_table', BL['Siti']), HR(12.4, 'bl_table', BL['Rudi']), HC(13.4, 'bl_table', 'P', 14, None, 26, t=True)]),
-             chips=[['Lunas · jatuh tempo · telat · nunggak', 13.8, 1460]]),
-        dict(t=[16.0, 22.6], cap='Denda telat<br><b>otomatis</b>', win=grid(bl('D', 'F', 'G', 'K', 'M'), BLR, top=430,
-             hl=[HR(17.6, 'bl_table', BL['Dewi'], end=19.8), HC(18.4, 'bl_table', 'K', BL['Dewi'], t=True)]),
-             badge=BADGE('DEWI · TELAT 5 HARI', 850000, 19.6, 1180, 0)),
-        dict(t=[22.6, 29.0], cap='Listrik per kWh<br><b>dari meteran</b>', win=grid([C('mt', 'B'), C('mt', 'C'), C('mt', 'O', 'P')], [ry('mt', 5), ry('mt', 12, 15)], top=470,
-             hl=[HC(24.2, 'mt', 'O', MT['A07'], 'P'), ]),
-             badge=BADGE('A07 · 108 KWH × RP1.500', 162000, 25.4, 1040, 0)),
-        dict(t=[29.0, 35.6], cap='Riwayat bayar<br><b>per penghuni</b>', win=grid([C('kp_full', 'B'), C('kp_full', 'H'), C('kp_full', 'J', 'L')], [ry('kp_full', 13, 25)], top=430,
-             hl=[HC(30.8, 'kp_full', 'H', 16), HC(31.1, 'kp_full', 'H', 19), HC(31.4, 'kp_full', 'H', 23), HR(32.2, 'kp_full', 25, t=True)]),
-             chips=[['Bukti kalau ada selisih paham', 32.2, 1400]]),
-        dict(t=[35.6, 42.0], cap='Kuitansi + WA<br><b>sekali klik</b>', win=dict(WR('kw_wa', 'I', 'I', 8, 25, dw=760, top=420, taps=[[37.0, 400, ry('kw_wa', 25)[0] + 30]]), end=38.0),
-             wa=dict(text=WA_ANISA, at=37.8, css='left:140px;width:800px;top:520px;font-size:40px'), chips=[['Kuitansi LUNAS siap cetak', 38.8, 930]]),
-        dict(t=[42.0, 47.0], cap='Laba bersih<br><b>kelihatan tiap bulan</b>', win=WR('dash_tiles', 'F', 'L', 8, 16, dw=980, top=430,
-             hl=[HC(43.4, 'dash_tiles', 'F', 13, 'H', 16, t=True)]),
-             badge=BADGE('LABA BERSIH DESEMBER', 7662500, 44.0, 1100, 0)),
+        dict(t=[9.6, 16.4], cap='Hitung sisa,<br><b>laku keluar sendiri</b>', win=grid(vv('D', 'E', 'K', 'M'), [ry('v_vis', 5), ry('v_vis', 2470, 2476)], top=430,
+             hl=[HR(11.4, 'v_vis', V['ani_roti'], V['ani_molen']), HC(12.6, 'v_vis', 'K', V['ani_roti'], None, V['ani_molen'], t=True)]),
+             badge=BADGE('WARUNG BU ANI · 17 DES', 95000, 13.4, 1150, 0)),
+        dict(t=[16.4, 22.8], cap='Hari ini<br><b>mampir ke mana?</b>', win=grid(jd('C', 'F', 'G'), JR, top=430,
+             hl=[HR(18.2, 'jd_table', 13), HR(18.8, 'jd_table', 14), HC(19.6, 'jd_table', 'G', 13, None, 14, t=True)]),
+             chips=[['Jadwal ikut umur simpan kue', 20.2, 1400]]),
+        dict(t=[22.8, 29.4], cap='Nota + WA<br><b>sekali klik</b>', win=dict(WR('nt_wa', 'B', 'J', 41, 51, dw=1000, top=420), end=25.4),
+             wa=dict(text=WA_ANI, at=25.2, css='left:120px;width:840px;top:520px;font-size:40px'), chips=[['Teks nota rapi siap salin', 26.4, 1010]]),
+        dict(t=[29.4, 35.8], cap='Setoran yang<br><b>belum masuk</b>', win=WR('dash_lists', 'K', 'N', 27, 31, dw=980, top=470,
+             hl=[HR(31.0, 'dash_lists', 28), HR(31.4, 'dash_lists', 29), HC(32.0, 'dash_lists', 'N', 28, None, 31, t=True)]),
+             badge=BADGE('BELUM DISETOR · 4 MITRA', 1547200, 32.6, 1050, 0)),
+        dict(t=[35.8, 42.6], cap='Paling laris,<br><b>untungnya paling tipis</b>', win=grid([C('lp_mitra', 'B'), C('lp_mitra', 'D', 'E'), C('lp_mitra', 'L')], [ry('lp_mitra', 25), ry('lp_mitra', 26, 35)], dw=1000, top=430,
+             hl=[HR(37.6, 'lp_mitra', LM['darmo']), HC(38.4, 'lp_mitra', 'E', LM['darmo'], t=True), HR(39.4, 'lp_mitra', LM['mm'])]),
+             chips=[['Pak Darmo: 1.425 pcs basi setahun', 40.0, 1380]]),
+        dict(t=[42.6, 47.2], cap='Laba bersih<br><b>tiap bulan</b>', win=WR('dash_tiles', 'F', 'L', 8, 16, dw=980, top=430,
+             hl=[HC(43.8, 'dash_tiles', 'J', 13, 'L', 16, t=True)]),
+             badge=BADGE('LABA BERSIH DESEMBER', 976100, 44.4, 1100, 0)),
     ],
-    feat=dict(t=[47.0, 51.0], judul='Semua dalam <b>satu file</b>', items=['Tagihan otomatis', 'Bayar nyicil', 'Denda telat', 'Listrik meteran', 'Deposit', 'Kuitansi + WA',
-                                                                       'Pengeluaran &amp; laba', 'Bahasa ID / EN']),
-    endAt=51.0, dur=55.0)
+    feat=dict(t=[47.2, 51.2], judul='Semua dalam <b>satu file</b>', items=['Stok di tiap toko', 'Laku otomatis', 'Harga titip / komisi %', 'Basi &amp; rugi', 'Jadwal keliling',
+                                                                       'Nota + WA', 'Laba per toko', 'Bahasa ID / EN']),
+    endAt=51.2, dur=55.0)
 
-# ---------------- 10 SHORTS ----------------
 def short(hook, hookEnd, scenes, benefit, endAt):
     d = dict(hook=hook, hookEnd=hookEnd, scenes=scenes, endAt=endAt, dur=round(endAt + 3.0, 2))
     if benefit: d['benefit'] = benefit
     return d
 
-# 01 status bayar
+# 01 laku otomatis
 videos['s01'] = short(
-    dict(type='tanya', judul='13 kamar terisi.<br><b>Siapa yang belum bayar?</b>', items=['Buka buku catatan', 'Scroll chat transfer', 'Tanya satu-satu']), 4.2,
-    [dict(t=[4.2, 11.0], cap='Buka <b>Tagihan</b><br>bulan ini', win=grid(bl('C', 'D', 'P'), BLR, top=430,
-          hl=[HC(6.2, 'bl_table', 'P', BL['Rina'], t=True), HC(6.6, 'bl_table', 'P', BL['Anisa'], t=True), HC(7.0, 'bl_table', 'P', BL['Fitri'], t=True),
-              HR(8.2, 'bl_table', BL['Dewi']), HR(8.5, 'bl_table', BL['Siti']), HR(8.8, 'bl_table', BL['Rudi'])])),
-     dict(t=[11.0, 17.0], cap='Ringkasannya<br><b>langsung ada</b>', win=grid([C('bl_tiles', 'L', 'N'), C('bl_tiles', 'O', 'Q')], [ry('bl_tiles', 8, 10)], dw=900, top=560,
-          hl=[HC(12.4, 'bl_tiles', 'L', 8, 'N', 10, t=True)]),
-          badge=BADGE('PENGHUNI LUNAS', '7 dari 13', 13.2, 820))],
-    dict(t=[17.0, 21.0], judul='Tagih yang perlu,<br><b>tanpa salah orang</b>', chips=['Status per penghuni', 'Lunas · telat · nunggak', 'Tombol WA tagih']), 21.0)
+    dict(type='tanya', judul='Titip 13 donat.<br><b>Yang laku berapa?</b>', items=['Hitung sisa di rak', 'Kurangi di kepala', 'Lupa dicatat']), 4.2,
+    [dict(t=[4.2, 10.8], cap='Isi sisa<br><b>di rak saja</b>', win=grid(vv('D', 'E', 'F', 'H'), [ry('v_vis', 5), ry('v_vis', 2470, 2472)], top=520,
+          hl=[HC(6.0, 'v_vis', 'E', V['ani_donat']), HC(6.8, 'v_vis', 'F', V['ani_donat']), HC(7.6, 'v_vis', 'H', V['ani_donat'], t=True)]),
+          chips=[['Sisa 1, basi 1 ditarik, kirim 13', 8.4, 1000]]),
+     dict(t=[10.8, 17.6], cap='Laku &amp; setoran<br><b>keluar sendiri</b>', win=grid(vv('D', 'J', 'K', 'L', 'M'), [ry('v_vis', 5), ry('v_vis', 2470, 2472)], top=520,
+          hl=[HR(12.2, 'v_vis', V['ani_donat']), HC(13.0, 'v_vis', 'K', V['ani_donat'], t=True), HC(13.6, 'v_vis', 'M', V['ani_donat'], t=True)]),
+          badge=BADGE('13 − 1 = 12 LAKU × 2.500', 30000, 14.4, 1050, 0))],
+    dict(t=[17.6, 21.4], judul='Tidak ada lagi<br><b>hitung di kepala</b>', chips=['Stok sebelum otomatis', 'Harga titip / komisi', 'Cek ⚠ kalau salah hitung']), 21.4)
 
-# 02 denda telat
+# 02 belum disetor
 videos['s02'] = short(
-    dict(type='kalender', judul='Lewat jatuh tempo,<br><b>dendanya berapa?</b>', bulan='DES 2026', tgl='10', ket='Jatuh tempo Dewi'), 3.8,
-    [dict(t=[3.8, 9.8], cap='Atur sekali di<br><b>Pengaturan</b>', win=WR('set_rules', 'B', 'D', 12, 16, dw=940, top=500,
-          hl=[HC(5.6, 'set_rules', 'B', 14, 'D'), HC(6.4, 'set_rules', 'B', 15, 'D', t=True)]),
-          chips=[['Toleransi 3 hari, denda Rp50.000', 7.2, 1000]]),
-     dict(t=[9.8, 16.6], cap='Denda masuk<br><b>tagihan sendiri</b>', win=grid(bl('D', 'F', 'G', 'K', 'M', 'P'), BLR, top=430,
-          hl=[HR(11.2, 'bl_table', BL['Dewi']), HC(12.0, 'bl_table', 'K', BL['Dewi'], t=True), HC(12.4, 'bl_table', 'K', BL['Siti'], t=True), HC(12.8, 'bl_table', 'K', BL['Rudi'], t=True)]),
-          badge=BADGE('TAGIHAN DEWI', 850000, 13.6, 1180, 800000))],
-    dict(t=[16.6, 20.4], judul='Telat bayar,<br><b>aturannya jelas</b>', chips=['Sekali per tagihan sewa', 'Bisa tanpa denda (isi 0)', 'Tercatat di kuitansi']), 20.4)
+    dict(type='chat', judul='Setoran<br><b>"nanti ya mbak"</b>', items=[['Mbak, uangnya minggu depan ya', 0], ['Yang kemarin juga belum, Pak', 1], ['Oh iya, nanti sekalian', 0]]), 4.0,
+    [dict(t=[4.0, 10.8], cap='Catat uang<br><b>yang masuk saja</b>', win=grid([C('v_set', 'C'), C('v_set', 'D'), C('v_set', 'G')], [ry('v_set', 5), ry('v_set', 841, 849)], dw=1000, top=430,
+          hl=[HR(5.8, 'v_set', 843), HC(6.6, 'v_set', 'G', 843, t=True), HR(7.4, 'v_set', 849), HC(8.0, 'v_set', 'G', 849, t=True)])),
+     dict(t=[10.8, 17.4], cap='Siapa yang<br><b>belum setor</b>', win=WR('dash_lists', 'K', 'N', 27, 31, dw=980, top=480,
+          hl=[HR(12.2, 'dash_lists', 28), HR(12.6, 'dash_lists', 29), HC(13.2, 'dash_lists', 'N', 28, None, 31, t=True)]),
+          badge=BADGE('MASIH DI TANGAN 4 MITRA', 1547200, 14.0, 1050, 0))],
+    dict(t=[17.4, 21.2], judul='Setoran ditunda,<br><b>tidak hilang</b>', chips=['Saldo berjalan per mitra', 'Setoran terakhir tanggal berapa', 'Merah kalau kelamaan']), 21.2)
 
-# 03 listrik meteran
+# 03 basi = rugi
 videos['s03'] = short(
-    dict(type='angka', judul='Listrik kamar A07<br>bulan November', angka=162000, fmt='rp', ket='dihitung dari angka meteran'), 3.6,
-    [dict(t=[3.6, 10.2], cap='Akhir bulan,<br><b>catat angka meteran</b>', win=grid([C('mt', 'B'), C('mt', 'C'), C('mt', 'N', 'P')], [ry('mt', 5), ry('mt', 12, 15)], top=470,
-          hl=[HC(5.6, 'mt', 'O', MT['A07']), HC(6.4, 'mt', 'P', MT['A07'], t=True)]),
-          badge=BADGE('4.308 − 4.200', '108 kWh', 7.4, 1040)),
-     dict(t=[10.2, 16.8], cap='Otomatis masuk<br><b>tagihan Desember</b>', win=grid(bl('C', 'D', 'H', 'I', 'M'), BLR, top=430,
-          hl=[HR(11.6, 'bl_table', BL['Anisa']), HC(12.4, 'bl_table', 'I', BL['Anisa'], t=True), HC(13.0, 'bl_table', 'I', BL['Fitri']), HC(13.3, 'bl_table', 'I', BL['Laras']), HC(13.6, 'bl_table', 'I', BL['Intan'])]))],
-    dict(t=[16.8, 20.6], judul='Listrik adil,<br><b>tanpa debat</b>', chips=['Tarif per kWh bisa diatur', 'Meteran, termasuk, atau token', 'Penghuni baru: meter saat masuk']), 20.6)
+    dict(type='angka', judul='Kue basi<br>bulan Desember', angka=227500, fmt='rp', ket='rugi modal yang tidak terasa'), 3.6,
+    [dict(t=[3.6, 10.4], cap='Yang basi<br><b>ditarik, dicatat</b>', win=grid(vv('C', 'D', 'F', 'K'), [ry('v_vis', 5), ry('v_vis', 2457, 2462)], top=430,
+          hl=[HR(5.4, 'v_vis', V['darmo_donat']), HC(6.0, 'v_vis', 'F', V['darmo_donat'], t=True), HR(6.8, 'v_vis', V['darmo_molen']), HC(7.4, 'v_vis', 'F', V['darmo_molen'], t=True)]),
+          chips=[['7 donat + 4 molen basi dalam sekali kunjungan', 8.2, 1300]]),
+     dict(t=[10.4, 17.0], cap='Rugi basi<br><b>kelihatan tiap bulan</b>', win=WR('dash_tiles', 'F', 'H', 13, 16, dw=760, top=560,
+          hl=[HC(11.8, 'dash_tiles', 'F', 13, 'H', 16, t=True)]),
+          badge=BADGE('121 PCS BASI · RUGI HPP', 227500, 12.8, 980, 0))],
+    dict(t=[17.0, 20.8], judul='Tahu kue mana<br><b>yang harus dikurangi</b>', chips=['Basi per toko', 'Basi per produk', 'Tingkat laku %']), 20.8)
 
-# 04 bayar nyicil
+# 04 laris tapi tipis
 videos['s04'] = short(
-    dict(type='chat', judul='Penghuni<br><b>bayar nyicil?</b>', items=[['Bu, saya bayar 500 ribu dulu ya', 0], ['Sisanya kapan, Mbak?', 1], ['Minggu depan ya Bu', 0]]), 4.0,
-    [dict(t=[4.0, 10.8], cap='Catat yang<br><b>masuk saja</b>', win=grid(bl('D', 'M', 'N', 'O', 'P'), BLR, top=430,
-          hl=[HR(5.8, 'bl_table', BL['Siti']), HC(6.6, 'bl_table', 'N', BL['Siti'], t=True), HC(7.4, 'bl_table', 'O', BL['Siti'])]),
-          badge=BADGE('SISA SITI', 350000, 8.0, 1180, 850000)),
-     dict(t=[10.8, 17.0], cap='Sisa terbawa<br><b>ke bulan depan</b>', win=grid(bl('D', 'L', 'M', 'O', 'P'), BLR, top=430,
-          hl=[HR(12.2, 'bl_table', BL['Rudi']), HC(13.0, 'bl_table', 'L', BL['Rudi'], t=True), HC(13.6, 'bl_table', 'P', BL['Rudi'])]),
-          chips=[['Pembayaran menutup tagihan terlama dulu', 14.2, 1420]])],
-    dict(t=[17.0, 20.8], judul='Nyicil berkali-kali,<br><b>sisanya tetap jelas</b>', chips=['Sisa setelah bayar', 'Nomor kuitansi otomatis', 'Bayar di muka juga bisa']), 20.8)
+    dict(type='vs', judul='Toko paling laris<br><b>pasti paling untung?</b>', kiri=['Pak Darmo', 'Laku 2.732', 'Basi 1.425'], kanan=['Minimarket', 'Laku 1.136', 'Basi 4']), 3.8,
+    [dict(t=[3.8, 10.8], cap='Laporan<br><b>per mitra</b>', win=grid([C('lp_mitra', 'B'), C('lp_mitra', 'D', 'F')], [ry('lp_mitra', 25), ry('lp_mitra', 26, 35)], dw=1000, top=430,
+          hl=[HR(5.8, 'lp_mitra', LM['darmo']), HC(6.6, 'lp_mitra', 'E', LM['darmo'], 'F', t=True), HR(7.8, 'lp_mitra', LM['mm'])])),
+     dict(t=[10.8, 17.4], cap='Lihat<br><b>labanya</b>', win=grid([C('lp_mitra', 'B'), C('lp_mitra', 'L')], [ry('lp_mitra', 25), ry('lp_mitra', 26, 35)], dw=820, top=430,
+          hl=[HC(12.2, 'lp_mitra', 'L', LM['darmo'], t=True), HC(13.0, 'lp_mitra', 'L', LM['mm'], t=True)]),
+          badge=BADGE('LABA PAK DARMO 2026', 637600, 14.0, 1500, 0))],
+    dict(t=[17.4, 21.2], judul='Ramai belum tentu<br><b>untung</b>', chips=['Laba per toko', 'Basi per toko', 'Kurangi kiriman, bukan tambah']), 21.2)
 
-# 05 kuitansi + WA
+# 05 jadwal keliling
 videos['s05'] = short(
-    dict(type='notif', judul='Penghuni minta<br><b>bukti bayar</b>', items=[['Anisa', 'Bu, kuitansi Desember bisa dikirim?', '#25a244'], ['Fitri', 'Sudah transfer ya Bu', '#25a244'], ['Eko', 'Galon 2x sudah masuk tagihan?', '#25a244']]), 3.8,
-    [dict(t=[3.8, 11.0], cap='Pilih nama,<br><b>kuitansi jadi</b>', win=win('kw_doc', 0, 0, DIM['kw_doc'][0], 1750, dw=760, top=400,
-          pan=[[4.1, 0, 0, 1], [6.6, 0, 0, 1], [8.6, 0, 950, 1]], hl=[H(6.0, *cx('kw_doc', 'B', 'D'), *ry('kw_doc', 10)), H(9.4, *cx('kw_doc', 'B', 'G'), *ry('kw_doc', 31), t=True)])),
-     dict(t=[11.0, 17.6], cap='Kirim lewat <b>WhatsApp</b>', win=dict(WR('kw_wa', 'I', 'I', 8, 25, dw=760, top=420, taps=[[12.6, 400, ry('kw_wa', 25)[0] + 30]]), end=13.6),
-          wa=dict(text=WA_ANISA, at=13.4, css='left:140px;width:800px;top:520px;font-size:40px'), chips=[['Teks rapi siap salin juga ada', 14.4, 930]])],
-    dict(t=[17.6, 21.4], judul='Kuitansi rapi,<br><b>penghuni percaya</b>', chips=['TAGIHAN / LUNAS otomatis', 'Nomor kuitansi', 'Rekening tampil di bawah']), 21.4)
+    dict(type='kalender', judul='Kamis pagi,<br><b>keliling ke mana dulu?</b>', bulan='DES 2026', tgl='17', ket='10 toko titipan'), 3.8,
+    [dict(t=[3.8, 10.4], cap='Jadwal urut<br><b>yang paling mendesak</b>', win=grid(jd('C', 'F', 'G'), JR, top=430,
+          hl=[HR(5.6, 'jd_table', 13), HC(6.4, 'jd_table', 'G', 13, t=True), HR(7.2, 'jd_table', 14), HC(7.8, 'jd_table', 'G', 14, t=True)])),
+     dict(t=[10.4, 17.4], cap='Kabari mitra<br><b>lewat WhatsApp</b>', win=dict(grid(jd('C', 'G', 'M'), [ry('jd_table', 12), ry('jd_table', 13, 16)], top=430,
+          hl=[HC(11.6, 'jd_table', 'M', 13, t=True)]), end=12.8),
+          wa=dict(text=WA_KAFE, at=12.6, css='left:120px;width:840px;top:560px;font-size:40px'))],
+    dict(t=[17.4, 21.2], judul='Tidak ada toko<br><b>yang kelewat</b>', chips=['Lewat · hari ini · besok', 'Stok &amp; setoran per toko', 'Pesan WA siap kirim']), 21.2)
 
-# 06 deposit
+# 06 nota WA
 videos['s06'] = short(
-    dict(type='vs', judul='Penghuni pindah,<br><b>deposit balik berapa?</b>', kiri=['Hitung manual', 'Lupa ada galon', 'Ribut di akhir'], kanan=['Otomatis', 'Potong kerusakan', 'Sisa jelas']), 3.8,
-    [dict(t=[3.8, 10.4], cap='Kerusakan dicatat<br><b>di Tagihan Lain</b>', win=grid([C('tl', 'B'), C('tl', 'C'), C('tl', 'D'), C('tl', 'E')], [ry('tl', 5), ry('tl', 6, 13)], dw=980, top=470,
-          hl=[HR(5.8, 'tl', 8), HR(6.3, 'tl', 9)])),
-     dict(t=[10.4, 17.0], cap='Deposit kembali<br><b>dihitung sendiri</b>', win=grid([C('tn_full', 'B'), C('tn_full', 'J'), C('tn_full', 'U')], [ry('tn_full', 5), ry('tn_full', 6, 13)], top=430,
-          hl=[HR(11.8, 'tn_full', TN['Novi'])]),
-          badge=BADGE('DEPOSIT KEMBALI NOVI', 580000, 12.8, 1150, 750000))],
-    dict(t=[17.0, 20.8], judul='Pindahan tanpa ribut,<br><b>angkanya jelas</b>', chips=['Deposit dipegang terpantau', 'Potong deposit untuk tunggakan', 'Tanggal dikembalikan']), 20.8)
+    dict(type='notif', judul='Pemilik warung<br><b>minta nota</b>', items=[['Bu Ani', 'Mbak, notanya kirim ya', '#25a244'], ['Pak Joko', 'Yang laku berapa kemarin?', '#25a244'], ['Bu Sari', 'Setoran bulan ini berapa?', '#25a244']]), 3.8,
+    [dict(t=[3.8, 10.8], cap='Pilih mitra,<br><b>nota jadi</b>', win=grid([C('nt_table', 'B'), C('nt_table', 'E', 'G')], [ry('nt_table', 12), ry('nt_table', 13, 15)], dw=980, top=520,
+          hl=[HC(6.0, 'nt_table', 'E', 13, None, 15), HC(7.0, 'nt_table', 'G', 13, None, 15, t=True)]),
+          badge=BADGE('NOTA WARUNG BU ANI', 95000, 8.0, 1000, 0)),
+     dict(t=[10.8, 17.6], cap='Kirim lewat<br><b>WhatsApp</b>', win=dict(WR('nt_wa', 'B', 'J', 41, 51, dw=1000, top=420), end=13.0),
+          wa=dict(text=WA_ANI, at=12.8, css='left:120px;width:840px;top:520px;font-size:40px'), chips=[['Teks rapi juga bisa disalin', 14.2, 1010]])],
+    dict(t=[17.6, 21.4], judul='Nota rapi,<br><b>warung makin percaya</b>', chips=['Laku per produk', 'Belum disetor sebelumnya', 'Rekening tampil di nota']), 21.4)
 
-# 07 kamar kosong & okupansi
+# 07 komisi %
 videos['s07'] = short(
-    dict(type='angka', judul='Kamar kosong<br>sejak September', angka=800000, fmt='rp', ket='sewa hilang tiap bulan'), 3.6,
-    [dict(t=[3.6, 10.2], cap='Status kamar<br><b>terlihat jelas</b>', win=grid([C('km', 'B'), C('km', 'D'), C('km', 'J', 'L')], [ry('km', 5), ry('km', 6, 19)], top=430,
-          hl=[HR(5.4, 'km', 9), HC(6.4, 'km', 'L', 9, t=True)])),
-     dict(t=[10.2, 16.6], cap='Okupansi &amp; potensi<br><b>di Dashboard</b>', win=grid([C('dash_tiles', 'B', 'D'), C('dash_tiles', 'N', 'P')], [ry('dash_tiles', 8, 11), ry('dash_tiles', 13, 16)], top=440, dw=900,
-          hl=[HC(11.6, 'dash_tiles', 'B', 8, 'D', 11), HC(12.6, 'dash_tiles', 'N', 13, 'P', 16, t=True)]),
-          badge=BADGE('OKUPANSI DESEMBER', '92,9%', 13.4, 1100))],
-    dict(t=[16.6, 20.4], judul='Kamar kosong,<br><b>cepat ketahuan</b>', chips=['Kosong sejak tanggal berapa', 'Okupansi per bulan', 'Daftar kamar kosong']), 20.4)
+    dict(type='tanya', judul='Toko minta<br><b>komisi 15%</b>', items=['Harga jual 12.000', 'Setornya berapa?', 'Hitung tiap kunjungan']), 4.0,
+    [dict(t=[4.0, 10.6], cap='Atur skema<br><b>sekali per mitra</b>', win=grid([C('mi_left', 'B'), C('mi_left', 'G', 'H')], [ry('mi_left', 5), ry('mi_left', 6, 15)], dw=900, top=430,
+          hl=[HR(5.8, 'mi_left', 12), HC(6.6, 'mi_left', 'G', 12, 'H', t=True), HR(7.4, 'mi_left', 8)])),
+     dict(t=[10.6, 17.2], cap='Harga setor<br><b>dihitung sendiri</b>', win=grid(vv('D', 'K', 'L', 'M'), [ry('v_vis', 5), ry('v_vis', 2473, 2476)], top=480,
+          hl=[HR(12.0, 'v_vis', V['mm_keripik']), HC(12.8, 'v_vis', 'L', V['mm_keripik'], t=True)]),
+          badge=BADGE('12.000 − 15% KOMISI', 10200, 13.6, 1100, 0))],
+    dict(t=[17.2, 21.0], judul='Warung &amp; minimarket,<br><b>satu file</b>', chips=['Harga titip tetap', 'Atau komisi %', 'Harga khusus per toko']), 21.0)
 
-# 08 jatuh tempo beda-beda
+# 08 umur simpan -> jadwal
 videos['s08'] = short(
-    dict(type='tanya', judul='Tanggal bayar<br><b>beda-beda tiap anak?</b>', items=['Masuk tgl 3, 10, 18, 25', 'Ada yang 3 bulanan', 'Ada yang bayar setahun']), 4.2,
-    [dict(t=[4.2, 10.8], cap='Jatuh tempo<br><b>ikut tanggal masuk</b>', win=grid([C('tn_full', 'B'), C('tn_full', 'E', 'F'), C('tn_full', 'Q')], [ry('tn_full', 5), ry('tn_full', 6, 13)], top=430,
-          hl=[HR(6.2, 'tn_full', TN['Maya']), HR(6.8, 'tn_full', TN['Laras'])])),
-     dict(t=[10.8, 17.0], cap='Pengingat<br><b>7 hari ke depan</b>', win=WR('dash_lists', 'K', 'P', 29, 31, dw=1000, top=560,
-          hl=[HC(12.2, 'dash_lists', 'K', 30, 'P', 31, t=True)]),
-          badge=BADGE('LARAS · 6 BULAN', 7332000, 13.0, 1050, 0))],
-    dict(t=[17.0, 20.8], judul='Tidak ada yang<br><b>kelewat ditagih</b>', chips=['Bulanan, 3, 6, 12 bulan', 'Atau tanggal tetap + prorata', 'Kontrak habis juga diingatkan']), 20.8)
+    dict(type='kalender', judul='Donat cuma tahan<br><b>2 hari</b>', bulan='DES 2026', tgl='15', ket='Kirim donat ke Pak Darmo'), 3.8,
+    [dict(t=[3.8, 10.4], cap='Isi umur simpan<br><b>tiap produk</b>', win=grid([C('pr', 'B'), C('pr', 'G')], [ry('pr', 5), ry('pr', 6, 11)], dw=860, top=470,
+          hl=[HC(5.6, 'pr', 'G', 7, None, 9), HC(6.6, 'pr', 'G', 7, t=True)])),
+     dict(t=[10.4, 17.0], cap='Jadwal<br><b>maju sendiri</b>', win=grid(jd('C', 'F', 'H'), [ry('jd_table', 12), ry('jd_table', 13, 19)], top=430,
+          hl=[HR(11.8, 'jd_table', 14), HC(12.6, 'jd_table', 'H', 14), HC(13.2, 'jd_table', 'F', 14, t=True)]),
+          chips=[['Rutin tiap 3 hari, donat 2 hari: datang 17 Des', 14.0, 1300]])],
+    dict(t=[17.0, 20.8], judul='Datang sebelum<br><b>kue basi</b>', chips=['Umur simpan per produk', 'Jadwal per toko', 'Basi berkurang']), 20.8)
 
-# 09 laba bersih
+# 09 stok di toko
 videos['s09'] = short(
-    dict(type='angka', judul='Laba bersih kos<br>tahun 2026', angka=125075000, fmt='rp', ket='uang masuk dikurangi semua biaya'), 3.8,
-    [dict(t=[3.8, 10.6], cap='Laporan<br><b>per bulan</b>', win=grid([C('lp_month', 'B'), C('lp_month', 'N', 'O')], [ry('lp_month', 8, 10), ry('lp_month', 25, 26)], dw=1000, top=480,
-          hl=[HR(5.6, 'lp_month', 10), HR(6.4, 'lp_month', 25), HC(7.6, 'lp_month', 'O', 26, t=True)])),
-     dict(t=[10.6, 17.0], cap='Bersih<br><b>per kamar</b>', win=grid([C('lp_room', 'B'), C('lp_room', 'G'), C('lp_room', 'N', 'O')], [ry('lp_room', 34), ry('lp_room', 35, 48)], top=430,
-          hl=[HC(12.2, 'lp_room', 'N', 35, 'O', 48, t=True), HR(13.4, 'lp_room', 38)]))],
-    dict(t=[17.0, 20.8], judul='Tahu kos ini<br><b>benar-benar untung</b>', chips=['Pengeluaran per kategori', 'Margin &amp; okupansi', 'Biaya per kamar']), 20.8)
+    dict(type='angka', judul='Barang kamu<br>masih di rak toko', angka=1463600, fmt='rp', ket='244 pcs di 9 toko'), 3.6,
+    [dict(t=[3.6, 10.4], cap='Stok tiap toko<br><b>tercatat</b>', win=grid([C('mi', 'B'), C('mi', 'O', 'P')], [ry('mi', 5), ry('mi', 6, 15)], dw=960, top=430,
+          hl=[HC(5.6, 'mi', 'O', 6, None, 15), HC(6.6, 'mi', 'P', 8, t=True)])),
+     dict(t=[10.4, 17.0], cap='Stok sekarang<br><b>tanpa ke toko</b>', win=grid(vv('C', 'D', 'N'), [ry('v_vis', 5), ry('v_vis', 2470, 2476)], top=470,
+          hl=[HC(11.8, 'v_vis', 'N', V['ani_roti'], None, V['mm_kacang'], t=True)]),
+          badge=BADGE('STOK DI TOKO', '244 pcs', 12.8, 1200))],
+    dict(t=[17.0, 20.8], judul='Modalmu di rak orang,<br><b>tetap terpantau</b>', chips=['Stok per toko', 'Nilai stok', 'Tarik bagus saat berhenti']), 20.8)
 
-# 10 kontrakan tahunan
+# 10 laba setahun
 videos['s10'] = short(
-    dict(type='kalender', judul='Kontrakan bayar setahun,<br><b>kapan tagih lagi?</b>', bulan='JUL 2027', tgl='1', ket='Tagihan berikutnya'), 3.8,
-    [dict(t=[3.8, 10.6], cap='Siklus <b>Tahunan</b><br>dengan harga khusus', win=grid([C('tn_full', 'B'), C('tn_full', 'F', 'G')], [ry('tn_full', 5), ry('tn_full', 15, 22)], top=470,
-          hl=[HR(5.8, 'tn_full', TN['Bambang']), HC(6.8, 'tn_full', 'G', TN['Bambang'], t=True)])),
-     dict(t=[10.6, 17.0], cap='Tagihan berikutnya<br><b>sudah terjadwal</b>', win=grid([C('tn_full', 'P'), C('tn_full', 'Q', 'R')], [ry('tn_full', 5), ry('tn_full', 15, 22)], top=470,
-          hl=[HR(12.0, 'tn_full', TN['Bambang']), HC(12.8, 'tn_full', 'R', TN['Bambang'], t=True)]),
-          badge=BADGE('1 JUL 2027 · 12 × 1.400.000', 16800000, 13.6, 1120, 0))],
-    dict(t=[17.0, 20.8], judul='Kos &amp; kontrakan,<br><b>satu file</b>', chips=['Tahunan, 6, 3 bulanan', 'Harga khusus per penghuni', 'Kontrak habis diingatkan']), 20.8)
+    dict(type='angka', judul='Laba bersih<br>titip jual 2026', angka=16526850, fmt='rp', ket='setelah HPP, basi, dan bensin'), 3.8,
+    [dict(t=[3.8, 10.6], cap='Laporan<br><b>per bulan</b>', win=grid([C('lp_month', 'B'), C('lp_month', 'L', 'M')], [ry('lp_month', 8), ry('lp_month', 17, 21)], dw=980, top=480,
+          hl=[HR(5.6, 'lp_month', 18), HC(7.0, 'lp_month', 'L', 21, t=True)])),
+     dict(t=[10.6, 17.0], cap='Laku vs basi<br><b>setahun</b>', win=grid([C('lp_month', 'B'), C('lp_month', 'D', 'F')], [ry('lp_month', 8), ry('lp_month', 17, 21)], dw=980, top=480,
+          hl=[HC(12.2, 'lp_month', 'F', 21, t=True)]),
+          badge=BADGE('TINGKAT LAKU 2026', '87,9%', 13.0, 1100))],
+    dict(t=[17.0, 20.8], judul='Tahu usaha titip<br><b>benar-benar untung</b>', chips=['Per bulan', 'Per toko', 'Per produk']), 20.8)
 
 TPL = """<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"></head>
 <body><div id="stage" style="width:1080px;height:1920px"><div class="grid"></div></div>

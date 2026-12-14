@@ -6,7 +6,7 @@
   const lg = el('', LOGO, 'left:850px;top:170px');
   K(lg, [[0.1, { o: 0, s: 0.3, r: -20 }], [0.6, { o: 1, s: 1, r: 0 }, 'back'], [i1 - 0.3, {}], [i1, { o: 0, s: 0.8 }]]); sfx(0.15, 'pop');
   words(el('c h1', C.intro.judul, 'top:440px'), 0.5, i1, 0.12, false);
-  show(el('c h3', C.intro.sub, 'top:660px;color:#d4eaf2'), 1.1, i1);
+  show(el('c h3', C.intro.sub, 'top:660px;color:#f3dcc6'), 1.1, i1);
   chipAt(C.intro.chips.join('  ·  '), 1.6, i1, 790);
   // bilah kemajuan
   const bars = [];
@@ -32,7 +32,7 @@
       }
       if (p.cards) {
         p.cards.forEach((c, i) => {
-          const d = el('tcard', `<b style="color:${c.w || '#1F5E78'}">${c.judul}</b><span>${c.isi}</span>`, `left:${p.left || 760}px;top:${(p.top || 170) + i * (p.step || 200)}px;width:${p.width || 1040}px`);
+          const d = el('tcard', `<b style="color:${c.w || '#7B3F1E'}">${c.judul}</b><span>${c.isi}</span>`, `left:${p.left || 760}px;top:${(p.top || 170) + i * (p.step || 200)}px;width:${p.width || 1040}px`);
           const t0 = pa + 0.2 + i * 0.5;
           K(d, [[t0, { o: 0, x: 80 }], [t0 + 0.4, { o: 1, x: 0 }, 'out'], [pb - 0.3, {}], [pb, { o: 0, y: -30 }]]); sfx(t0, 'swish');
         });
@@ -46,7 +46,7 @@
   const lg2 = el('', LOGO, 'left:850px;top:170px');
   K(lg2, [[o0 + 0.05, { o: 0, s: 0.3, r: -15 }], [o0 + 0.5, { o: 1, s: 1, r: 0 }, 'back'], [o1, {}]]); sfx(o0 + 0.1, 'pop');
   K(el('c h1', C.outro.judul, 'top:440px'), [[o0 + 0.4, { o: 0, y: 40 }], [o0 + 0.8, { o: 1, y: 0 }, 'out'], [o1, {}]]);
-  K(el('c h3', C.outro.sub, 'top:580px;color:#d4eaf2'), [[o0 + 0.7, { o: 0 }], [o0 + 1.0, { o: 1 }], [o1, {}]]);
+  K(el('c h3', C.outro.sub, 'top:580px;color:#f3dcc6'), [[o0 + 0.7, { o: 0 }], [o0 + 1.0, { o: 1 }], [o1, {}]]);
   const c = el('c h2', `<b class="pill">${C.outro.cta}</b>`, 'top:690px'); K(c, [[o0 + 1.0, { o: 0, s: 0.6 }], [o0 + 1.4, { o: 1, s: 1 }, 'back'], [o1, {}]]); sfx(o0 + 1.05, 'ding');
   E.fns.push(t => { if (t > o0 + 0.6) lg2.style.transform += ` translateY(${(Math.sin(t * 2) * 6).toFixed(2)}px)`; });
   const g = document.querySelector('#stage .grid'); E.fns.push(t => { g.style.transform = `translate(${(t * 9) % 60}px,${(t * 14) % 60}px)`; });

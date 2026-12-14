@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 A = os.path.join(ROOT, "assets"); OUT = os.path.join(ROOT, "dist", "docs"); os.makedirs(OUT, exist_ok=True)
 TMP = os.path.join(ROOT, "tmp", "docs"); os.makedirs(TMP, exist_ok=True)
-LINKS = dict(guide=os.environ.get("GUIDE_URL", "https://readyku.github.io/kasir/kos/"), lynk="https://readykuid.lynk.id",
+LINKS = dict(guide=os.environ.get("GUIDE_URL", "https://readyku.github.io/kasir/titip/"), lynk="https://readykuid.lynk.id",
              mail="readyku.id@gmail.com", ig="https://instagram.com/readyku.id")
 
 CSS = f"""
@@ -20,29 +20,29 @@ CSS = f"""
 body{{font-family:PJ,sans-serif;color:#1F2933;font-size:10.5pt;line-height:1.5}}
 .pg{{width:210mm;height:297mm;padding:16mm 15mm 14mm;position:relative;page-break-after:always;overflow:hidden}}
 .pg:last-child{{page-break-after:auto}}
-.hd{{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1F5E78;padding-bottom:6px;margin-bottom:12px;font-size:8.5pt;color:#56656E}}
+.hd{{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #7B3F1E;padding-bottom:6px;margin-bottom:12px;font-size:8.5pt;color:#56656E}}
 .hd img{{height:20px}}
 .ft{{position:absolute;bottom:8mm;left:15mm;right:15mm;font-size:7.5pt;color:#8a90a6;display:flex;justify-content:space-between}}
-h1{{font-size:24pt;font-weight:800;color:#1F5E78;line-height:1.15;margin-bottom:6px}}
-h2{{font-size:16pt;font-weight:800;color:#1F5E78;margin:4px 0 8px}}
-h3{{font-size:11.5pt;font-weight:800;color:#D9683A;margin:10px 0 4px}}
+h1{{font-size:24pt;font-weight:800;color:#7B3F1E;line-height:1.15;margin-bottom:6px}}
+h2{{font-size:16pt;font-weight:800;color:#7B3F1E;margin:4px 0 8px}}
+h3{{font-size:11.5pt;font-weight:800;color:#D9822B;margin:10px 0 4px}}
 p{{margin:0 0 6px}}
 ul,ol{{margin:2px 0 8px 18px}} li{{margin:2px 0}}
-.shot{{width:100%;border:1px solid #D3DEE4;border-radius:6px;box-shadow:0 4px 14px rgba(18,38,58,.10);margin:6px 0 8px}}
-.note{{background:#E9F2F6;border-left:4px solid #1F5E78;padding:8px 10px;border-radius:4px;font-size:9.5pt;margin:6px 0}}
-.warn{{background:#FFF1EA;border-left:4px solid #D9683A;padding:8px 10px;border-radius:4px;font-size:9.5pt;margin:6px 0}}
+.shot{{width:100%;border:1px solid #E2D7CB;border-radius:6px;box-shadow:0 4px 14px rgba(18,38,58,.10);margin:6px 0 8px}}
+.note{{background:#F6EEE4;border-left:4px solid #7B3F1E;padding:8px 10px;border-radius:4px;font-size:9.5pt;margin:6px 0}}
+.warn{{background:#FFF1EA;border-left:4px solid #D9822B;padding:8px 10px;border-radius:4px;font-size:9.5pt;margin:6px 0}}
 table.t{{border-collapse:collapse;width:100%;font-size:9pt;margin:4px 0 8px}}
-table.t th{{background:#1F5E78;color:#fff;text-align:left;padding:4px 6px}} table.t td{{border-bottom:1px solid #E1ECF1;padding:4px 6px;vertical-align:top}}
+table.t th{{background:#7B3F1E;color:#fff;text-align:left;padding:4px 6px}} table.t td{{border-bottom:1px solid #EFE4D8;padding:4px 6px;vertical-align:top}}
 .k{{display:inline-block;min-width:22px;text-align:center;font-weight:800;border-radius:4px;padding:0 4px}}
-.cover{{background:linear-gradient(160deg,#1F5E78 0%,#123a4c 70%);color:#fff;padding:22mm 18mm}}
-.cover h1{{color:#fff;font-size:34pt}} .cover .sub{{font-size:13pt;color:#CFE3EC;margin:8px 0 14px;max-width:150mm}}
+.cover{{background:linear-gradient(160deg,#7B3F1E 0%,#4a2410 70%);color:#fff;padding:22mm 18mm}}
+.cover h1{{color:#fff;font-size:34pt}} .cover .sub{{font-size:13pt;color:#F1DCCB;margin:8px 0 14px;max-width:150mm}}
 .pills span{{display:inline-block;background:#F5A524;color:#12263A;font-weight:800;border-radius:20px;padding:3px 12px;margin:0 6px 6px 0;font-size:10pt}}
 .cover .shot{{border:3px solid #fff;margin-top:14px}}
 .steps{{counter-reset:s}} .steps li{{list-style:none;position:relative;padding-left:34px;margin:8px 0}}
 .steps li:before{{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:7px;background:#F5A524;color:#12263A;font-weight:800;text-align:center;line-height:24px}}
 .two{{display:flex;gap:12px}} .two>div{{flex:1}}
-.qr{{display:flex;gap:16px;align-items:center;background:#F4F8FA;border:1px solid #D3DEE4;border-radius:10px;padding:10px 12px;margin:8px 0}}
-.qr img{{width:30mm;height:30mm}} .qr b{{font-size:11pt;color:#1F5E78}} .qr a{{color:#0E7C6E;font-weight:700;text-decoration:none;word-break:break-all}}
+.qr{{display:flex;gap:16px;align-items:center;background:#FBF5EE;border:1px solid #E2D7CB;border-radius:10px;padding:10px 12px;margin:8px 0}}
+.qr img{{width:30mm;height:30mm}} .qr b{{font-size:11pt;color:#7B3F1E}} .qr a{{color:#0E7C6E;font-weight:700;text-decoration:none;word-break:break-all}}
 """
 
 def img(name, lang, box=None, w=1800):
@@ -61,87 +61,85 @@ def I(name, box=None, style=""): return ("IMG", name, box, style)
 
 T = {
 "ID": dict(
-    file="Panduan_Kelola-Kos-Kontrakan_ID.pdf", start="Mulai_di_Sini_Kelola-Kos-Kontrakan_ID.pdf",
-    title="Kelola Kos & Kontrakan", hd="Panduan Pemakaian · v1.0",
-    sub="Tagihan sewa otomatis per penghuni, bayar nyicil, denda telat, listrik per kWh dari meteran, deposit, kuitansi + pesan WhatsApp, pengeluaran, dan laba bersih dalam satu file.",
+    file="Panduan_Titip-Jual_ID.pdf", start="Mulai_di_Sini_Titip-Jual_ID.pdf",
+    title="Titip Jual ke Warung & Toko", hd="Panduan Pemakaian · v1.0",
+    sub="Catat titipan di banyak warung, kantin, dan toko: barang laku dan setoran keluar sendiri, barang basi jadi rugi yang kelihatan, jadwal keliling, nota + pesan WhatsApp, dan laba per toko.",
     pills=["Excel 2016+", "Google Sheets", "Excel Online & Mac", "Tanpa makro", "ID / EN"],
     pages=[
      ("Isi paket & cara mulai", ["""
 <h3>Isi paket</h3><table class="t"><tr><th>File</th><th>Untuk apa</th></tr>
-<tr><td>Readyku_Kelola-Kos-Kontrakan_Contoh_ID.xlsx</td><td>Berisi data contoh Kos Putri Melati (14 unit, 17 penghuni, Jan–Des 2026). Buka dulu untuk melihat semua fitur bekerja.</td></tr>
-<tr><td>Readyku_Kelola-Kos-Kontrakan_Kosong_ID.xlsx</td><td>File kosong untuk kos / kontrakanmu sendiri.</td></tr>
+<tr><td>Readyku_Titip-Jual_Contoh_ID.xlsx</td><td>Data contoh Dapur Mbak Lia: 10 mitra, 6 produk, Jan–Des 2026. Buka dulu untuk melihat semua fitur bekerja.</td></tr>
+<tr><td>Readyku_Titip-Jual_Kosong_ID.xlsx</td><td>File kosong untuk usahamu sendiri.</td></tr>
 <tr><td>…_Sample_EN.xlsx / …_Blank_EN.xlsx</td><td>Versi bahasa Inggris (semua label juga bisa diganti ID/EN dari Home).</td></tr>
 <tr><td>Panduan PDF + video tutorial</td><td>Panduan ini dan video cara pakai.</td></tr></table>
-<h3>Bisa dibuka di</h3><p>Microsoft Excel 2016 ke atas (Windows & Mac), Excel Online, dan Google Sheets. Tidak ada makro, jadi tidak muncul peringatan keamanan. <b>Google Sheets:</b> unggah file ke Google Drive, klik kanan › Buka dengan › Google Spreadsheet, lalu File › Simpan sebagai Google Spreadsheet.</p>
+<h3>Bisa dibuka di</h3><p>Microsoft Excel 2016 ke atas (Windows & Mac), Excel Online, dan Google Sheets. Tidak ada makro, jadi tidak muncul peringatan keamanan. <b>Google Sheets:</b> unggah ke Google Drive, klik kanan › Buka dengan › Google Spreadsheet, lalu File › Simpan sebagai Google Spreadsheet.</p>
 <h3>Mulai dalam 4 langkah</h3><ol class="steps">
-<li><b>Pengaturan:</b> isi bulan mulai pembukuan, aturan jatuh tempo, toleransi & denda telat, tarif listrik, dan rekening untuk pembayaran.</li>
-<li><b>Kamar & Penghuni:</b> isi kode kamar, harga sewa, jenis listrik. Lalu penghuni: nama, WA, kamar, tanggal masuk, siklus bayar, deposit.</li>
-<li><b>Setiap ada uang masuk:</b> catat di Pembayaran (boleh nyicil). Akhir bulan isi angka meteran. Galon, laundry, kerusakan masuk Tagihan Lain.</li>
-<li><b>Tagihan Bulan Ini:</b> lihat siapa yang lunas, belum jatuh tempo, atau telat, lalu klik WA tagih. Kirim Kuitansi, pantau Dashboard.</li></ol>
-<div class="note"><b>Warna sel:</b> putih = isi sendiri, abu-abu = otomatis (rumus terkunci tanpa password). Kolom <b>Cek</b> memberi tanda ✓ atau ⚠ dengan penjelasan.</div>""",
+<li><b>Pengaturan & Produk:</b> isi WA usaha dan rekening. Produk: nama, HPP per pcs, harga titip (yang disetor toko ke kamu), harga jual eceran, umur simpan (hari).</li>
+<li><b>Mitra:</b> daftar warung, kantin, toko tempat titip: no. WA, skema setoran, kunjungi tiap berapa hari.</li>
+<li><b>Tiap kunjungan:</b> di Kunjungan isi satu baris per produk: sisa di rak, yang ditarik, kiriman baru. Uang yang diterima dicatat di Setoran.</li>
+<li><b>Lihat hasilnya:</b> Nota + WA, Jadwal Keliling, Kartu Mitra, Dashboard, Laporan.</li></ol>
+<p>Arti warna: <span class="k" style="background:#fff;border:1px solid #C9A988">putih</span> = isi sendiri, <span class="k" style="background:#F2F1EF">abu-abu</span> = otomatis (rumus terkunci, tanpa password). Kolom <b>Cek</b> memberi ✓ atau ⚠ dengan penjelasan di tiap baris.</p>""",
         I("home", (0, 0.27, 1, 0.56))]),
-     ("Pengaturan", ["""<p>Diisi sekali di awal. Semua tagihan mengikuti aturan di sini.</p><ul>
-<li><b>Mulai pembukuan</b> – bulan pertama yang dicatat. Satu file menampung 36 bulan. Tunggakan dari buku lama: catat di Tagihan Lain jenis <b>Saldo awal (buku lama)</b>.</li>
-<li><b>Tanggal hari ini</b> – kosongkan supaya otomatis memakai tanggal komputer. Isi hanya untuk melihat keadaan di tanggal lain.</li>
-<li><b>Jatuh tempo</b> – <b>Tanggal masuk</b>: tiap penghuni bayar di tanggal masuknya (masuk tgl 18 → bayar tiap tgl 18). <b>Tanggal tetap</b>: semua bayar di tanggal yang sama (misal tgl 5); bulan pertama dihitung <b>prorata</b> dan dibulatkan ke ribuan. Contoh: masuk 20 Mar, sewa Rp900.000, tanggal tetap 5 → tagihan 20 Mar = 900.000 × 16/31 = Rp465.000, lalu Rp900.000 tiap tgl 5.</li>
-<li><b>Toleransi & denda</b> – denda dikenakan sekali per tagihan sewa bila tagihan itu belum lunas setelah jatuh tempo + toleransi. Isi 0 bila tidak memakai denda.</li>
-<li><b>Tarif listrik per kWh & biaya admin</b> – untuk kamar dengan listrik Meteran.</li>
-<li><b>Rekening / QRIS</b> – tampil di Kuitansi dan teks WhatsApp.</li></ul>""",
-        I("set_top"), """<h3>Daftar pilihan</h3><p>Siklus bayar (nama bebas, angka bulan menentukan tagihan), lokasi, tipe kamar, jenis tagihan lain (Potongan = Ya mengurangi tagihan), kategori pengeluaran, dan cara bayar. Cara bayar terakhir <b>Potong deposit</b> tetap ada untuk penghuni yang tunggakannya diambil dari deposit.</p>""",
-        I("set_lists", (0, 0, 1, 0.75))]),
-     ("Kamar & Penghuni", ["""<h3>Kamar</h3><p>Satu baris per kamar / unit (maks 60). Isi <b>harga sewa per bulan</b>. Mau naik harga? Isi <b>harga baru</b> dan <b>tanggal mulai</b>: tagihan yang jatuh tempo mulai tanggal itu memakai harga baru, tagihan lama tidak berubah. <b>Listrik</b>: Meteran (ditagih per kWh), Termasuk (sudah di sewa), atau Token (penghuni beli sendiri). Status, penghuni sekarang, jatuh tempo, dan tunggakan terisi otomatis.</p>""",
-        I("km"), """<h3>Penghuni</h3><p>Satu baris per penghuni per kamar (maks 80, termasuk yang sudah keluar). <b>Jangan hapus</b> penghuni yang keluar; isi <b>tanggal keluar</b> saja supaya riwayat dan laporan tetap benar.</p><ul>
-<li><b>Siklus bayar</b>: Bulanan, 3 Bulan, 6 Bulan, Tahunan (kosong = Bulanan). Kontrakan bayar setahun? Pilih Tahunan; tagihan 12 × harga muncul di tanggal masuknya.</li>
-<li><b>Harga khusus / bulan</b> menggantikan harga kamar (misal diskon bayar setahun). <b>Tambahan / bulan</b> ikut ditagih bersama sewa (AC, parkir mobil, orang kedua).</li>
-<li><b>Deposit</b>, <b>Meter saat masuk</b> (kamar Meteran), <b>Kontrak sampai</b> (muncul di Dashboard 30 hari sebelum habis).</li>
-<li>Kolom otomatis: Status (LUNAS / Telat 5 hari / Nunggak 2 tagihan / Keluar), jatuh tempo & tagihan berikutnya, sisa tunggakan, dan deposit kembali (saran).</li></ul>"""]),
-     ("Meteran listrik", ["""<p>Untuk kamar dengan listrik <b>Meteran</b>. Satu baris per kamar, satu kolom per bulan. Di akhir bulan (atau tanggal 1), catat angka di meteran kamar. Isi <b>Meter awal</b> sekali saat mulai memakai file.</p>""",
-        I("mt", (0, 0, 1, 1)), """
-<h3>Cara hitungnya</h3><p>Pemakaian bulan ini = angka bulan ini − angka terakhir sebelumnya. Pemakaian ini ditagih bersama sewa <b>bulan berikutnya</b>. Contoh A07 (Anisa): akhir Nov 4.308 − akhir Okt 4.200 = <b>108 kWh × Rp1.500 = Rp162.000</b>, masuk tagihan Desember.</p>
-<ul><li><b>Penghuni baru di tengah bulan:</b> isi <b>Meter saat masuk</b> di sheet Penghuni. Intan masuk 25 Nov dengan meter 5.167 → pemakaian Nov = 5.186 − 5.167 = 19 kWh.</li>
-<li><b>Penghuni keluar:</b> pemakaian bulan terakhirnya tetap ditagih bila ia masih menempati kamar di akhir bulan sebelumnya. Bila keluar di tengah bulan, catat sisa listriknya di Tagihan Lain jenis <b>Listrik akhir</b>.</li>
-<li>Kotak <b>merah</b> = angka lebih kecil dari bulan sebelumnya (meteran diganti atau salah ketik). Bulan yang lupa dicatat tidak ditagih; pemakaiannya ikut di bulan berikutnya yang dicatat.</li></ul>"""]),
-     ("Pembayaran & tagihan lain", ["""<p>Catat <b>setiap</b> uang masuk dari penghuni: tanggal, nama (pilih dari daftar), jumlah, cara bayar. Boleh <b>nyicil</b> berkali-kali; pembayaran otomatis menutup tagihan paling lama dulu. Nomor kuitansi dan <b>sisa setelah bayar</b> keluar sendiri.</p>""",
-        I("py", (0, 0, 1, 0.7)), """<ul><li><b>Bayar di muka</b> (misal 31 Jan untuk tagihan 3 Feb) dicatat apa adanya; tanda ✓ menjelaskan bahwa uang itu masuk ke tagihan berikutnya.</li>
-<li><b>Potong deposit:</b> penghuni keluar dan masih kurang? Catat Pembayaran dengan cara bayar <b>Potong deposit</b>. Tunggakan lunas dan Deposit kembali langsung berkurang.</li></ul>
-<h3>Tagihan Lain</h3><p>Galon, laundry, kerusakan, saldo awal buku lama, atau <b>potongan</b> (misal AC rusak 3 hari). Masuk ke tagihan bulan sesuai tanggalnya. Jenis dengan Potongan = Ya otomatis mengurangi tagihan.</p>""",
-        I("tl")]),
-     ("Tagihan Bulan Ini", ["""<p>Layar utama untuk menagih. Pilih bulan di kotak kuning (kosong = bulan ini). Semua penghuni yang ditagih tampil berurutan per kamar.</p>""",
-        I("bl_full"), """
-<table class="t"><tr><th>Status</th><th>Artinya</th></tr>
-<tr><td><b style="color:#146C43">LUNAS</b></td><td>Tidak ada sisa (termasuk yang sudah bayar di muka).</td></tr>
-<tr><td><b style="color:#1D4ED8">Jatuh tempo 18 Des</b></td><td>Tagihan bulan ini belum waktunya dibayar.</td></tr>
-<tr><td><b style="color:#B42318">Telat 5 hari</b></td><td>Lewat jatuh tempo dan belum lunas. Setelah toleransi, denda ditambahkan sekali.</td></tr>
-<tr><td><b style="color:#B42318">Nunggak 2 tagihan</b></td><td>Dua tagihan sewa atau lebih belum lunas.</td></tr></table>
-<p>Contoh Dewi (A02): jatuh tempo 10 Des, toleransi 3 hari, belum bayar sampai 15 Des → sewa 800.000 + denda 50.000 = <b>Rp850.000, Telat 5 hari</b>. <b>WA tagih</b> membuka WhatsApp dengan pesan ringkas berisi sisa tagihan dan jatuh tempo.</p>"""]),
-     ("Kuitansi", ["<div class='two'><div>", I("kw_doc"), """</div><div>
-<p>Pilih penghuni dan bulan. Lembar ini berubah sendiri: <b>TAGIHAN SEWA</b> bila masih ada sisa, <b>KUITANSI · LUNAS</b> bila sudah lunas.</p>
-<p>Isinya: sisa bulan sebelumnya, sewa dengan periodenya, prorata, listrik (kWh × tarif), sampai 5 tagihan lain, denda, total, sampai 5 pembayaran (tanggal, cara bayar, nomor kuitansi), sisa, dan cara bayar (rekening/QRIS dari Pengaturan).</p>
-<p>Cetak A4 portrait, simpan PDF, atau screenshot.</p>
-<h3>Teks WhatsApp</h3><p>Di sebelah kanan ada teks rapi siap salin (pilih sel I10:I23, Ctrl+C, tempel ke chat). Tombol hijau membuka WhatsApp penghuni dengan ringkasan satu kalimat.</p>""",
-        I("kw_wa", (0, 0, 1, 0.82)), "</div></div>"]),
-     ("Kartu Penghuni & deposit", ["""<p>Riwayat lengkap satu penghuni: tiap bulan tagihan, pembayaran, dan <b>saldo berjalan</b>. Pakai saat ada selisih paham ("perasaan sudah bayar"). Saldo positif = masih kurang bayar; negatif = lebih bayar dan otomatis menjadi potongan bulan berikutnya.</p>""",
-        I("kp_full"), """<h3>Deposit</h3><ul><li><b>Deposit dipegang</b> (Dashboard) = deposit semua penghuni yang belum dikembalikan.</li>
-<li><b>Deposit kembali (saran)</b> = deposit − yang sudah dipotong − tunggakan.</li>
-<li>Saat penghuni keluar: isi tanggal keluar, catat kerusakan di Tagihan Lain, catat Pembayaran <b>Potong deposit</b> sebesar tunggakan, kembalikan sisanya, lalu isi <b>Deposit dikembalikan tgl</b>. Contoh Novi (A04): deposit 750.000 − kerusakan 150.000 − galon 20.000 = Rp580.000 dikembalikan.</li></ul>"""]),
-     ("Dashboard & laporan", ["""<p><b>Dashboard</b> per bulan: okupansi, tagihan terbit, uang masuk, tunggakan hari ini, pengeluaran, laba bersih, deposit dipegang, dan kamar kosong + potensi sewa yang hilang. Daftar perhatian: belum bayar / telat, jatuh tempo 7 hari ke depan, kontrak habis 30 hari, kamar kosong.</p>""",
-        I("dash_full", (0, 0.1, 1, 0.82)), """<p><b>Laporan Tahunan</b>: per bulan (tagihan, pembayaran, tunggakan, pengeluaran per kategori, laba bersih, margin, okupansi, deposit) dan per kamar (bulan terisi, tagihan, pembayaran, biaya kamar, bersih). Pengeluaran dicatat di sheet Pengeluaran; isi kolom Kamar bila biaya khusus satu kamar.</p>"""]),
-     ("Tanya jawab & lisensi", ["""
-<h3>Bisa di Google Sheets dan HP?</h3><p>Bisa. Semua rumus jalan tanpa makro. Di HP pakai aplikasi Google Sheets atau Excel untuk mencatat pembayaran; untuk cetak kuitansi lebih nyaman di laptop.</p>
-<h3>Lebih dari 60 kamar atau 80 penghuni?</h3><p>Pakai file kedua per lokasi / gedung.</p>
-<h3>Sudah lewat 36 bulan?</h3><p>Mulai file Kosong baru: salin daftar kamar & penghuni aktif, lalu catat sisa tunggakan masing-masing sebagai Tagihan Lain jenis Saldo awal.</p>
-<h3>Penghuni pindah kamar?</h3><p>Isi tanggal keluar di baris lama, buat baris baru dengan kamar baru dan nama yang dibedakan (misal Rina 2). Lunasi atau pindahkan sisanya lewat Tagihan Lain.</p>
-<h3>Salah catat pembayaran?</h3><p>Perbaiki saja selnya. Tagihan, denda, status, dan laporan ikut terhitung ulang.</p>
-<h3>Denda tidak mau dipakai?</h3><p>Isi Denda = 0 di Pengaturan. Denda manual tetap bisa lewat Tagihan Lain.</p>
-<h3>Tombol WA hanya membuka chat?</h3><p>Biasanya karena nama kos atau nama penghuni sangat panjang (link WhatsApp di Excel dibatasi 255 karakter). Salin teks dari sheet Kuitansi.</p>
-<h3>Lisensi</h3><p>Lisensi untuk 1 usaha (boleh beberapa lokasi milik sendiri). Boleh dipakai dan diubah untuk usaha sendiri; tidak boleh dijual ulang, dibagikan, atau diunggah ulang. Pertanyaan: <b>readyku.id@gmail.com</b> · Instagram <b>@readyku.id</b> · template lain di <b>readykuid.lynk.id</b>.</p>"""]),
+     ("Pengaturan, Produk & Harga Khusus", ["""<h3>Pengaturan</h3><ul>
+<li><b>Tanggal hari ini</b> – kosongkan supaya otomatis memakai tanggal komputer. Isi tanggal tertentu bila ingin melihat posisi di tanggal itu.</li>
+<li><b>Kunjungi tiap (hari), bawaan</b> – dipakai bila kolom Kunjungi tiap di Mitra kosong.</li>
+<li><b>Ingatkan setoran setelah (hari)</b> – di Jadwal, hari sejak setoran terakhir jadi merah bila lewat batas ini dan masih ada yang belum disetor.</li>
+<li><b>Rekening / QRIS</b> – tampil di nota dan teks WA. Daftar pilihan (jenis mitra, cara bayar, kategori biaya, satuan) boleh diubah. Skema setoran dan status tetap karena dipakai rumus.</li></ul>""",
+        I("set_top"), """<h3>Produk</h3><p>Satu baris per produk (maks 30). <b>HPP / pcs</b> = modal per pcs (bahan + kemasan; boleh ambil dari template Kalkulator HPP). <b>Harga titip</b> = uang yang disetor toko ke kamu per pcs. <b>Harga jual eceran</b> = harga di rak (dipakai untuk mitra skema komisi). <b>Umur simpan</b> menentukan kapan kamu harus mampir lagi sebelum basi.</p>""",
+        I("pr"), """<h3>Harga Khusus</h3><p>Kantin sekolah minta harga lebih murah, atau satu toko ambil banyak? Isi mitra + produk + harga setor khusus. Harga ini mengalahkan harga titip atau komisi biasa untuk pasangan itu saja.</p>""",
+        I("hk")]),
+     ("Mitra (warung, kantin, toko)", ["""<p>Satu baris per tempat titip (maks 60). <b>Jangan hapus</b> mitra yang berhenti; ubah <b>Status</b> jadi Berhenti supaya riwayat dan laporan tetap benar.</p>
+<h3>Dua skema setoran</h3><table class="t"><tr><th>Skema</th><th>Cara hitung</th><th>Contoh</th></tr>
+<tr><td><b>Harga titip</b></td><td>Toko setor harga tetap per pcs. Selisih ke harga jual = untung toko.</td><td>Donat dijual Rp3.000, disetor Rp2.500. Laku 12 = setor Rp30.000.</td></tr>
+<tr><td><b>Komisi %</b></td><td>Toko mengambil persen dari harga jual, sisanya disetor.</td><td>Keripik Rp12.000, komisi 20% = setor Rp9.600 per bungkus.</td></tr></table>
+<p><b>Kunjungi tiap (hari)</b> = jadwal rutin. Template otomatis mempercepat jadwal bila ada produk dengan umur simpan lebih pendek yang masih ada di toko (roti 3 hari, donat 2 hari).</p>""",
+        I("mi_left"), """<p>Kolom abu-abu di kanan terisi sendiri: kunjungan terakhir, kunjungi lagi (merah bila lewat), stok di toko, nilai stok, <b>belum disetor</b>, dan setoran terakhir.</p>""",
+        I("mi_auto")]),
+     ("Kunjungan: catat titipan", ["""<p>Inilah satu-satunya sheet yang diisi tiap kali datang ke toko. <b>Satu baris per produk per kunjungan</b>, urut tanggal (baris baru di bawah).</p>
+<table class="t"><tr><th>Kolom</th><th>Isi</th></tr>
+<tr><td>Sisa di rak (dihitung)</td><td>Jumlah yang masih ada di rak saat kamu datang, termasuk yang basi. Habis semua? Isi <b>0</b>.</td></tr>
+<tr><td>Tarik basi / rusak</td><td>Yang kamu tarik karena basi, kedaluwarsa, atau rusak. Dihitung sebagai rugi (HPP).</td></tr>
+<tr><td>Tarik bagus</td><td>Yang masih bagus tapi dibawa pulang (misal toko libur atau berhenti titip). Tidak dihitung rugi.</td></tr>
+<tr><td>Kirim baru</td><td>Tambahan stok yang kamu taruh hari ini.</td></tr></table>
+<div class="note"><b>Otomatis:</b> stok sebelum (dari kunjungan sebelumnya), <b>laku = stok sebelum − sisa</b>, harga setor per pcs, nilai setoran, dan stok sekarang = sisa − ditarik + kirim.</div>""",
+        I("vi_one"), """<ul><li><b>Titip pertama</b> di satu toko: sisa dikosongkan, isi kiriman saja. Kolom Cek menulis ✓ titip pertama.</li>
+<li><b>Mulai pakai padahal sudah ada barang di toko:</b> catat jumlah yang sekarang ada di rak sebagai Kirim baru di baris pertama.</li>
+<li>Lupa menghitung sisa? Kosongkan sisa: template menganggap belum ada yang laku dan kolom Cek mengingatkan. Sisa lebih banyak dari stok sebelumnya, tarik lebih dari sisa, atau tanggal mundur juga diberi tanda ⚠.</li>
+<li>Barisnya boleh difilter. Jangan diurutkan ulang (urutan baris = urutan kunjungan).</li></ul>"""]),
+     ("Setoran & biaya lain", ["""<h3>Setoran</h3><p>Catat setiap uang dari mitra: tanggal, mitra, jumlah, cara bayar. Boleh sebagian. Kolom <b>Belum disetor setelah ini</b> menunjukkan sisa yang masih di tangan mitra setelah pembayaran itu (hijau = beres).</p>""",
+        I("st", (0, 0, 1, 0.75)), """<div class="note">Belum disetor = total nilai barang laku sampai hari ini − total setoran. Ada toko yang bayar sebulan sekali (contoh: Minimarket Barokah tiap tanggal 10)? Biarkan saja, angkanya terus terlihat di Mitra, Jadwal, dan Dashboard sampai dibayar.</div>
+<h3>Biaya lain</h3><p>Bensin, parkir, plastik, rak display. Isi kolom <b>Mitra</b> bila biaya itu khusus untuk satu toko (misal rak baru untuk Warkop Mang Ujang), supaya laba per toko di Kartu Mitra benar.</p>""",
+        I("ex", (0, 0, 1, 0.6))]),
+     ("Jadwal Keliling", ["""<p>Daftar mitra urut dari yang paling mendesak. <b>Kunjungi lagi</b> = kunjungan terakhir + MIN(kunjungi tiap, umur simpan produk yang masih ada di toko). Jadi kalau di toko masih ada donat (umur 2 hari), jadwal maju walau kunjungan rutin tiap 4 hari.</p>""",
+        I("jd_full"), """<ul><li><b style="color:#B42318">Lewat n hari</b> = sudah lewat jadwal; datangi dulu. <b style="color:#9A5B00">Hari ini</b>, <b style="color:#1D4ED8">Besok</b>, lalu tanggal berikutnya.</li>
+<li><b>Umur simpan</b> = produk paling cepat basi yang masih ada di toko itu.</li>
+<li><b>Hari sejak setoran terakhir</b> merah bila lewat batas di Pengaturan dan masih ada yang belum disetor.</li>
+<li><b>Kirim WA</b> membuka WhatsApp dengan pesan siap kirim: kamu mampir hari ini / besok untuk cek titipan, plus jumlah yang belum disetor bila ada.</li>
+<li>Mitra yang berhenti tetap muncul selama masih ada stok atau setoran yang belum masuk.</li></ul>"""]),
+     ("Nota + pesan WhatsApp", ["<div class='two'><div>", I("nt_doc"), """</div><div>
+<p>Pilih <b>mitra</b>. Kosongkan <b>tanggal</b> untuk nota kunjungan terakhir, atau isi tanggal lain untuk nota lama.</p>
+<p>Nota berisi per produk: stok sebelum, sisa, laku, harga setor, subtotal, yang ditarik, kiriman, dan stok sekarang. Di bawahnya: setoran kunjungan ini, belum disetor sebelumnya, dibayar hari ini, dan sisa belum disetor.</p>
+<p>Cetak (A4 tegak) atau kirim lewat WA. Di bawah nota ada <b>teks nota untuk WhatsApp</b>: blok, salin, tempel di chat. Tombol hijau mengirim ringkasan satu kalimat.</p></div></div>""",
+        I("nt_wa", (0, 0, 1, 1), "width:72%")]),
+     ("Kartu Mitra: toko mana yang benar-benar untung", ["""<p>Pilih mitra dan tahun. Kartu menunjukkan laku, nilai setoran, basi (dan rugi HPP-nya), <b>tingkat laku</b> = laku ÷ (laku + basi + ditarik), laba, stok di toko, belum disetor, dan jadwal berikutnya. Tabel per bulan dan per produk menunjukkan di mana untung hilang.</p>""",
+        I("kp_full", (0, 0, 1, 1), "width:88%"), """<div class="warn">Contoh di file: Warung Pak Darmo laku 2.732 pcs setahun (terbanyak ke-2) tapi 1.425 pcs basi, tingkat laku 65,7%, laba hanya Rp637.600. Kurangi kiriman atau datang lebih sering, bukan menambah stok.</div>"""]),
+     ("Dashboard & Laporan", ["""<p><b>Dashboard</b>: pilih bulan & tahun (kosong = bulan ini). Kartu angka: barang laku, nilai setoran, uang diterima, belum disetor, stok di toko, basi/rusak, laba bersih, tingkat laku. Grafik 12 bulan nilai setoran vs laba bersih. Daftar: jadwal terdekat, belum setor terbesar, mitra paling untung, untung paling tipis, produk terlaris.</p>""",
+        I("dash_full", (0, 0.1, 1, 0.97), "width:86%"), """<p><b>Laporan Tahunan</b>: per bulan (kirim, laku, basi, tingkat laku, nilai setoran, uang diterima, HPP, rugi basi, biaya, laba, margin), per mitra, dan per produk.</p>"""]),
+     ("Tanya jawab", ["""
+<h3>Laba dihitung bagaimana?</h3><p>Laba bersih = nilai setoran barang laku − HPP barang laku − HPP barang basi/rusak − biaya lain. Nilai setoran dihitung saat barang laku, walau uangnya belum disetor (belum disetor terlihat terpisah).</p>
+<h3>Toko pakai komisi dan harganya pecahan?</h3><p>Nilai setoran tiap baris dibulatkan ke rupiah terdekat. Harga per pcs ditampilkan apa adanya.</p>
+<h3>Harga titip naik?</h3><p>Ubah harga di Produk berlaku untuk perhitungan baris lama juga. Supaya riwayat lama tidak berubah, buat produk baru (misal "Donat Kentang Gula 2027") atau pakai Harga Khusus untuk mitra tertentu.</p>
+<h3>Kapasitas</h3><p>60 mitra, 30 produk, 300 harga khusus, 8.000 baris kunjungan (±1 tahun untuk 7 toko × 3 produk tiap 2 hari), 2.000 setoran, 1.000 biaya. Penuh? Mulai file Kosong baru dan catat stok yang masih ada di toko sebagai kiriman pertama.</p>
+<h3>Google Sheets & HP</h3><p>Semua rumus jalan di Google Sheets. Di HP, isi Kunjungan lewat aplikasi Google Sheets; dropdown mitra & produk ikut muncul. Tombol WA membuka WhatsApp langsung.</p>
+<h3>Saya yang menerima titipan (kantin/toko)?</h3><p>Template ini dibuat untuk pihak penitip (yang membuat dan menaruh barang). Kalau kamu pemilik toko, kamu tetap bisa memakainya untuk mencatat titipan per penitip; nilai setoran berarti uang yang harus kamu bayar ke penitip.</p>
+<h3>Lisensi</h3><p>Lisensi untuk 1 usaha. Boleh dipakai dan diubah untuk usaha sendiri, tidak untuk dijual ulang, dibagikan, atau diunggah ulang. Pertanyaan: <b>readyku.id@gmail.com</b> · Instagram <b>@readyku.id</b> · template lain di <b>readykuid.lynk.id</b>.</p>"""]),
     ],
-    start_t=dict(h="Mulai di Sini", sub="Terima kasih sudah membeli Kelola Kos & Kontrakan dari Readyku.",
-        steps=["Buka file <b>Contoh</b> dulu untuk melihat semua fitur bekerja dengan data Kos Putri Melati.",
-               "Untuk kos / kontrakanmu, pakai file <b>Kosong</b>. Isi nama di Home, lalu buka <b>Pengaturan</b>: bulan mulai, aturan jatuh tempo, denda, tarif listrik, rekening.",
-               "Isi sheet <b>Kamar</b> (kode, harga, jenis listrik) lalu <b>Penghuni</b> (nama, WA, kamar, tanggal masuk, siklus, deposit).",
-               "Setiap ada uang masuk catat di <b>Pembayaran</b>. Akhir bulan isi <b>Meteran</b>.",
-               "Buka <b>Tagihan Bulan Ini</b>: tagih lewat WA, kirim <b>Kuitansi</b>, pantau <b>Dashboard</b>."],
+    start_t=dict(h="Mulai di Sini", sub="Terima kasih sudah membeli Titip Jual ke Warung & Toko dari Readyku.",
+        steps=["Buka file <b>Contoh</b> dulu untuk melihat semua fitur bekerja dengan data Dapur Mbak Lia.",
+               "Untuk usahamu, pakai file <b>Kosong</b>. Isi nama usaha di Home, lalu <b>Pengaturan</b> (WA, rekening) dan <b>Produk</b> (HPP, harga titip, harga jual, umur simpan).",
+               "Isi <b>Mitra</b>: warung, kantin, toko tempat titip, skema setoran, dan kunjungi tiap berapa hari.",
+               "Tiap kunjungan, catat di <b>Kunjungan</b> (sisa, tarik, kirim). Uang yang diterima catat di <b>Setoran</b>.",
+               "Kirim <b>Nota</b> lewat WA, cek <b>Jadwal Keliling</b>, <b>Kartu Mitra</b>, dan <b>Dashboard</b>."],
         gs="<b>Pakai Google Sheets?</b> Unggah file ke Google Drive › klik kanan › Buka dengan › Google Spreadsheet › File › Simpan sebagai Google Spreadsheet.",
         q1="Video tutorial & panduan online", q1d="Tonton video cara pakai dan unduh panduan PDF (file video juga ada di paket ini).",
         q2="Template Readyku lainnya", q2d="Paket hemat All-Access: semua template + template baru sampai akhir 2027.",
@@ -149,87 +147,85 @@ T = {
         lic="Lisensi 1 usaha · tidak untuk dijual ulang atau dibagikan."),
 ),
 "EN": dict(
-    file="Guide_Boarding-House-Rental-Manager_EN.pdf", start="Start_Here_Boarding-House-Rental-Manager_EN.pdf",
-    title="Boarding House & Rental Manager", hd="User Guide · v1.0",
-    sub="Automatic rent bills per tenant, part payments, late fees, electricity per kWh from meter readings, deposits, receipts + WhatsApp messages, expenses and net profit in one file.",
+    file="Guide_Consignment-Tracker_EN.pdf", start="Start_Here_Consignment-Tracker_EN.pdf",
+    title="Consignment Tracker for Small Producers", hd="User Guide · v1.0",
+    sub="Track goods you place at many shops, canteens and cafes: sales and payouts calculate themselves, stale goods show up as real losses, visit route, notes + WhatsApp messages and profit per shop.",
     pills=["Excel 2016+", "Google Sheets", "Excel Online & Mac", "No macros", "EN / ID"],
     pages=[
      ("Package & getting started", ["""
 <h3>What's inside</h3><table class="t"><tr><th>File</th><th>Use</th></tr>
-<tr><td>…_Sample_EN.xlsx</td><td>Sample data (Melati Boarding House: 14 units, 17 tenants, Jan–Dec 2026). Open it first to see every feature working.</td></tr>
-<tr><td>…_Blank_EN.xlsx</td><td>Empty file for your own property.</td></tr>
-<tr><td>…_Contoh_ID.xlsx / …_Kosong_ID.xlsx</td><td>Indonesian versions (labels switch ID/EN from Home in every file).</td></tr>
-<tr><td>Guide PDF + tutorial video</td><td>This guide and a how-to video.</td></tr></table>
-<h3>Works in</h3><p>Microsoft Excel 2016 or later (Windows & Mac), Excel Online and Google Sheets. No macros, so no security warnings. <b>Google Sheets:</b> upload to Google Drive, right-click › Open with › Google Sheets, then File › Save as Google Sheets.</p>
+<tr><td>…_Sample_EN.xlsx</td><td>Sample data (Lia's Kitchen: 10 partners, 6 products, Jan–Dec 2026). Open it first to see every feature working.</td></tr>
+<tr><td>…_Blank_EN.xlsx</td><td>Empty file for your own business.</td></tr>
+<tr><td>…_Contoh_ID.xlsx / …_Kosong_ID.xlsx</td><td>Indonesian version (labels can also be switched ID/EN on Home).</td></tr>
+<tr><td>PDF guide + video tutorial</td><td>This guide and the how-to video.</td></tr></table>
+<h3>Works in</h3><p>Microsoft Excel 2016 or newer (Windows & Mac), Excel Online and Google Sheets. No macros, so no security warning. <b>Google Sheets:</b> upload to Google Drive, right-click › Open with › Google Sheets, then File › Save as Google Sheets.</p>
 <h3>Start in 4 steps</h3><ol class="steps">
-<li><b>Settings:</b> book start month, due-date rule, grace days & late fee, electricity rate and your payment account.</li>
-<li><b>Rooms & Tenants:</b> room codes, rent, electricity type. Then tenants: name, WhatsApp, room, move-in date, pay cycle, deposit.</li>
-<li><b>Whenever money comes in:</b> log it in Payments (part payments are fine). Enter meter readings at month end. Water, laundry, damage go to Extra Charges.</li>
-<li><b>Monthly Bills:</b> see who is paid, not yet due or late, then click WhatsApp. Send Receipts and watch the Dashboard.</li></ol>
-<div class="note"><b>Cell colours:</b> white = your input, grey = automatic (locked formulas, no password). The <b>Check</b> columns show ✓ or ⚠ with an explanation.</div>""",
+<li><b>Settings & Products:</b> your WhatsApp and bank account. Products: name, cost per pcs, consignment price (what the shop pays you), retail price, shelf life (days).</li>
+<li><b>Partners:</b> list the shops where you place goods: WhatsApp, payout scheme, how often you visit.</li>
+<li><b>Every visit:</b> in Visits add one row per product: what is left on the shelf, what you pull, the new drop. Money received goes to Payments.</li>
+<li><b>See the results:</b> Note + WA, Visit Route, Partner Card, Dashboard, Report.</li></ol>
+<p>Colours: <span class="k" style="background:#fff;border:1px solid #C9A988">white</span> = your input, <span class="k" style="background:#F2F1EF">grey</span> = automatic (locked formulas, no password). The <b>Check</b> column shows ✓ or ⚠ with an explanation on every row.</p>""",
         I("home", (0, 0.27, 1, 0.56))]),
-     ("Settings", ["""<p>Set once. Every bill follows these rules.</p><ul>
-<li><b>Book start</b> – first month recorded. One file holds 36 months. Arrears from an old notebook: log them as Extra Charges type <b>Opening balance</b>.</li>
-<li><b>Today's date</b> – leave blank to use the computer date. Fill only to view the state on another date.</li>
-<li><b>Due date rule</b> – <b>Move-in date</b>: each tenant pays on their move-in day (moved in on the 18th → pays every 18th). <b>Fixed day</b>: everyone pays on the same day (e.g. the 5th); the first month is <b>prorated</b> and rounded to thousands. Example: moved in 20 Mar, rent Rp900,000, fixed day 5 → bill on 20 Mar = 900,000 × 16/31 = Rp465,000, then Rp900,000 every 5th.</li>
-<li><b>Grace & late fee</b> – charged once per rent bill that is still unpaid after the due date + grace days. Enter 0 for no late fee.</li>
-<li><b>Electricity rate per kWh & admin fee</b> – for Meter rooms.</li>
-<li><b>Bank account / QRIS</b> – shown on Receipts and WhatsApp text.</li></ul>""",
-        I("set_top"), """<h3>Dropdown lists</h3><p>Pay cycles (any name; the month number drives the bill), locations, room types, extra charge types (Discount = Yes reduces the bill), expense categories and payment methods. The last method <b>From deposit</b> is kept for arrears taken from a deposit.</p>""",
-        I("set_lists", (0, 0, 1, 0.75))]),
-     ("Rooms & tenants", ["""<h3>Rooms</h3><p>One row per room / unit (up to 60). Enter the <b>monthly rent</b>. Raising the rent? Fill <b>New rent</b> and its <b>start date</b>: bills due from that date use the new rent, older bills stay. <b>Electricity</b>: Meter (billed per kWh), Included (in the rent) or Token (tenant buys prepaid). Status, current tenant, next due date and arrears fill in automatically.</p>""",
-        I("km"), """<h3>Tenants</h3><p>One row per tenant per room (up to 80 including those who left). <b>Do not delete</b> tenants who leave; just fill the <b>move-out date</b> so history and reports stay correct.</p><ul>
-<li><b>Pay cycle</b>: Monthly, 3 months, 6 months, Yearly (blank = Monthly). A yearly rental bills 12 × rent on its move-in day.</li>
-<li><b>Special rent</b> replaces the room rent (e.g. a yearly discount). <b>Add-on / month</b> is billed with the rent (AC, car parking, second person).</li>
-<li><b>Deposit</b>, <b>Meter at move-in</b> (Meter rooms), <b>Contract until</b> (shown on the Dashboard 30 days before it ends).</li>
-<li>Automatic columns: Status (PAID / Late 5 days / Overdue 2 bills / Moved out), next due date & bill, balance owed and deposit to return.</li></ul>"""]),
-     ("Meter readings", ["""<p>For rooms with <b>Meter</b> electricity. One row per room, one column per month. At month end (or on the 1st) write down each room's meter reading. Enter the <b>Opening reading</b> once when you start the file.</p>""",
-        I("mt"), """
-<h3>How it is calculated</h3><p>Usage this month = this month's reading − the previous reading. It is billed with <b>next month's</b> rent. Example A07 (Anisa): end Nov 4,308 − end Oct 4,200 = <b>108 kWh × Rp1,500 = Rp162,000</b>, added to the December bill.</p>
-<ul><li><b>New tenant mid-month:</b> fill <b>Meter at move-in</b> in Tenants. Intan moved in on 25 Nov at 5,167 → November usage = 5,186 − 5,167 = 19 kWh.</li>
-<li><b>Tenant leaving:</b> the last month's usage is billed when they still occupied the room at the end of the previous month. Leaving mid-month? Log the final usage in Extra Charges as <b>Final electricity</b>.</li>
-<li>A <b>red</b> box = reading lower than last month (meter replaced or typo). A forgotten month is not billed; its usage is included in the next recorded month.</li></ul>"""]),
-     ("Payments & extra charges", ["""<p>Log <b>every</b> payment: date, tenant (from the list), amount, method. <b>Part payments</b> are fine; each payment clears the oldest bill first. Receipt number and <b>balance after</b> appear automatically.</p>""",
-        I("py", (0, 0, 1, 0.7)), """<ul><li><b>Paid in advance</b> (e.g. 31 Jan for a bill due 3 Feb) is logged as is; the ✓ note explains it goes to the next bill.</li>
-<li><b>From deposit:</b> tenant leaving with arrears? Log a Payment with method <b>From deposit</b>. The arrears clear and Deposit to return drops.</li></ul>
-<h3>Extra Charges</h3><p>Water refills, laundry, damage, opening balance from the old book, or a <b>discount</b> (e.g. AC broken for 3 days). Added to the bill of that month. Types with Discount = Yes reduce the bill.</p>""",
-        I("tl")]),
-     ("Monthly Bills", ["""<p>Your billing screen. Choose a month in the yellow box (blank = this month). Every billed tenant appears by room.</p>""",
-        I("bl_full"), """
-<table class="t"><tr><th>Status</th><th>Meaning</th></tr>
-<tr><td><b style="color:#146C43">PAID</b></td><td>Nothing left (including tenants who paid in advance).</td></tr>
-<tr><td><b style="color:#1D4ED8">Due 18 Dec</b></td><td>This month's bill is not due yet.</td></tr>
-<tr><td><b style="color:#B42318">Late 5 days</b></td><td>Past due and unpaid. After the grace period the late fee is added once.</td></tr>
-<tr><td><b style="color:#B42318">Overdue 2 bills</b></td><td>Two or more rent bills are unpaid.</td></tr></table>
-<p>Example Dewi (A02): due 10 Dec, 3 grace days, unpaid on 15 Dec → rent 800,000 + late fee 50,000 = <b>Rp850,000, Late 5 days</b>. <b>WhatsApp</b> opens a chat with a short message showing the balance and due date.</p>"""]),
-     ("Receipt", ["<div class='two'><div>", I("kw_doc"), """</div><div>
-<p>Choose a tenant and month. The sheet switches itself: <b>RENT BILL</b> while something is owed, <b>RECEIPT · PAID</b> when settled.</p>
-<p>It shows the previous balance, rent with its period, prorated rent, electricity (kWh × rate), up to 5 extra charges, late fee, total, up to 5 payments (date, method, receipt no.), balance and how to pay (account/QRIS from Settings).</p>
-<p>Print A4 portrait, save as PDF or take a screenshot.</p>
-<h3>WhatsApp text</h3><p>On the right is tidy text ready to copy (select I10:I23, Ctrl+C, paste into the chat). The green button opens the tenant's WhatsApp with a one-line summary.</p>""",
-        I("kw_wa", (0, 0, 1, 0.82)), "</div></div>"]),
-     ("Tenant ledger & deposit", ["""<p>One tenant's full history: bills, payments and the <b>running balance</b> per month. Handy when there is a dispute. Positive balance = still owes; negative = overpaid and credited to the next bill.</p>""",
-        I("kp_full"), """<h3>Deposit</h3><ul><li><b>Deposits held</b> (Dashboard) = deposits not yet returned.</li>
-<li><b>Deposit to return</b> = deposit − amount already taken − arrears.</li>
-<li>At move-out: fill the move-out date, log damage in Extra Charges, log a Payment <b>From deposit</b> for the arrears, return the rest and fill <b>Deposit returned on</b>. Example Novi (A04): deposit 750,000 − damage 150,000 − water 20,000 = Rp580,000 returned.</li></ul>"""]),
-     ("Dashboard & report", ["""<p>The <b>Dashboard</b> per month: occupancy, billed, money received, owed today, expenses, net profit, deposits held, vacant rooms + rent lost. Watch lists: unpaid / late, due in the next 7 days, contracts ending within 30 days, vacant rooms.</p>""",
-        I("dash_full", (0, 0.1, 1, 0.82)), """<p><b>Annual Report</b>: by month (billed, payments, arrears, expenses by category, net profit, margin, occupancy, deposits) and by room (months occupied, billed, payments, room costs, net). Log costs in Expenses; fill the Room column when a cost belongs to one room.</p>"""]),
-     ("FAQ & licence", ["""
-<h3>Google Sheets and phones?</h3><p>Yes. All formulas work without macros. Use the Google Sheets or Excel app on a phone to log payments; printing receipts is easier on a laptop.</p>
-<h3>More than 60 rooms or 80 tenants?</h3><p>Use a second file per location / building.</p>
-<h3>Past 36 months?</h3><p>Start a new Blank file: copy rooms and active tenants, then log each tenant's balance as an Opening balance extra charge.</p>
-<h3>Tenant moves rooms?</h3><p>Fill the move-out date on the old row and add a new row with the new room and a distinct name (e.g. Rina 2). Settle or carry the balance with an extra charge.</p>
-<h3>Logged a payment wrongly?</h3><p>Just fix the cell. Bills, late fees, status and reports recalculate.</p>
-<h3>No late fees?</h3><p>Set Late fee = 0 in Settings. Manual fees can still go to Extra Charges.</p>
-<h3>WhatsApp button only opens the chat?</h3><p>Usually the property or tenant name is very long (Excel limits WhatsApp links to 255 characters). Copy the text from the Receipt sheet.</p>
-<h3>Licence</h3><p>Licensed for 1 business (several of your own locations are fine). Use and edit for your own business; do not resell, share or re-upload. Questions: <b>readyku.id@gmail.com</b> · Instagram <b>@readyku.id</b> · more templates at <b>readykuid.lynk.id</b>.</p>"""]),
+     ("Settings, Products & Special Prices", ["""<h3>Settings</h3><ul>
+<li><b>Today's date</b> – leave blank to use the computer date. Enter a date to see the position on that day.</li>
+<li><b>Visit every (days), default</b> – used when Visit every is blank in Partners.</li>
+<li><b>Payment reminder after (days)</b> – in Visit Route, days since the last payment turn red past this limit while something is unpaid.</li>
+<li><b>Bank account / QRIS</b> – shown on the note and WhatsApp text. Lists (partner type, method, cost category, unit) can be edited. Payout scheme and status are fixed because formulas use them.</li></ul>""",
+        I("set_top"), """<h3>Products</h3><p>One row per product (up to 30). <b>Cost / pcs</b> = ingredients + packaging. <b>Consignment price</b> = what the shop pays you per pcs. <b>Retail price</b> = shelf price (used for commission partners). <b>Shelf life</b> decides when you must come back before goods go stale.</p>""",
+        I("pr"), """<h3>Special Prices</h3><p>A school canteen pays less, or one shop takes a lot? Enter partner + product + special price. It overrides the normal price or commission for that pair only.</p>""",
+        I("hk")]),
+     ("Partners (shops, canteens, cafes)", ["""<p>One row per place (up to 60). <b>Do not delete</b> a partner who stops; set <b>Status</b> to Stopped so history and reports stay correct.</p>
+<h3>Two payout schemes</h3><table class="t"><tr><th>Scheme</th><th>How it works</th><th>Example</th></tr>
+<tr><td><b>Fixed price</b></td><td>The shop pays a fixed price per pcs. The gap to the retail price is the shop's margin.</td><td>Donut sells at Rp3,000, shop pays Rp2,500. 12 sold = Rp30,000.</td></tr>
+<tr><td><b>Commission %</b></td><td>The shop keeps a % of the retail price and pays the rest.</td><td>Chips Rp12,000, 20% commission = Rp9,600 per pack.</td></tr></table>
+<p><b>Visit every (days)</b> = your routine. The template moves the schedule earlier when a product with a shorter shelf life is still at the shop (bread 3 days, donuts 2 days).</p>""",
+        I("mi_left"), """<p>The grey columns fill in by themselves: last visit, next visit (red when overdue), stock at the shop, stock value, <b>unpaid</b> and last payment.</p>""",
+        I("mi_auto")]),
+     ("Visits: the consignment log", ["""<p>The only sheet you fill on every visit. <b>One row per product per visit</b>, in date order (new rows at the bottom).</p>
+<table class="t"><tr><th>Column</th><th>What to enter</th></tr>
+<tr><td>Left on shelf (counted)</td><td>How many are still on the shelf when you arrive, stale ones included. All sold? Enter <b>0</b>.</td></tr>
+<tr><td>Pulled: stale / damaged</td><td>Items you take away because they are stale, expired or damaged. Counted as a loss (cost).</td></tr>
+<tr><td>Pulled: good</td><td>Good items you take back (shop closed, partner stops). Not a loss.</td></tr>
+<tr><td>New drop</td><td>Extra stock you leave today.</td></tr></table>
+<div class="note"><b>Automatic:</b> stock before (from the previous visit), <b>sold = stock before − left</b>, price per pcs, amount due and stock now = left − pulled + drop.</div>""",
+        I("vi_one"), """<ul><li><b>First drop</b> at a shop: leave Left blank and enter the drop. Check shows ✓ first drop.</li>
+<li><b>Starting with goods already at the shop:</b> enter what is on the shelf now as New drop in the first row.</li>
+<li>Forgot to count? Leave Left blank: the template assumes nothing sold yet and the Check column reminds you. Left above the previous stock, pulling more than what is left, or a date going backwards are flagged ⚠ too.</li>
+<li>You can filter the rows. Do not re-sort them (row order = visit order).</li></ul>"""]),
+     ("Payments & other costs", ["""<h3>Payments</h3><p>Log every amount a partner pays you: date, partner, amount, method. Partial is fine. <b>Unpaid after this</b> shows what the partner still holds after that payment (green = settled).</p>""",
+        I("st", (0, 0, 1, 0.75)), """<div class="note">Unpaid = total value of items sold up to today − total payments. A shop that pays monthly (e.g. Barokah Minimarket on the 10th)? Leave it: the amount stays visible in Partners, Visit Route and Dashboard until it is paid.</div>
+<h3>Other costs</h3><p>Fuel, parking, bags, display racks. Fill the <b>Partner</b> column when a cost belongs to one shop (e.g. a new rack for Mang Ujang Coffee Stall) so profit per shop on the Partner Card is right.</p>""",
+        I("ex", (0, 0, 1, 0.6))]),
+     ("Visit Route", ["""<p>Partners sorted by urgency. <b>Next visit</b> = last visit + MIN(visit every, shelf life of products still at the shop). If donuts (2-day shelf life) are at the shop, the date moves earlier even with a 4-day routine.</p>""",
+        I("jd_full"), """<ul><li><b style="color:#B42318">Overdue n days</b> = visit first. Then <b style="color:#9A5B00">Today</b>, <b style="color:#1D4ED8">Tomorrow</b> and later dates.</li>
+<li><b>Shelf life</b> = the product that goes stale first at that shop.</li>
+<li><b>Days since last payment</b> turns red past the limit in Settings while something is unpaid.</li>
+<li><b>Send WA</b> opens WhatsApp with a ready message: you will stop by today / tomorrow to check the stock, plus the unpaid amount if any.</li>
+<li>Stopped partners stay listed while they still hold stock or unpaid money.</li></ul>"""]),
+     ("Note + WhatsApp message", ["<div class='two'><div>", I("nt_doc"), """</div><div>
+<p>Choose the <b>partner</b>. Leave the <b>date</b> blank for the last visit, or enter another date for an older note.</p>
+<p>Per product: stock before, left, sold, price, subtotal, pulled, drop and stock now. Below: this visit, unpaid before, paid today and still unpaid.</p>
+<p>Print it (A4 portrait) or send it by WhatsApp. Under the note is the <b>note text for WhatsApp</b>: select, copy, paste into the chat. The green button sends a one-line summary.</p></div></div>""",
+        I("nt_wa", (0, 0, 1, 1), "width:72%")]),
+     ("Partner Card: which shop really makes money", ["""<p>Choose a partner and year. The card shows sold, amount due, stale items (and their cost), <b>sell-through</b> = sold ÷ (sold + stale + pulled), profit, stock at the shop, unpaid and the next visit. Monthly and per-product tables show where profit leaks.</p>""",
+        I("kp_full", (0, 0, 1, 1), "width:88%"), """<div class="warn">In the sample: Pak Darmo Stall sold 2,732 pcs in a year (2nd highest) but 1,425 pcs went stale, sell-through 65.7%, profit only Rp637,600. Send less or visit more often instead of adding stock.</div>"""]),
+     ("Dashboard & Report", ["""<p><b>Dashboard</b>: choose month & year (blank = this month). Cards: items sold, amount due, cash received, unpaid, stock at shops, stale/damaged, net profit, sell-through. 12-month chart of amount due vs net profit. Lists: next visits, largest unpaid, most profitable partners, thinnest profit, best-selling products.</p>""",
+        I("dash_full", (0, 0.1, 1, 0.97), "width:86%"), """<p><b>Annual Report</b>: by month (drop, sold, stale, sell-through, amount due, received, cost, waste loss, other costs, profit, margin), by partner and by product.</p>"""]),
+     ("FAQ", ["""
+<h3>How is profit calculated?</h3><p>Net profit = amount due for items sold − cost of items sold − cost of stale/damaged items − other costs. The amount is counted when items sell, even before the shop pays (unpaid is shown separately).</p>
+<h3>Commission gives a fractional price?</h3><p>Each row's amount due is rounded to the nearest rupiah. The price per pcs is shown as is.</p>
+<h3>Price went up?</h3><p>Changing a price in Products also changes old rows. To keep history, add a new product (e.g. "Potato Sugar Donut 2027") or use a Special Price for a partner.</p>
+<h3>Capacity</h3><p>60 partners, 30 products, 300 special prices, 8,000 visit rows (about 1 year for 7 shops × 3 products every 2 days), 2,000 payments, 1,000 costs. Full? Start a new Blank file and log the stock still at each shop as the first drop.</p>
+<h3>Google Sheets & phone</h3><p>All formulas work in Google Sheets. On a phone, fill Visits in the Google Sheets app; the partner & product dropdowns appear. The WA buttons open WhatsApp directly.</p>
+<h3>I am the shop that receives goods?</h3><p>This template is built for the supplier (who makes and places the goods). As a shop you can still log goods per supplier; the amount due then means what you owe each supplier.</p>
+<h3>Licence</h3><p>Licensed for 1 business. Use and edit for your own business; do not resell, share or re-upload. Questions: <b>readyku.id@gmail.com</b> · Instagram <b>@readyku.id</b> · more templates at <b>readykuid.lynk.id</b>.</p>"""]),
     ],
-    start_t=dict(h="Start Here", sub="Thank you for buying Boarding House & Rental Manager from Readyku.",
-        steps=["Open the <b>Sample</b> file first to see every feature working with Melati Boarding House data.",
-               "For your property, use the <b>Blank</b> file. Type its name on Home, then open <b>Settings</b>: start month, due-date rule, late fee, power rate, payment account.",
-               "Fill in <b>Rooms</b> (code, rent, electricity type), then <b>Tenants</b> (name, WhatsApp, room, move-in date, cycle, deposit).",
-               "Log every payment in <b>Payments</b>. Enter <b>Meter</b> readings at month end.",
-               "Open <b>Monthly Bills</b>: send WhatsApp reminders, send <b>Receipts</b>, watch the <b>Dashboard</b>."],
+    start_t=dict(h="Start Here", sub="Thank you for buying the Consignment Tracker from Readyku.",
+        steps=["Open the <b>Sample</b> file first to see every feature working with Lia's Kitchen data.",
+               "For your business, use the <b>Blank</b> file. Type your business name on Home, then fill <b>Settings</b> (WhatsApp, account) and <b>Products</b> (cost, consignment price, retail price, shelf life).",
+               "Fill <b>Partners</b>: the shops where you place goods, payout scheme and how often you visit.",
+               "On every visit, log <b>Visits</b> (left, pulled, drop). Log money received in <b>Payments</b>.",
+               "Send the <b>Note</b> by WhatsApp, check <b>Visit Route</b>, <b>Partner Card</b> and <b>Dashboard</b>."],
         gs="<b>Using Google Sheets?</b> Upload to Google Drive › right-click › Open with › Google Sheets › File › Save as Google Sheets.",
         q1="Video tutorial & online guide", q1d="Watch the how-to video and download the PDF guide (the video file is also in this package).",
         q2="More Readyku templates", q2d="All-Access bundle: every template + new ones until the end of 2027.",
@@ -252,9 +248,9 @@ def render_parts(parts, lang):
 def guide(lang):
     t = T[lang]
     pages = [f"""<div class="pg cover"><img src="file://{A}/readyku_logo_dark.png" style="height:34px">
-<div style="margin-top:22mm;font-size:11pt;color:#F5A524;font-weight:800;letter-spacing:2px">READYKU TEMPLATE #15</div>
+<div style="margin-top:22mm;font-size:11pt;color:#F5A524;font-weight:800;letter-spacing:2px">READYKU TEMPLATE #16</div>
 <h1>{t['title']}</h1><div class="sub">{t['sub']}</div><div class="pills">{''.join(f'<span>{p}</span>' for p in t['pills'])}</div>
-<img class="shot" src="{img('bl_full', lang)}"><div style="position:absolute;bottom:14mm;left:18mm;font-size:9pt;color:#CFE3EC">{t['hd']} · readyku.id</div></div>"""]
+<img class="shot" src="{img('dash_full', lang, (0, 0.06, 1, 0.62))}"><div style="position:absolute;bottom:14mm;left:18mm;font-size:9pt;color:#F1DCCB">{t['hd']} · readyku.id</div></div>"""]
     total = len(t["pages"]) + 1
     for i, (h, parts) in enumerate(t["pages"]):
         pages.append(page(f"<h2>{h}</h2>{render_parts(parts, lang)}", t["hd"], i + 2, total))
@@ -265,7 +261,7 @@ def start(lang):
     q1, q2 = qr(LINKS["guide"], "qr_guide"), qr(LINKS["lynk"], "qr_lynk")
     inner = f"""<div class="pg"><div style="display:flex;justify-content:space-between;align-items:center"><img src="file://{A}/readyku_logo.png" style="height:30px">
 <span style="font-size:9pt;color:#56656E">{t['title']} · v1.0</span></div>
-<div style="margin-top:12mm;font-size:11pt;color:#D9683A;font-weight:800;letter-spacing:2px">{t['title'].upper()}</div>
+<div style="margin-top:12mm;font-size:11pt;color:#D9822B;font-weight:800;letter-spacing:2px">{t['title'].upper()}</div>
 <h1 style="font-size:32pt">{s['h']}</h1><p style="font-size:12pt;color:#56656E">{s['sub']}</p>
 <ol class="steps" style="font-size:11.5pt;margin-top:8mm">{''.join(f'<li>{x}</li>' for x in s['steps'])}</ol>
 <div class="note" style="font-size:10.5pt">{s['gs']}</div>

@@ -1170,6 +1170,9 @@ def build(variant, out_path, S_in=None):
             for rr in range(35 + 4, 35 + N_PRD): wsK.row_dimensions[rr].hidden = True
             for rr in range(NT0 + 3, NT1 + 1): wsN.row_dimensions[rr].hidden = True
             for rr in range(NT1 + 14 + 11, NT1 + 14 + 24): wsN.row_dimensions[rr].hidden = True
+            if os.environ.get("VIDCROP"):
+                for rr in range(V0, V0 + len(S["visits"]) - 20): wsV.row_dimensions[rr].hidden = True
+                for rr in range(S0, S0 + len(S["pays"]) - 20): wsP.row_dimensions[rr].hidden = True
     if os.environ.get("RENDER"):
         areas = {wsH: "A1:M41", wsD: "A1:Q46", wsJ: f"A1:M{JD1 + 4}", wsN: f"A1:K{NT1 + 40}", wsK: f"A1:L{35 + N_PRD - 1}",
                  wsV: "A1:O34", wsP: "A1:H30", wsM: f"A1:S{M1}", wsR: f"A1:O{P1}", wsHK: "A1:G16", wsX: "A1:H30",

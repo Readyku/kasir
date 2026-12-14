@@ -1,11 +1,11 @@
-@font-face{font-family:PJ;src:url(/home/claude/kos/assets/PJS-800.ttf);font-weight:800}
-@font-face{font-family:PJ;src:url(/home/claude/kos/assets/PJS-700.ttf);font-weight:700}
-@font-face{font-family:PJ;src:url(/home/claude/kos/assets/PJS-500.ttf);font-weight:500}
-@font-face{font-family:PJ;src:url(/home/claude/kos/assets/PJS-400.ttf);font-weight:400}
+@font-face{font-family:PJ;src:url(/home/claude/titip/assets/PJS-800.ttf);font-weight:800}
+@font-face{font-family:PJ;src:url(/home/claude/titip/assets/PJS-700.ttf);font-weight:700}
+@font-face{font-family:PJ;src:url(/home/claude/titip/assets/PJS-500.ttf);font-weight:500}
+@font-face{font-family:PJ;src:url(/home/claude/titip/assets/PJS-400.ttf);font-weight:400}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{overflow:hidden;background:#0d2a37}
+html,body{overflow:hidden;background:#2a1408}
 #stage{position:relative;overflow:hidden;font-family:PJ,sans-serif;color:#fff;
- background:radial-gradient(1200px 900px at 50% 28%,#2c7d99 0%,#1F5E78 45%,#0d2a37 100%)}
+ background:radial-gradient(1200px 900px at 50% 28%,#a8652f 0%,#7B3F1E 45%,#2a1408 100%)}
 .grid{position:absolute;inset:-60px;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:60px 60px}
 .a{position:absolute;visibility:hidden;will-change:transform,opacity}
 .c{left:0;right:0;text-align:center}
@@ -20,7 +20,7 @@ html,body{overflow:hidden;background:#0d2a37}
 .bad .x{width:64px;height:64px;border-radius:50%;background:#e5484d;display:flex;align-items:center;justify-content:center;font-size:42px;flex:none}
 .bad .strike{position:absolute;left:120px;top:58px;height:6px;width:680px;background:#e5484d;border-radius:3px}
 .win{background:#fff;border-radius:26px;overflow:hidden;box-shadow:0 50px 110px rgba(5,8,30,.6);border:4px solid #fff;transform-origin:50% 50%}
-.win .bar{height:44px;background:#e9f2f6;display:flex;align-items:center;gap:10px;padding:0 18px;color:#5F6478;font-size:22px;font-weight:700}
+.win .bar{height:44px;background:#F6EEE4;display:flex;align-items:center;gap:10px;padding:0 18px;color:#5F6478;font-size:22px;font-weight:700}
 .win .bar i{width:14px;height:14px;border-radius:50%;background:#cfd3e6;display:inline-block}
 .win .bar span{margin-left:12px}
 .vp{position:relative;overflow:hidden;background:#fff}
@@ -34,7 +34,7 @@ html,body{overflow:hidden;background:#0d2a37}
 .chip{display:inline-flex;align-items:center;gap:14px;background:#fff;color:#12263A;border-radius:999px;padding:18px 32px;font-size:38px;font-weight:700;box-shadow:0 14px 40px rgba(0,0,0,.25)}
 .chip i{width:18px;height:18px;border-radius:50%;background:#F5A524;display:inline-block}
 .logo{width:220px;height:220px;border-radius:56px;background:#0E7C6E;position:relative;box-shadow:0 30px 80px rgba(14,124,110,.55)}
-.logo:after{content:"";position:absolute;right:-16px;top:-16px;width:60px;height:60px;border-radius:50%;background:#F5A524;border:10px solid #1F5E78}
+.logo:after{content:"";position:absolute;right:-16px;top:-16px;width:60px;height:60px;border-radius:50%;background:#F5A524;border:10px solid #7B3F1E}
 .logo svg{position:absolute;inset:0;margin:auto}
 .cursor{width:70px;height:70px;z-index:50}
 .ripple{width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:8px solid #F5A524;z-index:49;left:0;top:0}

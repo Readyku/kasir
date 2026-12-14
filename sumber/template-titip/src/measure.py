@@ -3,7 +3,7 @@ import sys
 from PIL import Image
 import numpy as np
 name = sys.argv[1]; lang = sys.argv[2] if len(sys.argv) > 2 else "ID"
-im = np.asarray(Image.open(f"/home/claude/kos/assets/crops/{lang}/{name}.png").convert("L")).astype(int)
+im = np.asarray(Image.open(f"/home/claude/titip/assets/crops/{lang}/{name}.png").convert("L")).astype(int)
 H, W = im.shape
 def lines(prof, n, thr):
     out = []; i = 0

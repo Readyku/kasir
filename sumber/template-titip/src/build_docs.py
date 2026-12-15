@@ -122,7 +122,7 @@ T = {
 <p>Cetak (A4 tegak) atau kirim lewat WA. Di bawah nota ada <b>teks nota untuk WhatsApp</b>: blok, salin, tempel di chat. Tombol hijau mengirim ringkasan satu kalimat.</p></div></div>""",
         I("nt_wa", (0, 0, 1, 1), "width:72%")]),
      ("Kartu Mitra: toko mana yang benar-benar untung", ["""<p>Pilih mitra dan tahun. Kartu menunjukkan laku, nilai setoran, basi (dan rugi HPP-nya), <b>tingkat laku</b> = laku ÷ (laku + basi + ditarik), laba, stok di toko, belum disetor, dan jadwal berikutnya. Tabel per bulan dan per produk menunjukkan di mana untung hilang.</p>""",
-        I("kp_full", (0, 0, 1, 1), "width:88%"), """<div class="warn">Contoh di file: Warung Pak Darmo laku 2.732 pcs setahun (terbanyak ke-2) tapi 1.425 pcs basi, tingkat laku 65,7%, laba hanya Rp637.600. Kurangi kiriman atau datang lebih sering, bukan menambah stok.</div>"""]),
+        I("kp_full", (0, 0, 1, 1), "width:88%"), """<div class="warn">Contoh di file: Warung Pak Darmo laku 2.732 pcs setahun (terbanyak ke-3) tapi 1.425 pcs basi, tingkat laku 65,7%, laba hanya Rp637.600. Kurangi kiriman atau datang lebih sering, bukan menambah stok.</div>"""]),
      ("Dashboard & Laporan", ["""<p><b>Dashboard</b>: pilih bulan & tahun (kosong = bulan ini). Kartu angka: barang laku, nilai setoran, uang diterima, belum disetor, stok di toko, basi/rusak, laba bersih, tingkat laku. Grafik 12 bulan nilai setoran vs laba bersih. Daftar: jadwal terdekat, belum setor terbesar, mitra paling untung, untung paling tipis, produk terlaris.</p>""",
         I("dash_full", (0, 0.1, 1, 0.97), "width:86%"), """<p><b>Laporan Tahunan</b>: per bulan (kirim, laku, basi, tingkat laku, nilai setoran, uang diterima, HPP, rugi basi, biaya, laba, margin), per mitra, dan per produk.</p>"""]),
      ("Tanya jawab", ["""
@@ -208,7 +208,7 @@ T = {
 <p>Print it (A4 portrait) or send it by WhatsApp. Under the note is the <b>note text for WhatsApp</b>: select, copy, paste into the chat. The green button sends a one-line summary.</p></div></div>""",
         I("nt_wa", (0, 0, 1, 1), "width:72%")]),
      ("Partner Card: which shop really makes money", ["""<p>Choose a partner and year. The card shows sold, amount due, stale items (and their cost), <b>sell-through</b> = sold ÷ (sold + stale + pulled), profit, stock at the shop, unpaid and the next visit. Monthly and per-product tables show where profit leaks.</p>""",
-        I("kp_full", (0, 0, 1, 1), "width:88%"), """<div class="warn">In the sample: Pak Darmo Stall sold 2,732 pcs in a year (2nd highest) but 1,425 pcs went stale, sell-through 65.7%, profit only Rp637,600. Send less or visit more often instead of adding stock.</div>"""]),
+        I("kp_full", (0, 0, 1, 1), "width:88%"), """<div class="warn">In the sample: Pak Darmo Stall sold 2,732 pcs in a year (3rd highest) but 1,425 pcs went stale, sell-through 65.7%, profit only Rp637,600. Send less or visit more often instead of adding stock.</div>"""]),
      ("Dashboard & Report", ["""<p><b>Dashboard</b>: choose month & year (blank = this month). Cards: items sold, amount due, cash received, unpaid, stock at shops, stale/damaged, net profit, sell-through. 12-month chart of amount due vs net profit. Lists: next visits, largest unpaid, most profitable partners, thinnest profit, best-selling products.</p>""",
         I("dash_full", (0, 0.1, 1, 0.97), "width:86%"), """<p><b>Annual Report</b>: by month (drop, sold, stale, sell-through, amount due, received, cost, waste loss, other costs, profit, margin), by partner and by product.</p>"""]),
      ("FAQ", ["""

@@ -24,3 +24,14 @@ Mesin hitung:
 Jebakan: kriteria desimal ">"&0.5; nama range minimal 4 huruf & bukan mirip alamat sel; format bersyarat tidak memakai nama (pakai sel lokal tersembunyi Mitra!AQ2 = REF_D, Jadwal!AC2 = BATASH);
 OR/AND tidak berhenti di argumen pertama (INDEX(...,0) dan INDEX(..,"") bikin #VALUE!) -> bungkus IF bertingkat; tombol WA pakai SUBSTITUTE (tanpa ENCODEURL), link maks 255 (contoh ID 233, EN 241; kalau lewat, IFERROR membuka chat tanpa teks);
 LibreOffice OK dengan LOOKUP(2,1/...) atas rentang yang berisi baris kosong. Sheet Hitung: jangan taruh tabel bulan di baris grid (pernah menimpa grid).
+
+Bahan jualan & promosi (urutan bangun ulang):
+1. `python3 src/crops.py ID` dan `EN` (potongan layar panduan, 300 dpi) + `ONLYVID=1 python3 src/crops.py EN` (v_vis/v_set untuk gambar listing EN).
+2. `python3 src/build_docs.py` -> dist/docs (Panduan ID/EN 11 hlm, Mulai di Sini ID/EN dengan QR ke readyku.github.io/kasir/titip/).
+3. Media (folder media/): `python3 mk_media.py && ./render_all.sh promo s01 ... s10` (bertahap, ±1,5 mnt per Short), `python3 mk_tut.py && W=1920 H=1080 ./render_all.sh tutorial` (±10 mnt),
+   `./qa.sh out/*.mp4`, `python3 thumbs.py`, `python3 teks_posting.py` (nama file Short = urutan tayang, out/nama_file.json).
+4. `python3 src/build_page.py` -> dist/page/titip (index.html, gambar, PDF, tutorial CRF 27, poster) lalu salin ke branch main folder titip/.
+5. `python3 src/build_listing.py` -> dist/2_Gambar_Listing ID_01..05 + EN_01..05 (1024, galeri Lynk maks 5); ID disalin ke main listing/titip/ (dipakai deskripsi).
+   blk(..., wipe=[(kolom, baris)]) menghapus teks yang meluber ke kolom yang dipotong (Nota baris 10 "Mitra: ...").
+6. `python3 src/deskripsi.py` -> dist/3_Deskripsi_Lynk (HTML satu baris) + Catatan_Lynk_dan_Landing.md (judul, harga, isi folder Drive, entri const PRODUK, baris All-Access).
+Cek angka: klaim peringkat harus dicek ke data (Pak Darmo laku terbanyak ke-3, bukan ke-2; laba paling tipis = margin 7,2%, bukan nominal terkecil).

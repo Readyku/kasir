@@ -98,7 +98,7 @@ videos['promo'] = dict(
         dict(t=[29.4, 35.8], cap='Setoran yang<br><b>belum masuk</b>', win=WR('dash_lists', 'K', 'N', 27, 31, dw=980, top=470,
              hl=[HR(31.0, 'dash_lists', 28), HR(31.4, 'dash_lists', 29), HC(32.0, 'dash_lists', 'N', 28, None, 31, t=True)]),
              badge=BADGE('BELUM DISETOR · 4 MITRA', 1547200, 32.6, 1050, 0)),
-        dict(t=[35.8, 42.6], cap='Paling laris,<br><b>untungnya paling tipis</b>', win=grid([C('lp_mitra', 'B'), C('lp_mitra', 'D', 'E'), C('lp_mitra', 'L')], [ry('lp_mitra', 25), ry('lp_mitra', 26, 35)], dw=1000, top=430,
+        dict(t=[35.8, 42.6], cap='Laris, tapi<br><b>banyak yang basi</b>', win=grid([C('lp_mitra', 'B'), C('lp_mitra', 'D', 'E'), C('lp_mitra', 'L')], [ry('lp_mitra', 25), ry('lp_mitra', 26, 35)], dw=1000, top=430,
              hl=[HR(37.6, 'lp_mitra', LM['darmo']), HC(38.4, 'lp_mitra', 'E', LM['darmo'], t=True), HR(39.4, 'lp_mitra', LM['mm'])]),
              chips=[['Pak Darmo: 1.425 pcs basi setahun', 40.0, 1380]]),
         dict(t=[42.6, 47.2], cap='Laba bersih<br><b>tiap bulan</b>', win=WR('dash_tiles', 'F', 'L', 8, 16, dw=980, top=430,
@@ -148,7 +148,7 @@ videos['s03'] = short(
 
 # 04 laris tapi tipis
 videos['s04'] = short(
-    dict(type='vs', judul='Toko paling laris<br><b>pasti paling untung?</b>', kiri=['Pak Darmo', 'Laku 2.732', 'Basi 1.425'], kanan=['Minimarket', 'Laku 1.136', 'Basi 4']), 3.8,
+    dict(type='vs', judul='Toko lebih laris<br><b>pasti lebih untung?</b>', kiri=['Pak Darmo', 'Laku 2.732', 'Basi 1.425'], kanan=['Minimarket', 'Laku 1.136', 'Basi 4']), 3.8,
     [dict(t=[3.8, 10.8], cap='Laporan<br><b>per mitra</b>', win=grid([C('lp_mitra', 'B'), C('lp_mitra', 'D', 'F')], [ry('lp_mitra', 25), ry('lp_mitra', 26, 35)], dw=1000, top=430,
           hl=[HR(5.8, 'lp_mitra', LM['darmo']), HC(6.6, 'lp_mitra', 'E', LM['darmo'], 'F', t=True), HR(7.8, 'lp_mitra', LM['mm'])])),
      dict(t=[10.8, 17.4], cap='Lihat<br><b>labanya</b>', win=grid([C('lp_mitra', 'B'), C('lp_mitra', 'L')], [ry('lp_mitra', 25), ry('lp_mitra', 26, 35)], dw=820, top=430,

@@ -1,0 +1,47 @@
+PROYEK BARU READYKU #17 - MODE JALAN SENDIRI (END TO END)
+
+Ide: (kosong = kamu riset dan pilih)
+Pembeli: (kosong = kamu pilih)
+Harga: (kosong = kamu pilih)
+Catatan: -
+
+CARA KERJA
+- Baca claude/HANDOFF.md dulu, lalu brief hanya bagian yang perlu.
+- Semua keputusan saya serahkan ke kamu: nama produk, fitur, harga, desain, contoh video, contoh gambar. Anggap semua usulanmu sudah saya setujui. Tulis usulan + alasan singkat di HANDOFF, lalu langsung kerjakan.
+- Aturan project "tunggu persetujuan saya" dan "tunjukkan contoh dulu" TIDAK berlaku untuk proyek ini. Gantinya: cek sendiri hasilnya (screenshot, stills video, uji) sebelum lanjut.
+- Jangan berhenti untuk bertanya. Kalau ragu, pilih yang paling masuk akal, catat alasannya, lanjut.
+- Kalau ide kosong: riset dulu. Pilih yang permintaannya tinggi dan pesaingnya sedikit, menunjang usaha/UMKM, tidak tumpang tindih dengan produk Readyku yang sudah ada (cek daftar di brief dan HANDOFF, termasuk #14 Absen & Gajian, #15 Kelola Kos, #16 Titip Jual, Kasir), dan bukan topik utang/paylater. Utamakan ide yang pembelinya sama dengan produk yang sudah ada, supaya bisa masuk paket tematik.
+- Mulai dari kode yang paling mirip, bukan dari nol: GitHub Readyku/kasir branch pengembangan, folder sumber/template-titip, sumber/template-kos, sumber/template-absen-gajian (builder, uji, crop, PDF, halaman publik, listing, deskripsi, mesin video promo/Shorts/tutorial, thumbnail, teks posting). Baca README-nya dulu.
+- Pakai skill readyku-deskripsi-lynk, readyku-landing-lynk, readyku-uji-template, readyku-shorts-viral. Kalau ada skill yang tidak tersedia, ikuti pola produk sebelumnya.
+- Setiap selesai satu tahap: perbarui claude/HANDOFF.md (baca dulu, gabungkan dengan perubahan chat lain) dan cadangkan kode ke GitHub branch pengembangan (fetch + rebase dulu, karena chat lain juga menulis ke sana).
+- Jangan andalkan proses di latar belakang. Render dan uji panjang dijalankan bertahap.
+- Di awal, cek apakah komputer saya tersambung. Kalau ya, uji di Excel desktop. Untuk uji Google Sheets: begitu file Contoh jadi, taruh di 19 READYKU\03 PRODUCT\#17 UJI lalu minta saya mengunggahnya ke Drive readyku.id. Sebelum QA akhir, cek lagi Drive readyku.id lewat browser; kalau file sudah ada, uji di Google Sheets. Kalau belum, masukkan ke Langkah owner.
+
+TETAP BERLAKU
+- Jangan ketik password atau kode verifikasi, jangan klik layar izin Google, jangan melakukan pembayaran. Siapkan sampai titik itu, lalu masukkan ke daftar "Langkah owner".
+- Email pribadi saya tidak disentuh. Konektor Google Drive di chat = akun pribadi, jangan dipakai. Akun produk: readyku.id@gmail.com dan GitHub Readyku, lewat browser.
+- Jangan menerbitkan atau mengunggah ke Lynk, YouTube, TikTok, Instagram. Siapkan semua bahannya, saya yang unggah. GitHub Pages Readyku boleh untuk gambar deskripsi dan halaman panduan publik.
+- Kunci rahasia (lisensi, tanda tangan rilis) tidak pernah keluar dari Apps Script.
+- Video hanya versi SFX, harga tidak muncul di video. Gambar listing 1:1. Deskripsi dan caption tanpa emoji. Hashtag satu blok, maks 500 karakter dan 30 tag. CTA "cek link di bio".
+
+STANDAR PRODUK
+- Excel 2016+ Windows, Excel Mac, Excel untuk web, Google Sheets, tanpa makro.
+- Fungsi terlarang: XLOOKUP, FILTER, SORT, UNIQUE, LET, spill, ENCODEURL, TEXT() untuk format angka/tanggal. Kriteria desimal ditulis ">"&0.5.
+- Nama range jangan mirip alamat sel; format bersyarat jangan memakai nama range; HYPERLINK maks 255 karakter.
+- Pilihan berlabel bahasa harus tetap benar setelah ganti bahasa.
+- Paket 4 file (Contoh ID, Kosong ID, Sample EN, Blank EN), Kamus 2 bahasa, putih = input, abu = rumus.
+- Uji: 0 error LibreOffice, cocok dengan model Python, minimal 4 skenario pembeli acak 0 selisih, uji ganti bahasa ID->EN dan EN->ID.
+- Semua angka di gambar, video, deskripsi, dan teks posting diambil dari file Contoh dan dicek otomatis. Setiap klaim perbandingan ("paling", "terbanyak", "lebih untung") juga dicek ke data. Tampilan video/gambar sama persis dengan cara kerja template.
+
+DAFTAR SELESAI
+1. Riset (ringkas di HANDOFF): permintaan, pesaing dan harganya, masalah pembeli, fitur pembeda.
+2. Produk + semua uji di atas (+ Excel desktop bila komputer tersambung).
+3. PDF "Mulai di Sini" ID/EN (link, QR, langkah) + ZIP v1.0 untuk pembeli + daftar isi folder Drive readyku.id kategori yang cocok (produk Lynk = link folder Drive).
+4. Panduan bergambar PDF ID/EN + halaman publik readyku.github.io/kasir/<nama-produk>/ + video tutorial 16:9; QR di PDF mengarah ke halaman publik.
+5. Bahan jualan: harga + harga coret, posisi paket/All-Access (dan dampaknya ke tangga harga All-Access), 5 gambar listing 1:1 per bahasa (galeri Lynk maks 5), deskripsi Lynk (code view), data entri landing (const PRODUK), baris baru tabel deskripsi All-Access.
+6. Promosi: promo 9:16 <=60 dtk; 10 Shorts fitur <=30 dtk (satu fitur, hook berbeda); thumbnail 9:16 dengan teks hook + thumbnail tutorial 16:9; teks posting per video (judul, deskripsi YouTube, komentar sematan, caption, hashtag); naskah narasi ElevenLabs untuk semua video (promo, 10 Shorts, tutorial) dengan timing per adegan dan ejaan fonetik, siap rekam; jadwal tayang yang tidak bentrok dengan jadwal di HANDOFF (cek jam yang sudah terisi); nomor file Short = urutan tayang.
+7. QA akhir: tanpa frame beku >2 dtk, tanpa frame hitam, sekitar -17 LUFS, teks tidak terpotong dan terbaca di HP, angka dan klaim di video = produk, semua link hidup.
+8. Kirim ZIP Paket_Jualan + ZIP Konten_Promosi + naskah narasi di chat, salin juga ke 19 READYKU\03 PRODUCT\<kategori>\#<n> <nama produk> (Paket_Jualan diekstrak), cadangkan kode ke GitHub (pengembangan), perbarui HANDOFF.
+9. Laporan akhir singkat + daftar bernomor "Langkah owner".
+
+Mulai sekarang: buat daftar tugas per tahap, lalu langsung kerjakan tahap 1.
